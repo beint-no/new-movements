@@ -324,7 +324,7 @@ export function createReaiStorefrontWorker({
       // falling back to the older, independently served catalog projection on
       // upstream server errors; the fallback is only used for 5xx responses.
       if (response.status >= 500) {
-        try { return await legacyStorefront(env, cached); } catch {}
+        try { return await legacyStorefront(env, cached); } catch (error) { console.error("legacy storefront fallback failed", error); }
       }
       throw Object.assign(new Error(`Site API ${response.status}`), { status: response.status });
     }
@@ -345,7 +345,7 @@ export function createReaiStorefrontWorker({
         etag: cached.headers.get("ETag"),
         cachedAt: Number(cached.headers.get("X-ReAI-Cached-At")) || 0,
       };
-    } catch {}
+    } catch (error) { console.error("storefront cache read failed", error); }
     return null;
   }
 
@@ -359,7 +359,7 @@ export function createReaiStorefrontWorker({
           ...(etag ? { ETag: etag } : {}),
         },
       }));
-    } catch {}
+    } catch (error) { console.error("storefront cache write failed", error); }
   }
 
   async function refreshStorefront(env, cached) {
