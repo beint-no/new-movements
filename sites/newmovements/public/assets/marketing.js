@@ -14,7 +14,8 @@ const purchases = new Set();
 let pageSent = false;
 let checkoutSent = false;
 
-const permitted = () => ['newmovements.com', 'www.newmovements.com'].includes(location.hostname)
+const permitted = () => !document.querySelector('[data-returns-portal]')
+  && ['newmovements.com', 'www.newmovements.com'].includes(location.hostname)
   && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 
 function googleTag() {

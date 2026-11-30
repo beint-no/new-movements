@@ -44,7 +44,12 @@ export default {
     const csp = headers.get('Content-Security-Policy');
     const google = 'https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com';
     const transport = `${google} https://www.google.no https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://ad.doubleclick.net`;
-    if (csp) headers.set('Content-Security-Policy', csp
+    const customerPage = /^\/(?:nb\/)?pages\/returns\/?$/.test(requestUrl.pathname);
+    if (customerPage) {
+      headers.set("Cache-Control", "no-store");
+      headers.set("Referrer-Policy", "no-referrer");
+    }
+    if (csp && !customerPage) headers.set('Content-Security-Policy', csp
       .replace(/img-src ([^;]+)/, `img-src $1 https://www.facebook.com ${transport}`)
       .replace(/script-src ([^;]+)/, `script-src $1 ${google}`)
       .replace(/frame-src ([^;]+)/, 'frame-src $1 https://www.googletagmanager.com')

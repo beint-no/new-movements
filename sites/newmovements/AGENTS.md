@@ -463,6 +463,12 @@ Never publish it without the flag: then it would be an ordinary shipped product.
   `/pages/gift-cards`.
 - Checkout skips address, delivery choice and carrier discovery when ReAI reports
   `shippingRequired: false` (gift-card-only orders). Mixed carts still ship normally.
-- ReAI emails the code to the buyer after payment. Not supported yet, and not promised on the
-  site: sending to another recipient with name/message, expiry dates, and custom amounts.
+- ReAI emails the code to the buyer. The gift-card page links to the customer portal at
+  `/pages/returns#customer-portal`. A one-time email link unlocks paid online gift
+  cards alongside orders. Active cards show the latest balance and a copyable code.
+- An active card can be emailed once from the portal with an optional greeting.
+  The private Worker proxy requires same-origin submission, rate limiting and a
+  Turnstile token for the `gift-delivery` action. ReAI queues the localized gift
+  email, stores its recipient and owns retries. The same code stays with the buyer
+  and recipient. Keep the portal free of advertising tags.
 
