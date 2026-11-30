@@ -52,6 +52,10 @@ const CUSTOMER_SESSION_PATH = "/site/v1/customer/session";
 /** @type {keyof SiteApiPaths} */
 const CUSTOMER_ORDERS_PATH = "/site/v1/customer/orders";
 /** @type {keyof SiteApiPaths} */
+const CUSTOMER_GIFT_CARDS_PATH = "/site/v1/customer/gift-cards";
+/** @type {keyof SiteApiPaths} */
+const CUSTOMER_GIFT_CARD_DELIVERIES_PATH = "/site/v1/customer/gift-card-deliveries";
+/** @type {keyof SiteApiPaths} */
 const CUSTOMER_RETURNS_PATH = "/site/v1/customer/returns";
 /** @type {keyof SiteApiPaths} */
 const CUSTOMER_RETURN_PATH = "/site/v1/customer/returns/{returnId}";
@@ -346,6 +350,24 @@ export class ReaiSiteClient {
   async customerOrders(sessionToken) {
     return new SiteApiResponse(await this.#request(CUSTOMER_ORDERS_PATH, undefined, {
       headers: { "X-Customer-Session": sessionToken },
+    }));
+  }
+
+  /** @param {string} sessionToken @param {number} offset
+   * @returns {Promise<SiteApiResponse<import("./site-api.d.ts").components["schemas"]["SiteCustomerGiftCardPageDto"]>>} */
+  async customerGiftCards(sessionToken, offset) {
+    return new SiteApiResponse(await this.#request(CUSTOMER_GIFT_CARDS_PATH, { offset }, {
+      headers: { "X-Customer-Session": sessionToken },
+    }));
+  }
+
+  /** @param {string} sessionToken
+   * @param {import("./site-api.d.ts").components["schemas"]["SiteCustomerGiftCardDeliveryDto"]} body */
+  async emailCustomerGiftCard(sessionToken, body) {
+    return new SiteApiResponse(await this.#request(CUSTOMER_GIFT_CARD_DELIVERIES_PATH, undefined, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Customer-Session": sessionToken },
+      body: JSON.stringify(body),
     }));
   }
 

@@ -1,5 +1,7 @@
 // @ts-check
 
+import {humanCheck, humanToken, spendHumanToken} from "./turnstile.js";
+
 const lang = document.documentElement.lang === "nb" ? "nb" : "en";
 const prefix = document.body.dataset.pathPrefix || "";
 const t = (en, nb) => (lang === "nb" ? nb : en);
@@ -21,6 +23,14 @@ function initReturnsPortal(portal) {
   const customerEmailEl = portal.querySelector("[data-returns-customer-email]");
   const logoutBtn = portal.querySelector("[data-returns-logout]");
   const ordersContainer = portal.querySelector("[data-returns-orders]");
+  const gifts = /** @type {HTMLElement} */ (portal.querySelector("[data-gifts]"));
+  const giftList = gifts.querySelector("[data-gifts-list]");
+  const giftStatus = /** @type {HTMLElement} */ (gifts.querySelector("[data-gifts-status]"));
+  const giftLogin = /** @type {HTMLButtonElement} */ (gifts.querySelector("[data-gifts-login]"));
+  const giftMore = /** @type {HTMLButtonElement} */ (gifts.querySelector("[data-gifts-more]"));
+
+  let giftFetch;
+  let giftOffset = 0;
 
   const apiUrl = (path) => `${prefix}${path}`;
   const productCache = new Map();
@@ -75,11 +85,14 @@ function initReturnsPortal(portal) {
   function showSignedOut() {
     currentCustomer = null;
     currentOrders = [];
+    giftFetch?.abort();
+    giftList.replaceChildren();
     if (authView) authView.hidden = false;
     if (signedInView) signedInView.hidden = true;
   }
 
   function showSignedIn(customer, orders) {
+    const loadGifts = currentCustomer?.email !== customer?.email;
     currentCustomer = customer;
     currentOrders = orders;
     if (authView) authView.hidden = true;
@@ -90,7 +103,155 @@ function initReturnsPortal(portal) {
         : (customer?.email || "");
     }
     renderOrders(orders);
+    if (loadGifts) void loadGiftCards();
   }
+
+  function giftMessage(message) {
+    giftStatus.textContent = message;
+    giftStatus.hidden = !message;
+  }
+
+  function giftCardHtml(card) {
+    const status = {
+      ACTIVE: t("Active", "Aktivt"),
+      SPENT: t("Fully used", "Brukt opp"),
+      CANCELLED: t("Cancelled", "Kansellert"),
+    }[card.status] || "";
+    const code = card.code ? escapeHtml(card.code.match(/.{1,4}/g).join(" ")) : "";
+    const label = code ? `<code>${code}</code>` : `<strong>${escapeHtml(status)}</strong>`;
+    return `
+      <article class="returns-order-card returns-gift-card">
+        <header class="returns-order-header">
+          <div>${label}<p class="returns-order-meta">${escapeHtml(t("Purchased", "Kjøpt"))} ${escapeHtml(formatDate(card.issuedAt))}</p></div>
+          <div class="returns-order-total"><span class="returns-item-meta">${escapeHtml(t("Balance", "Saldo"))}</span><br><strong>${escapeHtml(formatMoney(card.balance, card.currency))}</strong></div>
+        </header>
+        ${code ? `<button type="button" class="returns-ghost-btn" data-gifts-copy>${escapeHtml(t("Copy code", "Kopier kode"))}</button>` : ""}
+        ${card.emailQueued ? `<p class="returns-gift-feedback">${escapeHtml(t("Gift email requested", "Gavekort er lagt i e-postkø"))}</p>` : ""}
+        ${code && !card.emailQueued ? `
+          <details class="returns-gift-delivery" name="gift-card-delivery">
+            <summary>${escapeHtml(t("Email this gift card", "Send gavekortet på e-post"))}</summary>
+            <form class="returns-auth-form" data-gifts-delivery data-turnstile="${escapeHtml(gifts.dataset.giftsSiteKey || "")}" data-turnstile-action="gift-delivery">
+              <label><span>${escapeHtml(t("Recipient email", "Mottakerens e-postadresse"))}</span><input type="email" name="recipientEmail" maxlength="254" required></label>
+              <label><span>${escapeHtml(t("Recipient name (optional)", "Mottakerens navn (valgfritt)"))}</span><input name="recipientName" maxlength="100"></label>
+              <label><span>${escapeHtml(t("Your name (optional)", "Navnet ditt (valgfritt)"))}</span><input name="senderName" maxlength="100"></label>
+              <label><span>${escapeHtml(t("Message (optional)", "Hilsen (valgfritt)"))}</span><textarea name="message" rows="3" maxlength="500"></textarea></label>
+              <button type="submit" class="returns-primary-btn">${escapeHtml(t("Send gift card", "Send gavekort"))}</button>
+            </form>
+          </details>` : ""}
+        <p class="returns-gift-feedback" data-gifts-feedback role="status" hidden></p>
+      </article>`;
+  }
+
+  async function loadGiftCards(offset = 0) {
+    giftFetch?.abort();
+    const controller = new AbortController();
+    giftFetch = controller;
+    giftLogin.hidden = true;
+    giftMore.hidden = true;
+    giftMessage(t("Loading gift cards…", "Laster gavekort …"));
+    if (!offset) giftList.replaceChildren();
+    try {
+      const response = await fetch(apiUrl(`/reai/customer/gift-cards?offset=${offset}`), {
+        credentials: "same-origin",
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (response.status === 401) {
+        showSignedOut();
+        return;
+      }
+      if (response.status === 403) {
+        giftMessage(t("Use a one-time email link to view your gift cards.", "Bruk en engangslenke på e-post for å se gavekortene dine."));
+        giftLogin.hidden = false;
+        return;
+      }
+      if (!response.ok) throw new Error("Gift cards unavailable");
+      const { giftCards, nextOffset } = await response.json();
+      if (controller.signal.aborted) return;
+      giftList.insertAdjacentHTML("beforeend", giftCards.map(giftCardHtml).join(""));
+      giftMessage(giftList.childElementCount ? "" : t("You have no gift cards from online purchases.", "Du har ingen gavekort fra kjøp i nettbutikken."));
+      if (nextOffset != null) {
+        giftOffset = nextOffset;
+        giftMore.textContent = t("Show more gift cards", "Vis flere gavekort");
+        giftMore.hidden = false;
+      }
+    } catch {
+      if (controller.signal.aborted) return;
+      giftMessage(t("Could not load your gift cards.", "Kunne ikke hente gavekortene dine."));
+      giftOffset = offset;
+      giftMore.textContent = t("Try again", "Prøv igjen");
+      giftMore.hidden = false;
+    }
+  }
+
+  giftMore.addEventListener("click", () => void loadGiftCards(giftOffset));
+  giftLogin.addEventListener("click", () => {
+    if (authView) authView.hidden = false;
+    showAuthMode("link");
+    const email = /** @type {HTMLInputElement | null} */ (linkForm?.querySelector('input[name="email"]'));
+    if (email) email.value = currentCustomer?.email || "";
+    linkForm?.querySelector("button")?.focus();
+  });
+
+  gifts.addEventListener("click", async (event) => {
+    const button = /** @type {HTMLElement | null} */ (event.target)?.closest("[data-gifts-copy]");
+    if (!button) return;
+    const card = button.closest(".returns-gift-card");
+    const code = card?.querySelector("code")?.textContent || "";
+    const feedback = /** @type {HTMLElement} */ (card?.querySelector("[data-gifts-feedback]"));
+    try {
+      await navigator.clipboard.writeText(code.replaceAll(" ", ""));
+      feedback.textContent = t("Code copied", "Koden er kopiert");
+    } catch {
+      feedback.textContent = t("Select the code to copy it.", "Merk koden for å kopiere den.");
+    }
+    feedback.hidden = false;
+  });
+
+  gifts.addEventListener("focusin", (event) => {
+    const form = /** @type {HTMLElement | null} */ (event.target)?.closest("[data-gifts-delivery]");
+    if (form) humanCheck(form);
+  });
+
+  gifts.addEventListener("submit", async (event) => {
+    const form = /** @type {HTMLFormElement} */ (event.target);
+    if (!form.matches("[data-gifts-delivery]")) return;
+    event.preventDefault();
+    const card = form.closest(".returns-gift-card");
+    const feedback = /** @type {HTMLElement} */ (card?.querySelector("[data-gifts-feedback]"));
+    const button = /** @type {HTMLButtonElement} */ (form.querySelector('button[type="submit"]'));
+    if (button.disabled) return;
+    feedback.hidden = false;
+    feedback.textContent = t("Sending gift card…", "Sender gavekort …");
+    button.disabled = true;
+    try {
+      const turnstileToken = await humanToken(form);
+      if (!turnstileToken) throw new Error("Verification unavailable");
+      const response = await fetch(apiUrl("/reai/customer/gift-card-deliveries"), {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...Object.fromEntries(new FormData(form)),
+          code: card?.querySelector("code")?.textContent,
+          turnstileToken,
+        }),
+      });
+      if (response.status === 401) {
+        showSignedOut();
+        setAuthMessage(t("Your session expired. Please sign in again.", "Økten din er utløpt. Logg inn på nytt."), true);
+        return;
+      }
+      if (!response.ok) throw new Error("Gift email unavailable");
+      form.closest("details")?.remove();
+      feedback.textContent = t("Gift email requested. We’ll email the gift card to your recipient.", "Gavekortet er lagt i kø og sendes til mottakeren på e-post.");
+    } catch {
+      feedback.textContent = t("Could not send the gift card. Please try again.", "Kunne ikke sende gavekortet. Prøv igjen.");
+      spendHumanToken(form);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   async function extractError(response, fallback) {
     try {
@@ -994,6 +1155,7 @@ function initReturnsPortal(portal) {
     }
   });
 
+  if (location.hash === "#customer-portal") showAuthMode("link");
   toggleLinkBtn?.addEventListener("click", () => showAuthMode("link"));
   toggleOrderBtn?.addEventListener("click", () => showAuthMode("order"));
 

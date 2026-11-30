@@ -851,6 +851,54 @@ export function createReaiStorefrontWorker({
         });
       }
 
+      if (path === "/reai/customer/gift-cards" && request.method === "GET") {
+        const value = url.searchParams.get("offset") ?? "0";
+        const offset = Number(value);
+        if (!/^\d{1,10}$/.test(value) || offset > 2147483597) {
+          return privateJson({ error: "Invalid page offset." }, 400);
+        }
+        const upstream = (await client.customerGiftCards(sessionToken, offset)).response;
+        const extra = upstream.status === 401 ? { "Set-Cookie": customerSessionCookie("", url, 0) } : {};
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: privateHeaders({ "Content-Type": upstream.headers.get("Content-Type") || "application/json; charset=utf-8", ...extra }),
+        });
+      }
+
+      if (path === "/reai/customer/gift-card-deliveries" && request.method === "POST") {
+        if (env.CHECKOUT_ENABLED === "false" || !isSameOriginMutation()) return privateJson({}, 403);
+        if (!env.TURNSTILE_SECRET_KEY || !env.NEWSLETTER_RATE_LIMIT) return privateJson({ error: messages.temporarilyUnavailable }, 503);
+        const rate = await env.NEWSLETTER_RATE_LIMIT.limit({
+          key: `gift-delivery:${url.host}:${request.headers.get("CF-Connecting-IP") || "local"}`,
+        });
+        if (!rate.success) return privateJson({ error: messages.signupRateLimited }, 429);
+        const parsed = await readJson(8192);
+        if (parsed.error) return parsed.error;
+        const body = parsed.body;
+        /** @param {unknown} value */
+        const field = (value) => typeof value === "string" ? value.trim() : "";
+        const code = field(body?.code);
+        const recipientEmail = field(body?.recipientEmail);
+        const recipientName = field(body?.recipientName);
+        const senderName = field(body?.senderName);
+        const message = field(body?.message);
+        if (!code || code.length > 32 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipientEmail)
+          || recipientEmail.length > 254 || recipientName.length > 100 || senderName.length > 100 || message.length > 500) {
+          return privateJson({}, 400);
+        }
+        if (await humanCheckFailed(request, env, url, body?.turnstileToken, "gift-delivery")) {
+          return privateJson({ error: messages.humanCheckFailed }, 403);
+        }
+        const upstream = (await client.emailCustomerGiftCard(sessionToken, {
+          code, recipientEmail, recipientName, senderName, message, locale: canonicalLocale,
+        })).response;
+        const extra = upstream.status === 401 ? { "Set-Cookie": customerSessionCookie("", url, 0) } : {};
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: privateHeaders({ "Content-Type": upstream.headers.get("Content-Type") || "application/json; charset=utf-8", ...extra }),
+        });
+      }
+
       if (path === "/reai/customer/returns" && request.method === "POST") {
         if (env.CHECKOUT_ENABLED === "false") return privateJson({ error: "Returns are disabled in this preview." }, 403);
         if (!isSameOriginMutation()) return privateJson({ error: "Invalid request origin." }, 403);

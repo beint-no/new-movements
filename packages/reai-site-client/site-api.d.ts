@@ -344,6 +344,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/site/v1/customer/gift-card-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a purchased gift card to a recipient
+         * @description Requires a session created through a one-time email link. Send the verified session in X-Customer-Session. Queues one email per active purchased card, with optional names and a personal message. Repeating the same code and recipient returns 202 without queuing again. The buyer retains access to the same redeemable code.
+         */
+        post: operations["siteCustomerApi_emailGiftCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/site/v1/customer/gift-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List gift cards bought by the signed-in customer
+         * @description Requires a session created through a one-time email link. Send the verified session in X-Customer-Session. Lists cards issued from paid checkouts on this Site matching the verified buyer email, newest first. Codes can spend the balance. Keep the response private and use nextOffset to load additional cards.
+         */
+        get: operations["siteCustomerApi_listGiftCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/site/v1/customer/login-links": {
         parameters: {
             query?: never;
@@ -649,6 +689,10 @@ export interface components {
             /** Format: int32 */
             width: number;
         };
+        ProductSpecificationDto: {
+            name: string;
+            value: string;
+        };
         SiteAnalyticsBatchDto: {
             emailVisitTracking?: boolean;
             events: components["schemas"]["SiteAnalyticsEventDto"][];
@@ -901,6 +945,33 @@ export interface components {
             /** Format: uuid */
             shippingMethodId?: string | null;
         };
+        SiteCustomerGiftCardDeliveryDto: {
+            code: string;
+            /** @description Language tag for the email. Supports English and Norwegian. Defaults to the Site locale. */
+            locale?: string | null;
+            message?: string | null;
+            recipientEmail: string;
+            recipientName?: string | null;
+            senderName?: string | null;
+        };
+        SiteCustomerGiftCardDto: {
+            balance: number;
+            /** @description Redeemable code, present while the gift card is active. Treat as a secret. */
+            code?: string | null;
+            currency: components["schemas"]["CurrencyCode"];
+            /** @description An email was queued for this card. Delivery and retries are handled by ReAI. */
+            emailQueued: boolean;
+            initialAmount: number;
+            /** Format: date-time */
+            issuedAt: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "SPENT" | "CANCELLED";
+        };
+        SiteCustomerGiftCardPageDto: {
+            giftCards: components["schemas"]["SiteCustomerGiftCardDto"][];
+            /** Format: int32 */
+            nextOffset?: number | null;
+        };
         SiteCustomerIdentityRes: {
             email: string;
             /** Format: date-time */
@@ -1125,6 +1196,7 @@ export interface components {
             handle: string;
             /** Format: uuid */
             id: string;
+            modelName?: string | null;
             price: number;
             title: string;
         };
@@ -1169,6 +1241,13 @@ export interface components {
             name: string;
             value: string;
         };
+        SiteDeliveryProductCustomFieldRes: {
+            key: string;
+            name: string;
+            value: string;
+            /** @enum {string} */
+            valueType: "text" | "select" | "integer" | "decimal" | "boolean" | "date";
+        };
         SiteDeliveryProductDetailRes: {
             attributes: components["schemas"]["ProductAttributeDto"][];
             brand?: string | null;
@@ -1176,6 +1255,8 @@ export interface components {
             catalogVersion: number;
             category?: components["schemas"]["SiteProductCategoryRecord"] | null;
             currency: components["schemas"]["CurrencyCode"];
+            /** @description Storefront-visible custom fields configured on the product. Internal-only custom fields are excluded. */
+            customFields: components["schemas"]["SiteDeliveryProductCustomFieldRes"][];
             /** @description Plain text for cards and previews, derived from the stored description in the selected locale. HTML markup is removed. Common HTML entities and numeric character references are decoded; other named entities remain literal text. */
             description?: string | null;
             /** @description Sanitized HTML body fragment for product or collection content. Plain descriptions are escaped and line breaks are preserved. Supports paragraphs, headings, lists, emphasis, links and simple tables; scripts, styles and event handlers are removed. Insert only into an HTML body container, never an attribute or script. */
@@ -1188,9 +1269,13 @@ export interface components {
             marketHandle: string;
             /** Format: uuid */
             marketId: string;
+            /** @description Name of the model or product line without brand, type or colour, e.g. Vortex for Vortex leggings. */
+            modelName?: string | null;
             productType?: string | null;
             seoDescription?: string | null;
             seoTitle: string;
+            /** @description Free-form product facts in display order, such as dimensions or weight. Not used for filtering; see attributes. */
+            specifications: components["schemas"]["ProductSpecificationDto"][];
             title: string;
             variants: components["schemas"]["SiteDeliveryVariantRes"][];
         };
@@ -1199,6 +1284,8 @@ export interface components {
             attributes: components["schemas"]["ProductAttributeDto"][];
             brand?: string | null;
             category?: components["schemas"]["SiteProductCategoryRecord"] | null;
+            /** @description Storefront-visible custom fields configured on the product. Internal-only custom fields are excluded. */
+            customFields: components["schemas"]["SiteDeliveryProductCustomFieldRes"][];
             /** @description Plain text for cards and previews, derived from the stored description in the selected locale. HTML markup is removed. Common HTML entities and numeric character references are decoded; other named entities remain literal text. */
             description?: string | null;
             /** @description Sanitized HTML body fragment for product or collection content. Plain descriptions are escaped and line breaks are preserved. Supports paragraphs, headings, lists, emphasis, links and simple tables; scripts, styles and event handlers are removed. Insert only into an HTML body container, never an attribute or script. */
@@ -1207,9 +1294,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             images: components["schemas"]["ProductImage"][];
+            /** @description Name of the model or product line without brand, type or colour, e.g. Vortex for Vortex leggings. */
+            modelName?: string | null;
             productType?: string | null;
             seoDescription?: string | null;
             seoTitle: string;
+            /** @description Free-form product facts in display order, such as dimensions or weight. Not used for filtering; see attributes. */
+            specifications: components["schemas"]["ProductSpecificationDto"][];
             title: string;
             variants: components["schemas"]["SiteDeliveryVariantRes"][];
         };
@@ -2891,6 +2982,152 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    siteCustomerApi_emailGiftCard: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Customer-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteCustomerGiftCardDeliveryDto"];
+            };
+        };
+        responses: {
+            /** @description Email queued or already queued for this recipient */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Email-link sign-in or live Site credential required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No matching gift card was purchased by the customer on this Site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    siteCustomerApi_listGiftCards: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: {
+                "X-Customer-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteCustomerGiftCardPageDto"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Email-link sign-in or live Site credential required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not found */
             404: {
