@@ -28,7 +28,7 @@ const giftItem = (items) => (giftQualifies(items) ? items.find((item) => item.ha
 const giftValue = (items) => Number(giftItem(items)?.price || 0);
 const cartTotal = (items) => items.reduce((sum, item) => sum + item.price * item.quantity, 0) - giftValue(items);
 const isGiftLine = (item, items) => giftItem(items)?.variant === item.variant;
-const giftBadge = (item, items) => (isGiftLine(item, items) ? ` <span class="gift-badge">${t('Gift through 29 Nov', 'Gave t.o.m. 29.11.', 'Geschenk bis 29.11.')}</span>` : '');
+const giftBadge = (item, items) => (isGiftLine(item, items) ? ` <span class="gift-badge">${t('Gift through 5 Dec', 'Gave t.o.m. 5.12.', 'Geschenk bis 5.12.')}</span>` : '');
 // The gift line shows its normal price struck through and one unit at zero.
 const linePrice = (item, items) => (isGiftLine(item, items)
   ? `${item.quantity > 1 ? `${item.quantity} × ` : ''}<s>${money(item.price, item.currency || 'NOK')}</s> ${money(item.price * (item.quantity - 1), item.currency || 'NOK')}`

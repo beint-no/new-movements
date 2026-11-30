@@ -188,7 +188,7 @@ function giftOfferNote(store, t) {
   const spray = (store.products || []).find((product) => product.handle === GIFT_OFFER.handle);
   const price = spray?.variants?.length === 1 ? Number(spray.variants[0].price) : NaN;
   const value = Number.isFinite(price) && price > 0 ? formatMoney(price, store.currency || "NOK") : "";
-  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 29 November", "Gave i en begrenset periode · t.o.m. 29. november", "Geschenk für kurze Zeit · bis 29. November")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.")}</p></div>`;
+  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 5 December", "Gave i en begrenset periode · t.o.m. 5. desember", "Geschenk für kurze Zeit · bis 5. Dezember")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.")}</p></div>`;
 }
 
 function cartUpsells(store) {
@@ -204,7 +204,7 @@ function cartUpsells(store) {
     };
     const gift = product.handle === GIFT_OFFER.handle && giftOfferActive(store.currency || "NOK");
     const price = gift
-      ? `<s>${formatMoney(variant.price, store.currency || "NOK")}</s> ${formatMoney(0, store.currency || "NOK")} <span class="gift-badge">${t("Gift through 29 Nov", "Gave t.o.m. 29.11.", "Geschenk bis 29.11.")}</span>`
+      ? `<s>${formatMoney(variant.price, store.currency || "NOK")}</s> ${formatMoney(0, store.currency || "NOK")} <span class="gift-badge">${t("Gift through 5 Dec", "Gave t.o.m. 5.12.", "Geschenk bis 5.12.")}</span>`
       : formatMoney(variant.price, store.currency || "NOK");
     return `<label class="cart-upsell${gift ? " cart-upsell--gift" : ""}" data-cart-upsell-row${gift ? " data-gift-row" : ""}><input type="checkbox" disabled data-cart-upsell="${escapeHtml(JSON.stringify(selection))}" aria-label="${escapeHtml(t(`Include ${product.title} in your bag`, `Legg ${product.title} i handlekurven`, "Füge " + (product.title) + " deiner Tasche hinzu"))}">${responsiveImage(product.images?.[0], { alt: product.title, width: 320, sizes: "80px", loading: "lazy" })}<span><span class="cart-upsell-title">${escapeHtml(product.title)}</span><span class="cart-upsell-price">${price}</span></span></label>`;
   }).join("");

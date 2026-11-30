@@ -73,7 +73,7 @@ function markGiftLine() {
   const active = giftOffer && state.discountCode === giftOffer.code;
   document.querySelectorAll('.co-product').forEach((node, index) => {
     node.querySelector('.gift-badge')?.remove();
-    if (active && state.lines[index]?.variantId === giftVariant) node.querySelector('strong')?.insertAdjacentHTML('afterend', `<span class="gift-badge">${t('Gift through 29 Nov','Gave t.o.m. 29.11.','Geschenk bis 29.11.')}</span>`);
+    if (active && state.lines[index]?.variantId === giftVariant) node.querySelector('strong')?.insertAdjacentHTML('afterend', `<span class="gift-badge">${t('Gift through 5 Dec','Gave t.o.m. 5.12.','Geschenk bis 5.12.')}</span>`);
   });
 }
 const pickupMethod = () => state.shippingMethods.find(m => m.id === state.shippingMethodId && m.pickupDetails);
@@ -128,7 +128,7 @@ function refresh(next) {
   rememberDraft();
   text('[data-subtotal]', money(state.subtotal)); text('[data-total]', money(state.total)); text('[data-mobile-total]', money(state.total));
   text('[data-shipping-price]', state.shippingGross == null ? t('Choose delivery','Velg levering', "Lieferung wählen") : Number(state.shippingGross) === 0 ? t('Free','Gratis', "Kostenlos") : money(state.shippingGross));
-  text('[data-discount-name]',giftOffer && state.discountCode===giftOffer.code ? t('Limited gift through 29 Nov: waterproofing spray','Gave t.o.m. 29.11.: impregneringsspray','Geschenk bis 29.11.: Imprägnierspray') : state.discountCode || ''); markGiftLine(); text('[data-discount-amount]',money(-(state.discountGross || 0)));
+  text('[data-discount-name]',giftOffer && state.discountCode===giftOffer.code ? t('Limited gift through 5 Dec: waterproofing spray','Gave t.o.m. 5.12.: impregneringsspray','Geschenk bis 5.12.: Imprägnierspray') : state.discountCode || ''); markGiftLine(); text('[data-discount-amount]',money(-(state.discountGross || 0)));
   document.querySelector('[data-discount-row]').hidden = !state.discountCode;
   text('[data-gift-card-name]', state.giftCardCode ? '•••• ' + state.giftCardCode.slice(-4) : '');
   text('[data-gift-card-amount]', money(-(state.giftCardAmount || 0)));
