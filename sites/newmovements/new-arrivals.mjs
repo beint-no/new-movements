@@ -7,6 +7,7 @@
 export const NEW_ARRIVAL_DAYS = 45;
 
 export const NEW_ARRIVALS = [
+  { handle: "gift-card", since: "2026-11-30" },
   { handle: "low-cloud-boot-night-blue", since: "2026-11-18" },
   { handle: "cloud-boot-night-blue", since: "2026-11-18" },
   { handle: "flow-boot-smooth-black", since: "2026-11-18" },
@@ -57,6 +58,7 @@ export const KNOWN_HANDLES = [
   "flow-boot-macchiato-brown",
   "flow-boot-olive-green",
   "flow-boot-smooth-black",
+  "gift-card",
   "high-flow-boot-black",
   "high-space-boot-black",
   "high-space-boot-camel-brown",
