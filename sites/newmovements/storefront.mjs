@@ -188,7 +188,13 @@ function giftOfferNote(store, t) {
   const spray = (store.products || []).find((product) => product.handle === GIFT_OFFER.handle);
   const price = spray?.variants?.length === 1 ? Number(spray.variants[0].price) : NaN;
   const value = Number.isFinite(price) && price > 0 ? formatMoney(price, store.currency || "NOK") : "";
-  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 5 December", "Gave i en begrenset periode · t.o.m. 5. desember", "Geschenk für kurze Zeit · bis 5. Dezember")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.")}</p></div>`;
+  // Benefit first, quiet end date above it; the value follows the shopper's market currency.
+  const details = [
+    t("Protect your shoes from day one", "Beskytt skoene dine fra første dag", "Schütze deine Schuhe vom ersten Tag an"),
+    value ? `${t("Worth", "Verdi", "Im Wert von")} ${value}` : "",
+    t("Added to your bag automatically", "Legges automatisk i handlekurven", "Wird automatisch in deine Tasche gelegt"),
+  ].filter(Boolean).join(" · ");
+  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Through 5 December", "Til og med 5. desember", "Bis 5. Dezember")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray til alle sko", "Gratis Imprägnierspray zu jedem Paar")}</strong></p><p class="gift-offer-small">${details}</p></div>`;
 }
 
 function cartUpsells(store) {
