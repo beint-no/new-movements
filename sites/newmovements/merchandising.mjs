@@ -1,10 +1,17 @@
 import { composeProductView, imageMatchesTokens } from "../../packages/reai-site-client/merchandising.mjs";
 
+// Shoe-care additions offered in the bag. Shoe Cleaner was removed on request (Martin, 2026-12-01).
 export const CART_UPSELL_HANDLES = [
-  "organotex-shoe-cleaner",
   "organotex-waterproofing-spray",
   "organotex-leather-wax",
 ];
+
+// Shoe-care products never count as "shoes" for the waterproofing spray gift, whether or not the
+// bag currently offers them.
+export const SHOE_CARE_HANDLES = Object.freeze([
+  "organotex-shoe-cleaner",
+  ...CART_UPSELL_HANDLES,
+]);
 
 export const VIEWS = {
   women: { label: "Women", minSize: 35, maxSize: 42, imageTokens: ["women", "woman", "female", "her"] },

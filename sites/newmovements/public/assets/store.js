@@ -22,7 +22,8 @@ const giftOffer = (() => {
 const GIFT_STATE_KEY = 'newmovements-gift-v1';
 const giftState = () => { try { return JSON.parse(sessionStorage.getItem(GIFT_STATE_KEY) || '{}'); } catch { return {}; } };
 const setGiftState = (next) => { try { sessionStorage.setItem(GIFT_STATE_KEY, JSON.stringify({ ...giftState(), ...next })); } catch { /* Storage can be disabled. */ } };
-const careHandles = () => new Set([...document.querySelectorAll('[data-cart-upsell]')].flatMap((input) => { try { return [JSON.parse(input.dataset.cartUpsell).product.handle]; } catch { return []; } }));
+// Shoe care never qualifies for the gift: the server's list plus whatever the bag currently offers.
+const careHandles = () => new Set([...(giftOffer?.careHandles || []), ...[...document.querySelectorAll('[data-cart-upsell]')].flatMap((input) => { try { return [JSON.parse(input.dataset.cartUpsell).product.handle]; } catch { return []; } })]);
 const giftQualifies = (items) => !!giftOffer && items.some((item) => item.handle !== giftOffer.handle && !careHandles().has(item.handle) && !/gift-card|gavekort/i.test(item.handle || ''));
 const giftItem = (items) => (giftQualifies(items) ? items.find((item) => item.handle === giftOffer.handle) || null : null);
 const giftValue = (items) => Number(giftItem(items)?.price || 0);
