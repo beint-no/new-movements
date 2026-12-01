@@ -91,7 +91,9 @@ Quick-add reads uncached batch availability before enabling any size. Checkout
 continues to validate the actual ReAI variant ID and quantity.
 
 `CART_UPSELL_HANDLES` in `merchandising.mjs` selects the ordered shoe-care additions
-in the bag drawer. Only handles are site-owned; titles, prices, images and variant
+in the bag drawer (spray and wax; Shoe Cleaner removed 2026-12-01 at Martin's request).
+`SHOE_CARE_HANDLES` lists every shoe-care product that never counts as a shoe for the
+spray gift, including care items that are no longer offered in the bag. Only handles are site-owned; titles, prices, images and variant
 IDs come from the same ReAI catalog used by the page. A one-click addition requires
 exactly one published variant; skip missing or multi-variant products rather than
 guessing a size. Opening a nonempty bag checks all additions in one uncached

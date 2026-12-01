@@ -431,3 +431,11 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.deepEqual(names("women"), ["lowcloud-side-camel", "lowcloud-back-camel", "model-her-close", "bootsole-cognac", "street-women"]);
   assert.deepEqual(names("men"), ["lowcloud-side-camel", "lowcloud-back-camel", "bootsole-cognac", "close-him"]);
 }
+
+// Shoe Cleaner is no longer offered in the bag, but still counts as shoe care for the gift.
+{
+  const { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES } = await import("../merchandising.mjs");
+  assert.equal(CART_UPSELL_HANDLES.includes("organotex-shoe-cleaner"), false);
+  assert.ok(SHOE_CARE_HANDLES.includes("organotex-shoe-cleaner"));
+  assert.ok(CART_UPSELL_HANDLES.every((handle) => SHOE_CARE_HANDLES.includes(handle)));
+}
