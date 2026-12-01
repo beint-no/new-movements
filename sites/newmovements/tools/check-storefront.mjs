@@ -439,3 +439,12 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.ok(SHOE_CARE_HANDLES.includes("organotex-shoe-cleaner"));
   assert.ok(CART_UPSELL_HANDLES.every((handle) => SHOE_CARE_HANDLES.includes(handle)));
 }
+
+// The gift card visual shows the NOK 3 000 step by default, in the market's currency.
+{
+  const steps = [[1000, 100], [3000, 300], [1500, 150]];
+  const giftCard = { id: "gc", handle: "gift-card", title: "Gift Card", productType: "Gift Cards", images: [],
+    variants: steps.map(([nok, eur], i) => ({ id: `bbbbbbbb-0000-4000-8000-00000000000${i}`, price: eur, options: [{ name: "Value", value: `NOK ${nok.toLocaleString("nb-NO")}` }] })) };
+  const page = renderPage({ ...store, currency: "EUR", products: [...store.products, giftCard] }, "/pages/gift-cards");
+  assert.match(page, /gift-card-visual-amount" data-product-price>EUR\s?300</);
+}
