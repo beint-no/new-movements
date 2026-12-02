@@ -4,7 +4,6 @@
   "type": "module",
   "version": "1.0.0",
   "description": "New Movements Cloudflare storefront powered by the ReAI Site API",
-  "license": "MIT",
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
