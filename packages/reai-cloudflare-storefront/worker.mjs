@@ -248,15 +248,42 @@ export function createReaiStorefrontWorker({
     }
 
     const marketing = marketingContext(request, url);
+    const attribution = extractAttribution(body);
     /** @type {SiteCheckoutSessionRequest} */
     const checkoutBody = {
       lines,
       ...(marketing ? { marketingContext: marketing } : {}),
       ...(typeof body.analyticsSessionId === "string" && VARIANT_ID.test(body.analyticsSessionId) ? {analyticsSessionId: body.analyticsSessionId} : {}),
+      ...attribution,
       returnUrl: new URL(publicPath(checkoutReturnPath), url.origin).href,
       ...(merchantCheckoutPath ? { merchantCheckoutUrl: new URL(publicPath(merchantCheckoutPath), url.origin).href } : {}),
     };
     return { body: checkoutBody };
+  }
+
+  function validOptionalString(value, maxLen) {
+    return value == null || (typeof value === "string" && value.length <= maxLen);
+  }
+
+  function extractAttribution(obj) {
+    if (!obj || typeof obj !== "object") return {};
+    const fields = [
+      ["utmSource", 100],
+      ["utmMedium", 100],
+      ["utmCampaign", 150],
+      ["utmContent", 150],
+      ["utmTerm", 150],
+      ["referrerHost", 253],
+    ];
+    /** @type {Record<string, string>} */
+    const out = {};
+    for (const [key, maxLen] of fields) {
+      if (typeof obj[key] === "string") {
+        const trimmed = obj[key].trim();
+        if (trimmed && trimmed.length <= maxLen) out[key] = trimmed;
+      }
+    }
+    return out;
   }
 
   function siteClient(env) {
@@ -595,14 +622,17 @@ export function createReaiStorefrontWorker({
           !event || typeof event!=="object" || !VARIANT_ID.test(event.id) || !VARIANT_ID.test(event.sessionId) || !kinds.has(event.kind) || typeof event.path!=="string" || event.path.length>500 || !/^\/[^?#\s]*$/.test(event.path) ||
           (event.productId!=null && !VARIANT_ID.test(event.productId)) || (event.variantId!=null && !VARIANT_ID.test(event.variantId)) ||
           (event.campaignRecipient!=null && !VARIANT_ID.test(event.campaignRecipient)) ||
+          !validOptionalString(event.utmSource, 100) || !validOptionalString(event.utmMedium, 100) ||
+          !validOptionalString(event.utmCampaign, 150) || !validOptionalString(event.utmContent, 150) ||
+          !validOptionalString(event.utmTerm, 150) || !validOptionalString(event.referrerHost, 253) ||
           (event.quantity!=null && (!Number.isInteger(event.quantity) || event.quantity<1 || event.quantity>100)))) return jsonResponse({ error: "Invalid events" }, 400, env);
       const marketing = batch.events.some(event => event.kind === "add_to_cart") ? marketingContext(request, url) : undefined;
       // Forward allowlisted event fields and derive marketing context from the request headers.
       upstreamResult = client.analyticsEvents({
         origin: url.origin,
         emailVisitTracking: batch.emailVisitTracking === true,
-        events: batch.events.map(({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient }) =>
-          ({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient })),
+        events: batch.events.map(({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient, utmSource, utmMedium, utmCampaign, utmContent, utmTerm, referrerHost }) =>
+          ({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient, ...extractAttribution({ utmSource, utmMedium, utmCampaign, utmContent, utmTerm, referrerHost }) })),
         ...(marketing ? { marketingContext: marketing } : {}),
       });
       cacheControl="no-store";

@@ -1,4 +1,5 @@
 let session;
+let attribution;
 const pathPrefix = document.body?.dataset.pathPrefix || '';
 const sitePath = (path) => `${pathPrefix}${path === '/' ? '/' : path}`;
 let timer;
@@ -7,16 +8,68 @@ const queue = [];
 const kinds = new Set(['page_view', 'product_view', 'add_to_cart', 'remove_from_cart', 'checkout_view']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const enabled = () => !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !location.hostname.endsWith('.workers.dev') && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+const cleanTag = (value, max) => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim().slice(0, max).trim();
+  return trimmed || undefined;
+};
+const cleanHost = (value) => {
+  if (typeof value !== 'string' || !value) return undefined;
+  try {
+    const host = new URL(value).hostname.toLowerCase().replace(/^www\./, '');
+    const own = location.hostname.toLowerCase().replace(/^www\./, '');
+    return host && host !== own && host.length <= 253 ? host : undefined;
+  } catch { return undefined; }
+};
 
-function sessionId() {
-  if (session) return session;
+function currentLandingAttribution() {
+  const params = new URL(location.href).searchParams;
+  const result = {};
+  const utmSource = cleanTag(params.get('utm_source'), 100);
+  const utmMedium = cleanTag(params.get('utm_medium'), 100);
+  const utmCampaign = cleanTag(params.get('utm_campaign'), 150);
+  const utmContent = cleanTag(params.get('utm_content'), 150);
+  const utmTerm = cleanTag(params.get('utm_term'), 150);
+  const referrerHost = cleanHost(document.referrer);
+  if (utmSource) result.utmSource = utmSource;
+  if (utmMedium) result.utmMedium = utmMedium;
+  if (utmCampaign) result.utmCampaign = utmCampaign;
+  if (utmContent) result.utmContent = utmContent;
+  if (utmTerm) result.utmTerm = utmTerm;
+  if (referrerHost) result.referrerHost = referrerHost;
+  return result;
+}
+
+function initSession() {
+  if (session) return;
   session = crypto.randomUUID();
+  let savedAttr;
   try {
     const saved = JSON.parse(sessionStorage.getItem('nm-analytics-session') || 'null');
-    if (saved && uuid.test(saved.id) && Date.now() - saved.at < 30 * 60 * 1000 && saved.at <= Date.now()) session = saved.id;
-    sessionStorage.setItem('nm-analytics-session', JSON.stringify({id: session, at: Date.now()}));
-  } catch { /* Storage is optional; tracking must never block shopping. */ }
+    if (saved && uuid.test(saved.id) && Date.now() - saved.at < 30 * 60 * 1000 && saved.at <= Date.now()) {
+      session = saved.id;
+      if (saved.attr && typeof saved.attr === 'object' && Object.keys(saved.attr).length) savedAttr = saved.attr;
+    }
+    const landing = currentLandingAttribution();
+    attribution = savedAttr || landing;
+    sessionStorage.setItem('nm-analytics-session', JSON.stringify({
+      id: session,
+      at: Date.now(),
+      ...(Object.keys(attribution).length ? {attr: attribution} : {}),
+    }));
+  } catch {
+    attribution = currentLandingAttribution();
+  }
+}
+
+function sessionId() {
+  initSession();
   return session;
+}
+
+function sessionAttribution() {
+  initSession();
+  return attribution || {};
 }
 
 function schedule(delay = 5000) {
@@ -63,7 +116,8 @@ export async function checkoutAnalytics() {
     if (!enabled()) return {};
     // Record queued cart events before linking checkout; never wait on slow tracking.
     const acknowledged = await Promise.race([flush().then(ok => ok && queue.length ? flush() : ok), new Promise(resolve => setTimeout(() => resolve(false), 200))]);
-    return acknowledged && !queue.length && enabled() ? {analyticsSessionId: sessionId()} : {};
+    const attr = sessionAttribution();
+    return enabled() ? {...attr, ...(acknowledged && !queue.length ? {analyticsSessionId: sessionId()} : {})} : {};
   } catch { return {}; }
 }
 
@@ -75,6 +129,7 @@ export function track(kind, details = {}) {
     if (kind === 'page_view') {
       const recipient = new URL(location.href).searchParams.get('campaign_recipient');
       if (uuid.test(recipient)) event.campaignRecipient = recipient;
+      Object.assign(event, sessionAttribution());
     }
     if (uuid.test(details.productId)) event.productId = details.productId;
     if (uuid.test(details.variantId)) event.variantId = details.variantId;
