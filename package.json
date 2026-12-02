@@ -14,6 +14,7 @@
     "npm": ">=11.19"
   },
   "scripts": {
+    "lint": "node tools/lint.mjs",
     "dev": "wrangler dev --cwd sites/newmovements",
     "deploy": "npm run check && CLOUDFLARE_ACCOUNT_ID=7ff7737df4a569ad04e6c7c91b607582 wrangler deploy --cwd sites/newmovements",
     "secret": "wrangler secret put REAI_SITE_TOKEN --cwd sites/newmovements",
@@ -25,7 +26,7 @@
     "check:storefront": "node sites/newmovements/tools/check-storefront.mjs",
     "check:worker": "wrangler deploy --dry-run --cwd sites/newmovements",
     "typecheck": "tsc --project tsconfig.json",
-    "check": "npm run typecheck && npm run check:client-boundary && npm test && npm run check:storefront && npm run check:worker && npm run check:dependencies",
+    "check": "npm run lint && npm run typecheck && npm run check:client-boundary && npm test && npm run check:storefront && npm run check:worker && npm run check:dependencies",
     "build:assets": "node tools/build-assets.mjs",
     "build:production": "node tools/build-production.mjs",
     "pretypecheck": "npm run build:assets",
