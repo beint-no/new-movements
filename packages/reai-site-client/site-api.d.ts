@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Record anonymous storefront events
-         * @description Up to 25 events per batch, deduplicated by Site and event UUID. No email, address, arbitrary properties or URL query strings. Server receipt time is authoritative. Browser events are untrusted funnel signals; checkout/order counts come from ReAI sessions. Never send personal data. Raw events retained 180 days. A page_view may include campaignRecipient, the opaque UUID from an email link, to record the original recipient’s first landing visit within this tenant; it does not identify the visitor or link their browsing history. emailVisitTracking=true advertises client support and automatically enables direct campaign links after a live batch. Preview/unknown origins do not record email clicks or enable this capability.
+         * @description Up to 25 events per batch, deduplicated by Site and event UUID. No email, address, click IDs, arbitrary properties or raw URL query strings. Server receipt time is authoritative. Browser events are untrusted funnel signals; checkout/order counts come from ReAI sessions. Never send personal data. Raw events retained 180 days. A page_view may include standard UTM parameters (utmSource, utmMedium, utmCampaign, utmContent, utmTerm) and an external referrerHost (domain only, no path/query) for aggregate traffic-source reporting, as well as campaignRecipient (the opaque UUID from an email link) to record the original recipient’s first landing visit within this tenant. emailVisitTracking=true advertises client support and automatically enables direct campaign links after a live batch. Preview/unknown origins do not record email clicks or enable this capability.
          */
         post: operations["siteAnalyticsApi_record"];
         delete?: never;
@@ -301,6 +301,30 @@ export interface paths {
         get: operations["siteDeliveryApi_product"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/site/v1/commerce/products/{handle}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read published product reviews
+         * @description Newest first. Total and averageRating cover all published ratings. Limit is 1–50. An unrated product has a null average.
+         */
+        get: operations["siteProductReviewApi_list"];
+        put?: never;
+        /**
+         * Submit a product review for moderation
+         * @description Live credentials only. New reviews are pending and unverified. Protect shopper-facing forms against abuse.
+         */
+        post: operations["siteProductReviewApi_submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -711,8 +735,14 @@ export interface components {
             productId?: string | null;
             /** Format: int32 */
             quantity?: number | null;
+            referrerHost?: string | null;
             /** Format: uuid */
             sessionId: string;
+            utmCampaign?: string | null;
+            utmContent?: string | null;
+            utmMedium?: string | null;
+            utmSource?: string | null;
+            utmTerm?: string | null;
             /** Format: uuid */
             variantId?: string | null;
         };
@@ -906,7 +936,19 @@ export interface components {
             marketingContext?: components["schemas"]["SiteMarketingContextDto"] | null;
             /** @description Optional HTTPS details-page URL on the registered site domain. Opts into merchant checkout; ReAI appends the opaque checkout parameter. Omit for complete hosted checkout. */
             merchantCheckoutUrl?: string | null;
+            /** @description Optional external referring hostname (domain only, no path or query) for anonymous store analytics attribution. */
+            referrerHost?: string | null;
             returnUrl?: string | null;
+            /** @description Optional first-touch utm_campaign for anonymous store analytics attribution. */
+            utmCampaign?: string | null;
+            /** @description Optional first-touch utm_content for anonymous store analytics attribution. */
+            utmContent?: string | null;
+            /** @description Optional first-touch utm_medium for anonymous store analytics attribution. */
+            utmMedium?: string | null;
+            /** @description Optional first-touch utm_source for anonymous store analytics attribution. */
+            utmSource?: string | null;
+            /** @description Optional first-touch utm_term for anonymous store analytics attribution. */
+            utmTerm?: string | null;
         };
         /** @description Created checkout session. Open checkoutUrl in the shopper's browser. Do not expose the Site credential to the browser. */
         SiteCheckoutSessionRes: {
@@ -1367,6 +1409,33 @@ export interface components {
         SiteProductCategoryRecord: {
             id: string;
             name?: string | null;
+        };
+        SiteProductReview: {
+            author: string;
+            body: string;
+            /** Format: uuid */
+            id: string;
+            merchantReply: string;
+            photoUrls: string[];
+            /** Format: int32 */
+            rating: number;
+            /** Format: date-time */
+            reviewedAt: string;
+            title: string;
+            verifiedPurchase: boolean;
+        };
+        SiteProductReviewPage: {
+            averageRating?: number | null;
+            items: components["schemas"]["SiteProductReview"][];
+            /** Format: int64 */
+            total: number;
+        };
+        SiteProductReviewSubmission: {
+            author: string;
+            body?: string;
+            /** Format: int32 */
+            rating: number;
+            title?: string;
         };
         SiteStockSubscriptionReq: {
             consent: boolean;
@@ -2784,6 +2853,159 @@ export interface operations {
             };
             /** @description Product unchanged for the supplied If-None-Match validator */
             304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    siteProductReviewApi_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteProductReviewPage"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    siteProductReviewApi_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteProductReviewSubmission"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
