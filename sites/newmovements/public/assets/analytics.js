@@ -22,7 +22,7 @@ const cleanHost = (value) => {
   } catch { return undefined; }
 };
 
-function currentLandingAttribution() {
+function currentLandingAttribution(includeReferrer) {
   const params = new URL(location.href).searchParams;
   const result = {};
   const utmSource = cleanTag(params.get('utm_source'), 100);
@@ -30,7 +30,7 @@ function currentLandingAttribution() {
   const utmCampaign = cleanTag(params.get('utm_campaign'), 150);
   const utmContent = cleanTag(params.get('utm_content'), 150);
   const utmTerm = cleanTag(params.get('utm_term'), 150);
-  const referrerHost = cleanHost(document.referrer);
+  const referrerHost = includeReferrer ? cleanHost(document.referrer) : undefined;
   if (utmSource) result.utmSource = utmSource;
   if (utmMedium) result.utmMedium = utmMedium;
   if (utmCampaign) result.utmCampaign = utmCampaign;
@@ -43,14 +43,16 @@ function currentLandingAttribution() {
 function initSession() {
   if (session) return;
   session = crypto.randomUUID();
+  let existingSession = false;
   let savedAttr;
   try {
     const saved = JSON.parse(sessionStorage.getItem('nm-analytics-session') || 'null');
     if (saved && uuid.test(saved.id) && Date.now() - saved.at < 30 * 60 * 1000 && saved.at <= Date.now()) {
       session = saved.id;
+      existingSession = true;
       if (saved.attr && typeof saved.attr === 'object' && Object.keys(saved.attr).length) savedAttr = saved.attr;
     }
-    const landing = currentLandingAttribution();
+    const landing = currentLandingAttribution(!existingSession);
     attribution = savedAttr || landing;
     sessionStorage.setItem('nm-analytics-session', JSON.stringify({
       id: session,
@@ -58,7 +60,7 @@ function initSession() {
       ...(Object.keys(attribution).length ? {attr: attribution} : {}),
     }));
   } catch {
-    attribution = currentLandingAttribution();
+    attribution = currentLandingAttribution(true);
   }
 }
 
