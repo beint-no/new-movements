@@ -73,7 +73,12 @@ function markGiftLine() {
   const active = giftOffer && state.discountCode === giftOffer.code;
   document.querySelectorAll('.co-product').forEach((node, index) => {
     node.querySelector('.gift-badge')?.remove();
-    if (active && state.lines[index]?.variantId === giftVariant) node.querySelector('strong')?.insertAdjacentHTML('afterend', `<span class="gift-badge">${t('Gift through 5 Dec','Gave t.o.m. 5.12.','Geschenk bis 5.12.')}</span>`);
+    if (active && state.lines[index]?.variantId === giftVariant) {
+      const badge = document.createElement('span');
+      badge.className = 'gift-badge';
+      badge.textContent = t('Gift through 5 Dec', 'Gave t.o.m. 5.12.', 'Geschenk bis 5.12.');
+      node.querySelector('strong')?.after(badge);
+    }
   });
 }
 const pickupMethod = () => state.shippingMethods.find(m => m.id === state.shippingMethodId && m.pickupDetails);

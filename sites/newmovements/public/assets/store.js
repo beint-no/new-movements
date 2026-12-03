@@ -29,11 +29,28 @@ const giftItem = (items) => (giftQualifies(items) ? items.find((item) => item.ha
 const giftValue = (items) => Number(giftItem(items)?.price || 0);
 const cartTotal = (items) => items.reduce((sum, item) => sum + item.price * item.quantity, 0) - giftValue(items);
 const isGiftLine = (item, items) => giftItem(items)?.variant === item.variant;
-const giftBadge = (item, items) => (isGiftLine(item, items) ? ` <span class="gift-badge">${t('Gift through 5 Dec', 'Gave t.o.m. 5.12.', 'Geschenk bis 5.12.')}</span>` : '');
+const h = (tag, attrs, ...children) => {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') node.className = v;
+      else if (k === 'value' && (tag === 'input' || tag === 'option')) node.value = String(v);
+      else node.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  for (const child of children) {
+    if (child == null || child === false) continue;
+    if (Array.isArray(child)) node.append(...child.filter((c) => c != null && c !== false));
+    else node.append(child);
+  }
+  return node;
+};
+const giftBadgeNodes = (item, items) => (isGiftLine(item, items) ? [' ', h('span', { class: 'gift-badge' }, t('Gift through 5 Dec', 'Gave t.o.m. 5.12.', 'Geschenk bis 5.12.'))] : []);
 // The gift line shows its normal price struck through and one unit at zero.
-const linePrice = (item, items) => (isGiftLine(item, items)
-  ? `${item.quantity > 1 ? `${item.quantity} × ` : ''}<s>${money(item.price, item.currency || 'NOK')}</s> ${money(item.price * (item.quantity - 1), item.currency || 'NOK')}`
-  : `${item.quantity} × ${money(item.price, item.currency || 'NOK')}`);
+const linePriceNodes = (item, items) => (isGiftLine(item, items)
+  ? [item.quantity > 1 ? `${item.quantity} × ` : '', h('s', null, money(item.price, item.currency || 'NOK')), ` ${money(item.price * (item.quantity - 1), item.currency || 'NOK')}`]
+  : [`${item.quantity} × ${money(item.price, item.currency || 'NOK')}`]);
 let syncingGift = false;
 let cartRepricing = false;
 let cartPriceRequest = 0;
@@ -86,15 +103,48 @@ const cartOptions = (item) => Array.isArray(item.options)
 const cartStockMessage = (issue) => issue.maximumQuantity === 0
   ? t('Sold out — remove this item to continue.', 'Utsolgt – fjern varen for å gå videre.', "Ausverkauft — entferne diesen Artikel, um fortzufahren.")
   : t(`Only ${issue.maximumQuantity} available for this bag. Reduce the quantity to continue.`, `Bare ${issue.maximumQuantity} på lager. Reduser antallet for å gå videre.`, "Nur " + (issue.maximumQuantity) + " für diese Tasche verfügbar. Reduziere die Menge, um fortzufahren.");
-const cartStockNotice = (item) => {
-  if (unavailableMarketVariants.has(item.variant)) return `<p class="cart-stock-issue" role="alert">${t('Unavailable for this delivery country — remove this item to continue.', 'Ikke tilgjengelig for dette leveringslandet – fjern varen for å gå videre.', "Für dieses Lieferland nicht verfügbar — entferne diesen Artikel, um fortzufahren.")}</p>`;
+const cartStockNoticeNodes = (item) => {
+  if (unavailableMarketVariants.has(item.variant)) {
+    return [h('p', { class: 'cart-stock-issue', role: 'alert' }, t('Unavailable for this delivery country — remove this item to continue.', 'Ikke tilgjengelig for dette leveringslandet – fjern varen for å gå videre.', "Für dieses Lieferland nicht verfügbar — entferne diesen Artikel, um fortzufahren."))];
+  }
   const issue = checkoutStockIssues.get(item.variant);
-  if (!issue) return '';
+  if (!issue) return [];
   const hasSize = item.options?.some((option) => /^(size|størrelse)$/i.test(option.name)) || item.label;
-  return `<p class="cart-stock-notice">${escapeHtml(cartStockMessage(issue))}</p>${issue.maximumQuantity > 0 ? `<button type="button" data-cart-stock-adjust="${escapeHtml(item.variant)}">${t(`Change quantity to ${issue.maximumQuantity}`, `Endre antallet til ${issue.maximumQuantity}`, "Menge auf " + (issue.maximumQuantity) + " ändern")}</button>` : `<a class="cart-stock-action" href="${escapeHtml(localHref(item.url || `/products/${item.handle}`))}">${hasSize ? t('Choose another size', 'Velg en annen størrelse', "Andere Größe wählen") : t('View product', 'Se produktet', "Produkt ansehen")}</a>`}`;
+  return [
+    h('p', { class: 'cart-stock-notice' }, cartStockMessage(issue)),
+    issue.maximumQuantity > 0
+      ? h('button', { type: 'button', 'data-cart-stock-adjust': item.variant }, t(`Change quantity to ${issue.maximumQuantity}`, `Endre antallet til ${issue.maximumQuantity}`, "Menge auf " + (issue.maximumQuantity) + " ändern"))
+      : h('a', { class: 'cart-stock-action', href: localHref(item.url || `/products/${item.handle}`) }, hasSize ? t('Choose another size', 'Velg en annen størrelse', "Andere Größe wählen") : t('View product', 'Se produktet', "Produkt ansehen")),
+  ];
 };
 if (!document.querySelector('[data-drawer-backdrop]')) {
-  document.querySelector('.site-header')?.insertAdjacentHTML('afterend', `<div class="drawer-backdrop" data-drawer-backdrop hidden></div><dialog class="store-drawer search-drawer" aria-label="${t('Search', 'Søk', "Suche")}" data-search-drawer><header><h2>${t('Search', 'Søk', "Suche")}</h2><button type="button" data-drawer-close>${t('Close', 'Lukk', "Schließen")}</button></header><form role="search" data-predictive-search><label class="sr-only" for="predictive-query">${t('Search products', 'Søk etter produkter', "Produkte suchen")}</label><input id="predictive-query" name="q" type="search" autocomplete="off" placeholder="${t('Search shoes, styles, materials', 'Søk etter sko, stiler og materialer', "Schuhe, Styles, Materialien suchen")}"><button type="submit">${t('View all', 'Se alle', "Alle ansehen")}</button></form><p data-predictive-status role="status" aria-live="polite">${t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.")}</p><div class="predictive-results" data-predictive-results></div></dialog><dialog class="store-drawer cart-drawer" aria-label="${t('Shopping bag', 'Handlekurv', "Einkaufstasche")}" data-cart-drawer><header><h2>${t('Your bag', 'Handlekurven din', "Deine Tasche")}</h2><button type="button" data-drawer-close>${t('Close', 'Lukk', "Schließen")}</button></header><div data-drawer-cart-items></div><footer><p><span>${t('Subtotal', 'Delsum', "Zwischensumme")}</span><strong data-drawer-subtotal>NOK 0</strong></p><a href="${sitePath('/cart')}">${t('View bag', 'Se handlekurven', "Tasche ansehen")}</a></footer></dialog>`);
+  document.querySelector('.site-header')?.after(
+    h('div', { class: 'drawer-backdrop', 'data-drawer-backdrop': '', hidden: true }),
+    h('dialog', { class: 'store-drawer search-drawer', 'aria-label': t('Search', 'Søk', "Suche"), 'data-search-drawer': '' },
+      h('header', null,
+        h('h2', null, t('Search', 'Søk', "Suche")),
+        h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen")),
+      ),
+      h('form', { role: 'search', 'data-predictive-search': '' },
+        h('label', { class: 'sr-only', for: 'predictive-query' }, t('Search products', 'Søk etter produkter', "Produkte suchen")),
+        h('input', { id: 'predictive-query', name: 'q', type: 'search', autocomplete: 'off', placeholder: t('Search shoes, styles, materials', 'Søk etter sko, stiler og materialer', "Schuhe, Styles, Materialien suchen") }),
+        h('button', { type: 'submit' }, t('View all', 'Se alle', "Alle ansehen")),
+      ),
+      h('p', { 'data-predictive-status': '', role: 'status', 'aria-live': 'polite' }, t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.")),
+      h('div', { class: 'predictive-results', 'data-predictive-results': '' }),
+    ),
+    h('dialog', { class: 'store-drawer cart-drawer', 'aria-label': t('Shopping bag', 'Handlekurv', "Einkaufstasche"), 'data-cart-drawer': '' },
+      h('header', null,
+        h('h2', null, t('Your bag', 'Handlekurven din', "Deine Tasche")),
+        h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen")),
+      ),
+      h('div', { 'data-drawer-cart-items': '' }),
+      h('footer', null,
+        h('p', null, h('span', null, t('Subtotal', 'Delsum', "Zwischensumme")), h('strong', { 'data-drawer-subtotal': '' }, 'NOK 0')),
+        h('a', { href: sitePath('/cart') }, t('View bag', 'Se handlekurven', "Tasche ansehen")),
+      ),
+    ),
+  );
 }
 const showToast = (message) => {
   const toast = document.querySelector('[data-cart-toast]');
@@ -267,7 +317,41 @@ function renderDrawerCart() {
   const subtotal = document.querySelector('[data-drawer-subtotal]');
   if (!list) return;
   const items = readCart();
-  list.innerHTML = items.length ? items.map((item, index) => `<article class="drawer-cart-line${checkoutStockIssues.has(item.variant) ? ' has-stock-issue' : ''}" data-drawer-cart-index="${index}">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.imageAlt || t(`${item.title} product image`, `Produktbilde av ${item.title}`, "" + (item.title) + " Produktbild"))}">` : '<div class="drawer-cart-placeholder"></div>'}<div><a href="${escapeHtml(localHref(item.url || `/products/${item.handle}`))}">${escapeHtml(item.title)}</a><span>${cartOptions(item) ? `${escapeHtml(cartOptions(item))} · ` : ''}${linePrice(item, items)}${giftBadge(item, items)}</span>${cartStockNotice(item)}<label class="drawer-quantity">${t('Quantity', 'Antall', "Menge")}<input data-drawer-quantity type="number" min="1" max="20" inputmode="numeric" value="${item.quantity}" aria-label="${escapeHtml(t(`Quantity for ${item.title}`, `Antall for ${item.title}`, "Menge für " + (item.title) + ""))}"></label><button type="button" data-drawer-remove>${t('Remove', 'Fjern', "Entfernen")}</button></div></article>`).join('') : `<div class="drawer-empty"><p>${t('Your bag is empty.', 'Handlekurven din er tom.', "Deine Tasche ist leer.")}</p><a href="${sitePath('/collections/all')}">${t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen")}</a></div>`;
+  if (items.length) {
+    list.replaceChildren(...items.map((item, index) => h('article', {
+      class: `drawer-cart-line${checkoutStockIssues.has(item.variant) ? ' has-stock-issue' : ''}`,
+      'data-drawer-cart-index': index,
+    },
+      item.image
+        ? h('img', { src: item.image, alt: item.imageAlt || t(`${item.title} product image`, `Produktbilde av ${item.title}`, `${item.title} Produktbild`) })
+        : h('div', { class: 'drawer-cart-placeholder' }),
+      h('div', null,
+        h('a', { href: localHref(item.url || `/products/${item.handle}`) }, item.title),
+        h('span', null, cartOptions(item) ? `${cartOptions(item)} · ` : '', ...linePriceNodes(item, items), ...giftBadgeNodes(item, items)),
+        ...cartStockNoticeNodes(item),
+        h('label', { class: 'drawer-quantity' },
+          t('Quantity', 'Antall', "Menge"),
+          h('input', {
+            'data-drawer-quantity': '',
+            type: 'number',
+            min: 1,
+            max: 20,
+            inputmode: 'numeric',
+            value: item.quantity,
+            'aria-label': t(`Quantity for ${item.title}`, `Antall for ${item.title}`, `Menge für ${item.title}`),
+          }),
+        ),
+        h('button', { type: 'button', 'data-drawer-remove': '' }, t('Remove', 'Fjern', "Entfernen")),
+      ),
+    )));
+  } else {
+    list.replaceChildren(
+      h('div', { class: 'drawer-empty' },
+        h('p', null, t('Your bag is empty.', 'Handlekurven din er tom.', "Deine Tasche ist leer.")),
+        h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen")),
+      ),
+    );
+  }
   if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(cartTotal(items));
   syncCartUpsells(items);
   cartDrawer.querySelectorAll('[data-checkout-start]').forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)); });
@@ -624,9 +708,28 @@ const renderCart = () => {
   const list = cartRoot.querySelector('[data-cart-items]');
   const subtotal = cartRoot.querySelector('[data-cart-subtotal]');
   if (!items.length) {
-    list.innerHTML = `<div class="message-page"><h2>${t('Your bag is empty', 'Handlekurven er tom', "Deine Tasche ist leer")}</h2><p><a href="${sitePath('/collections/all')}">${t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen")}</a></p></div>`;
+    list.replaceChildren(
+      h('div', { class: 'message-page' },
+        h('h2', null, t('Your bag is empty', 'Handlekurven er tom', "Deine Tasche ist leer")),
+        h('p', null, h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen"))),
+      ),
+    );
   } else {
-    list.innerHTML = items.map((item, index) => `<article class="cart-line${checkoutStockIssues.has(item.variant) ? ' has-stock-issue' : ''}" data-cart-index="${index}">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.imageAlt || `${item.title} product image`)}">` : '<div></div>'}<div><h2><a href="${escapeHtml(localHref(item.url || `/products/${item.handle}`))}">${escapeHtml(item.title)}</a></h2>${cartOptions(item) ? `<p>${escapeHtml(cartOptions(item))}</p>` : ''}<p>${money(item.price, item.currency || 'NOK')}${giftBadge(item, items)}</p><label>${t('Qty', 'Antall', "Menge")} <input type="number" min="1" max="20" value="${item.quantity}" data-cart-quantity></label>${cartStockNotice(item)}<button type="button" data-cart-remove>${t('Remove', 'Fjern', "Entfernen")}</button></div><strong>${money(item.price * item.quantity - (giftItem(items)?.variant === item.variant ? giftValue(items) : 0), item.currency || 'NOK')}</strong></article>`).join('');
+    list.replaceChildren(...items.map((item, index) => h('article', {
+      class: `cart-line${checkoutStockIssues.has(item.variant) ? ' has-stock-issue' : ''}`,
+      'data-cart-index': index,
+    },
+      item.image ? h('img', { src: item.image, alt: item.imageAlt || `${item.title} product image` }) : h('div'),
+      h('div', null,
+        h('h2', null, h('a', { href: localHref(item.url || `/products/${item.handle}`) }, item.title)),
+        cartOptions(item) ? h('p', null, cartOptions(item)) : null,
+        h('p', null, money(item.price, item.currency || 'NOK'), ...giftBadgeNodes(item, items)),
+        h('label', null, `${t('Qty', 'Antall', "Menge")} `, h('input', { type: 'number', min: 1, max: 20, value: item.quantity, 'data-cart-quantity': '' })),
+        ...cartStockNoticeNodes(item),
+        h('button', { type: 'button', 'data-cart-remove': '' }, t('Remove', 'Fjern', "Entfernen")),
+      ),
+      h('strong', null, money(item.price * item.quantity - (giftItem(items)?.variant === item.variant ? giftValue(items) : 0), item.currency || 'NOK')),
+    )));
   }
   const total = cartTotal(items);
   if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(total);
@@ -719,7 +822,7 @@ const renderPredictiveSearch = async () => {
   const query = predictiveInput?.value.trim() || '';
   if (!query) {
     if (predictiveStatus) predictiveStatus.textContent = t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.");
-    if (predictiveResults) predictiveResults.innerHTML = '';
+    if (predictiveResults) predictiveResults.replaceChildren();
     return;
   }
   if (predictiveStatus) predictiveStatus.textContent = t('Searching…', 'Søker …', "Suche läuft…");
@@ -732,7 +835,16 @@ const renderPredictiveSearch = async () => {
     if (predictiveStatus) predictiveStatus.textContent = products.length
       ? t(`${products.length} suggested product${products.length === 1 ? '' : 's'}`, `${products.length} ${products.length === 1 ? 'foreslått produkt' : 'foreslåtte produkter'}`, "" + products.length + " Produktvorschläge")
       : t(`No results for “${query}”`, `Ingen treff for «${query}»`, "Keine Ergebnisse für „" + (query) + "“");
-    if (predictiveResults) predictiveResults.innerHTML = products.map((item) => `<a class="predictive-item" href="${escapeHtml(localHref(item.url || `/products/${item.handle}`))}">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.imageAlt || `${item.title} product image`)}" width="80" height="100">` : '<span></span>'}<b>${escapeHtml(item.title)}</b><small>${money(item.price, store.currency || 'NOK')}</small></a>`).join('');
+    if (predictiveResults) {
+      predictiveResults.replaceChildren(...products.map((item) => h('a', {
+        class: 'predictive-item',
+        href: localHref(item.url || `/products/${item.handle}`),
+      },
+        item.image ? h('img', { src: item.image, alt: item.imageAlt || `${item.title} product image`, width: 80, height: 100 }) : h('span'),
+        h('b', null, item.title),
+        h('small', null, money(item.price, store.currency || 'NOK')),
+      )));
+    }
   } catch {
     if (sequence !== predictiveSequence || controller.signal.aborted) return;
     if (predictiveStatus) predictiveStatus.textContent = t('The live catalog is temporarily unavailable.', 'Katalogen er midlertidig utilgjengelig.', "Der Live-Katalog ist vorübergehend nicht verfügbar.");
@@ -1026,7 +1138,9 @@ if (sizeGuideDialog && typeof sizeGuideDialog.showModal === 'function') {
     const active = controller;
     const timeout = setTimeout(() => active.abort(), 8000);
     body.setAttribute('aria-busy', 'true');
-    if (!body.querySelector('[data-size-guide-content]')) body.innerHTML = `<p class="sg-loading" role="status">${t('Opening your size guide…', 'Åpner størrelsesguiden …', "Dein Größenratgeber wird geöffnet…")}</p>`;
+    if (!body.querySelector('[data-size-guide-content]')) {
+      body.replaceChildren(h('p', { class: 'sg-loading', role: 'status' }, t('Opening your size guide…', 'Åpner størrelsesguiden …', "Dein Größenratgeber wird geöffnet…")));
+    }
     try {
       const response = await fetch(href, { signal: active.signal });
       if (!response.ok) throw new Error('Size guide unavailable');
