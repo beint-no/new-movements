@@ -6,6 +6,37 @@ const lang = document.documentElement.lang === "nb" ? "nb" : "en";
 const prefix = document.body.dataset.pathPrefix || "";
 const t = (en, nb) => (lang === "nb" ? nb : en);
 
+/**
+ * @param {string} tag
+ * @param {Record<string, string | number | boolean | null | undefined> | null} [attrs]
+ * @param {...(Node | string | number | null | undefined | false)} children
+ * @returns {HTMLElement}
+ */
+function h(tag, attrs = null, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") node.className = String(v);
+      else if (k === "value" && node instanceof HTMLOptionElement) node.value = String(v);
+      else if (k === "selected" && node instanceof HTMLOptionElement) node.selected = Boolean(v);
+      else if (k === "disabled" && node instanceof HTMLOptionElement) node.disabled = Boolean(v);
+      else node.setAttribute(k, v === true ? "" : String(v));
+    }
+  }
+  for (const child of children) {
+    if (child !== null && child !== undefined && child !== false) {
+      node.append(typeof child === "number" ? String(child) : child);
+    }
+  }
+  return node;
+}
+
+/** @param {string} markup */
+function parseFragmentNodes(markup) {
+  return [...new DOMParser().parseFromString(markup, "text/html").body.childNodes];
+}
+
 const root = document.querySelector("[data-returns-portal]");
 if (root) {
   initReturnsPortal(root);
@@ -168,7 +199,7 @@ function initReturnsPortal(portal) {
       if (!response.ok) throw new Error("Gift cards unavailable");
       const { giftCards, nextOffset } = await response.json();
       if (controller.signal.aborted) return;
-      giftList.insertAdjacentHTML("beforeend", giftCards.map(giftCardHtml).join(""));
+      giftList.append(...parseFragmentNodes(giftCards.map(giftCardHtml).join("")));
       giftMessage(giftList.childElementCount ? "" : t("You have no gift cards from online purchases.", "Du har ingen gavekort fra kjøp i nettbutikken."));
       if (nextOffset != null) {
         giftOffset = nextOffset;
@@ -695,11 +726,13 @@ function initReturnsPortal(portal) {
   function renderOrders(orders) {
     if (!ordersContainer) return;
     if (!orders.length) {
-      ordersContainer.innerHTML = `<p class="returns-empty">${escapeHtml(t("We could not find any orders for this email address.", "Vi fant ingen bestillinger for denne e-postadressen."))}</p>`;
+      ordersContainer.replaceChildren(
+        h("p", { class: "returns-empty" }, t("We could not find any orders for this email address.", "Vi fant ingen bestillinger for denne e-postadressen.")),
+      );
       return;
     }
 
-    ordersContainer.innerHTML = orders.map((order) => {
+    const ordersMarkup = orders.map((order) => {
       const linesHtml = (order.lines || []).map((line) => {
         const returnedNote = line.returnedQuantity > 0
           ? `<span class="returns-line-badge">${escapeHtml(t(`${line.returnedQuantity} returned`, `${line.returnedQuantity} registrert i retur`))}</span>`
@@ -756,6 +789,7 @@ function initReturnsPortal(portal) {
         </section>
       `;
     }).join("");
+    ordersContainer.replaceChildren(...parseFragmentNodes(ordersMarkup));
 
     // Bind composer interactions for each order
     for (const order of orders) {
@@ -812,14 +846,14 @@ function initReturnsPortal(portal) {
         const sizeWrap = form.querySelector(`[data-exchange-size-wrap="${lineNumber}"]`);
         if (!handle) {
           if (sizeWrap) /** @type {HTMLElement} */ (sizeWrap).hidden = true;
-          select.innerHTML = `<option value="">${escapeHtml(t("Choose a product above first", "Velg et produkt ovenfor først"))}</option>`;
+          select.replaceChildren(h("option", { value: "" }, t("Choose a product above first", "Velg et produkt ovenfor først")));
           updatePriceDifference(select);
           return;
         }
         if (sizeWrap) /** @type {HTMLElement} */ (sizeWrap).hidden = false;
         if (select.dataset.loadedHandle === handle) return;
         select.dataset.loadedHandle = handle;
-        select.innerHTML = `<option value="">${escapeHtml(t("Loading sizes…", "Laster størrelser …"))}</option>`;
+        select.replaceChildren(h("option", { value: "" }, t("Loading sizes…", "Laster størrelser …")));
         updatePriceDifference(select);
         const currentVariantId = select.getAttribute("data-current-variant");
         const productData = await loadExchangeOptions(handle);
@@ -832,7 +866,7 @@ function initReturnsPortal(portal) {
           ? variants[0].id
           : "";
         const options = [
-          `<option value="">${escapeHtml(t("Choose a new size (or describe in note)", "Velg ny størrelse (eller skriv i kommentarfeltet)"))}</option>`,
+          h("option", { value: "" }, t("Choose a new size (or describe in note)", "Velg ny størrelse (eller skriv i kommentarfeltet)")),
           ...variants.map((variant) => {
             const isCurrent = variant.id === currentVariantId;
             const soldOut = variant.available === false;
@@ -841,12 +875,15 @@ function initReturnsPortal(portal) {
               : soldOut
                 ? t(" — Sold out", " – utsolgt")
                 : "";
-            const selected = variant.id === autoSelectId ? " selected" : "";
-            const priceAttr = variant.price != null ? ` data-price="${escapeHtml(variant.price)}"` : "";
-            return `<option value="${escapeHtml(variant.id)}"${priceAttr}${soldOut ? " disabled" : ""}${selected}>${escapeHtml(variant.label + suffix)}</option>`;
+            return h("option", {
+              value: variant.id,
+              "data-price": variant.price != null ? variant.price : null,
+              disabled: soldOut,
+              selected: variant.id === autoSelectId,
+            }, variant.label + suffix);
           }),
         ];
-        select.innerHTML = options.join("");
+        select.replaceChildren(...options);
         updatePriceDifference(select);
       };
 
@@ -896,7 +933,7 @@ function initReturnsPortal(portal) {
         if (searchBox) searchBox.hidden = true;
         if (searchInput) searchInput.value = "";
         if (resultsEl) {
-          resultsEl.innerHTML = "";
+          resultsEl.replaceChildren();
           resultsEl.hidden = true;
         }
         idempotencyKey = crypto.randomUUID();
@@ -946,7 +983,7 @@ function initReturnsPortal(portal) {
         if (state.controller) state.controller.abort();
         const query = input.value.trim();
         if (query.length < 2) {
-          resultsEl.innerHTML = "";
+          resultsEl.replaceChildren();
           resultsEl.hidden = true;
           searchState.set(lineNumber, { timer: null, controller: null });
           return;
@@ -958,23 +995,30 @@ function initReturnsPortal(portal) {
             const { currency, products } = await searchExchangeProducts(query, controller.signal);
             if (controller.signal.aborted) return;
             if (!products.length) {
-              resultsEl.innerHTML = `<p class="returns-exchange-empty">${escapeHtml(t("No matching products found.", "Fant ingen produkter som passer."))}</p>`;
+              resultsEl.replaceChildren(h("p", { class: "returns-exchange-empty" }, t("No matching products found.", "Fant ingen produkter som passer.")));
               resultsEl.hidden = false;
               return;
             }
-            resultsEl.innerHTML = products.map((product) => `
-              <button type="button" class="returns-exchange-result" role="option" data-exchange-pick-line="${escapeHtml(lineNumber)}" data-exchange-pick-handle="${escapeHtml(product.handle)}" data-exchange-pick-title="${escapeHtml(product.title)}">
-                ${product.image ? `<img src="${escapeHtml(product.image)}" alt="" width="48" height="48" loading="lazy">` : `<span class="returns-exchange-thumb-placeholder" aria-hidden="true"></span>`}
-                <span class="returns-exchange-result-copy">
-                  <strong>${escapeHtml(product.title)}</strong>
-                  ${product.price != null ? `<small>${escapeHtml(formatMoney(product.price, currency))}</small>` : ""}
-                </span>
-              </button>
-            `).join("");
+            resultsEl.replaceChildren(...products.map((product) => h("button", {
+              type: "button",
+              class: "returns-exchange-result",
+              role: "option",
+              "data-exchange-pick-line": lineNumber,
+              "data-exchange-pick-handle": product.handle,
+              "data-exchange-pick-title": product.title,
+            },
+              product.image
+                ? h("img", { src: product.image, alt: "", width: 48, height: 48, loading: "lazy" })
+                : h("span", { class: "returns-exchange-thumb-placeholder", "aria-hidden": "true" }),
+              h("span", { class: "returns-exchange-result-copy" },
+                h("strong", null, product.title),
+                product.price != null ? h("small", null, formatMoney(product.price, currency)) : null,
+              ),
+            )));
             resultsEl.hidden = false;
           } catch (error) {
             if (/** @type {Error} */ (error)?.name !== "AbortError") {
-              resultsEl.innerHTML = `<p class="returns-exchange-empty">${escapeHtml(t("Could not search products right now.", "Kunne ikke søke i produkter akkurat nå."))}</p>`;
+              resultsEl.replaceChildren(h("p", { class: "returns-exchange-empty" }, t("Could not search products right now.", "Kunne ikke søke i produkter akkurat nå.")));
               resultsEl.hidden = false;
             }
           }
