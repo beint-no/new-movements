@@ -9,7 +9,7 @@ Cloudflare Worker.
   `REAI_SITE_TOKEN`. Never commit it or expose it to browser JavaScript.
 - Use `packages/reai-cloudflare-storefront/` for authentication, API proxying,
   checkout validation, caching, and common security headers.
-- Send Site API requests through `packages/reai-site-client/`; do not handwrite
+- Send Site API requests through `reai/client/`; do not handwrite
   `/site/v1/` requests elsewhere.
 - Keep brand rendering, content, behavior, styling, and configuration under
   `sites/newmovements/`.

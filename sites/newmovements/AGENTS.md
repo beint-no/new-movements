@@ -69,7 +69,7 @@ The manifest/source hashes are checked by tests. Keep brand/static URLs identica
 between EN and NB so switching language reuses browser cache. Alternate product
 card photos stay in inert templates until the shopper activates their slide.
 
-The reusable `composeProductView` in `packages/reai-site-client/merchandising.mjs`
+The reusable `composeProductView` in `packages/reai-cloudflare-storefront/merchandising.mjs`
 filters an option by allowed values and selects images using whole filename tokens.
 ReAI already includes its stored filename in the public image URL. It also accepts
 an explicit `filename` field if a delivery contract supplies one later. No backend

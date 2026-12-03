@@ -1,5 +1,5 @@
 export const documentUrl = process.env.REAI_SITE_OPENAPI_URL || "https://app.reai.no/openapi/site";
-export const generatedTypesUrl = new URL("../packages/reai-site-client/site-api.d.ts", import.meta.url);
+export const generatedTypesUrl = new URL("../reai/client/site-api.d.ts", import.meta.url);
 
 const generatedHeader = `/**
  * This file was generated from the ReAI Site OpenAPI document.

@@ -1,9 +1,9 @@
-import { searchProducts } from "../reai-site-client/search.mjs";
+import { searchProducts } from "./search.mjs";
 // @ts-check
 
-import { ReaiSiteClient } from "../reai-site-client/client.mjs";
+import { ReaiSiteClient } from "../../reai/client/index.mjs";
 
-/** @typedef {import("../reai-site-client/site-api.d.ts").components["schemas"]["SiteCheckoutSessionReq"]} SiteCheckoutSessionRequest */
+/** @typedef {import("../../reai/client/site-api.d.ts").components["schemas"]["SiteCheckoutSessionReq"]} SiteCheckoutSessionRequest */
 /** @typedef {{ REAI_BASE_URL?: string, REAI_SITE_TOKEN?: string, TURNSTILE_SECRET_KEY?: string, CHECKOUT_ENABLED?: string, NEWSLETTER_RATE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> }, CHECKOUT_RATE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> }, ASSETS: { fetch(request: Request): Promise<Response> } }} WorkerEnv */
 /** @typedef {{ request: Request, env: WorkerEnv, url: URL, renderContext: any }} BeforeRequestContext */
 
@@ -298,7 +298,7 @@ export function createReaiStorefrontWorker({
 
   /**
    * @template T
-   * @param {import("../reai-site-client/client.mjs").SiteApiResponse<T>} result
+   * @param {import("../../reai/client/index.mjs").SiteApiResponse<T>} result
    * @returns {Promise<T>}
    */
   async function siteJson(result) {
