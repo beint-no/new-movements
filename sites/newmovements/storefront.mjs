@@ -1,7 +1,7 @@
 import { shippingCopy } from "./shipping.mjs";
 import { renderProductHighlights, renderCardHighlights } from "./product-highlights.mjs";
 import { GIFT_OFFER, giftOfferActive, giftOfferAttribute } from "./gift-offer.mjs";
-import { searchProducts } from "../../packages/reai-site-client/search.mjs";
+import { searchProducts } from "../../packages/reai-cloudflare-storefront/search.mjs";
 export { renderCheckoutPage } from "./checkout.mjs";
 import { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT, FAVICON_SVG, FAVICON_ICO, TOUCH_ICON } from "./dist/assets.mjs";
 import { renderPaymentMarks, renderSocialLinks } from "./footer-icons.mjs";
@@ -12,7 +12,7 @@ import { isFootwearProduct, productMetaTitle, collectionMetaTitle, localizeMetaT
 import { canonicalPath } from "./routes.mjs";
 import { renderSizeGuide, renderSizeGuideDialog, sizeChartForProduct, sizeGuideUrl } from "./size-guide.mjs";
 import { renderCompactLegalFooter } from "../../packages/reai-cloudflare-storefront/footer.mjs";
-import { filterCollection, parseCollectionFilters } from "../../packages/reai-site-client/filtering.mjs";
+import { filterCollection, parseCollectionFilters } from "../../packages/reai-cloudflare-storefront/filtering.mjs";
 import { isGerman, isNorwegian, localizeStorefront as localizeData, translator } from "./locales.mjs";
 import { CONTENT_PAGES, JOURNAL_ENTRIES, JOURNAL_PAGE, MATERIALS_PAGE, STORY_PAGE } from "./content.mjs";
 import * as norwegian from "./content.nb.mjs";

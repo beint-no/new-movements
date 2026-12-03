@@ -1,4 +1,4 @@
-import { composeProductView, imageMatchesTokens } from "../../packages/reai-site-client/merchandising.mjs";
+import { composeProductView, imageMatchesTokens } from "../../packages/reai-cloudflare-storefront/merchandising.mjs";
 
 // Shoe-care additions offered in the bag. Shoe Cleaner was removed on request (Martin, 2026-12-01).
 export const CART_UPSELL_HANDLES = [

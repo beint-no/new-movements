@@ -19,7 +19,7 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "packages/reai-site-client/**/*.mjs",
+    "reai/client/**/*.mjs",
     "packages/reai-cloudflare-storefront/worker.mjs",
     "sites/*/worker.js"
   ]

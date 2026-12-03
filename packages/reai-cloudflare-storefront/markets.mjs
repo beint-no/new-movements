@@ -1,8 +1,8 @@
 // @ts-check
-import { ReaiSiteClient } from '../reai-site-client/client.mjs';
+import { ReaiSiteClient } from '../../reai/client/index.mjs';
 import { createReaiStorefrontWorker } from './worker.mjs';
 
-/** @typedef {import('../reai-site-client/site-api.d.ts').components['schemas']['SiteDeliveryMarketRes']} Market */
+/** @typedef {import('../../reai/client/site-api.d.ts').components['schemas']['SiteDeliveryMarketRes']} Market */
 const COOKIE = 'reai-market';
 const cookieValue = (request) => {
   const raw = request.headers.get('Cookie')?.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);

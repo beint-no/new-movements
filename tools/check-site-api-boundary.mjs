@@ -34,7 +34,7 @@ const sharedWorker = await readFile(
   path.join(repositoryRoot, "packages/reai-cloudflare-storefront/worker.mjs"),
   "utf8",
 );
-if (!sharedWorker.includes('../reai-site-client/client.mjs')) {
+if (!sharedWorker.includes('../../reai/client/index.mjs')) {
   failures.push("packages/reai-cloudflare-storefront/worker.mjs does not use @reai/site-client");
 }
 
