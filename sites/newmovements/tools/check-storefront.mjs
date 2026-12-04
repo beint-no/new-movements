@@ -448,3 +448,15 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   const page = renderPage({ ...store, currency: "EUR", products: [...store.products, giftCard] }, "/pages/gift-cards");
   assert.match(page, /gift-card-visual-amount" data-product-price>EUR\s?300</);
 }
+
+// Waterproofing spray (aerosol) is Norway only: no gift and no bag suggestion outside NOK.
+{
+  const { giftOfferActive } = await import("../gift-offer.mjs");
+  const { upsellHandlesFor } = await import("../merchandising.mjs");
+  const before = Date.parse("2026-12-01T12:00:00Z");
+  assert.equal(giftOfferActive("NOK", before), true);
+  for (const currency of ["EUR", "USD", "SEK", "GBP"]) assert.equal(giftOfferActive(currency, before), false);
+  assert.ok(upsellHandlesFor("NOK").includes("organotex-waterproofing-spray"));
+  assert.equal(upsellHandlesFor("EUR").includes("organotex-waterproofing-spray"), false);
+  assert.ok(upsellHandlesFor("EUR").includes("organotex-leather-wax"));
+}

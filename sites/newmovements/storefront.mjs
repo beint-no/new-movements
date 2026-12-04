@@ -5,7 +5,7 @@ import { searchProducts } from "../../packages/reai-cloudflare-storefront/search
 export { renderCheckoutPage } from "./checkout.mjs";
 import { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT, FAVICON_SVG, FAVICON_ICO, TOUCH_ICON } from "./dist/assets.mjs";
 import { renderPaymentMarks, renderSocialLinks } from "./footer-icons.mjs";
-import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, sortProductSizes, sizeValue, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
+import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, upsellHandlesFor, sortProductSizes, sizeValue, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
 import { WINTER_COLLECTION_HANDLE, rankForWinter } from "./seasonal-ranking.mjs";
 import { FEATURED_REVIEWS, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from "./reviews.mjs";
 import { isFootwearProduct, productMetaTitle, collectionMetaTitle, localizeMetaTitle, metaDescription, curatedMetaTitle, curatedMetaDescription } from "./metadata.mjs";
@@ -193,7 +193,7 @@ function giftOfferNote(store, t) {
 
 function cartUpsells(store) {
   const t = translator(store?.locale);
-  const products = CART_UPSELL_HANDLES.map((handle) => (store.products || []).find((product) => product.handle === handle))
+  const products = upsellHandlesFor(store?.currency || "NOK").map((handle) => (store.products || []).find((product) => product.handle === handle))
     .filter((product) => product?.variants?.length === 1 && product.variants[0].price != null && Number.isFinite(Number(product.variants[0].price)));
   if (!products.length) return "";
   const rows = products.map((product) => {

@@ -8,6 +8,10 @@ export const CART_UPSELL_HANDLES = [
 
 // Shoe-care products never count as "shoes" for the waterproofing spray gift, whether or not the
 // bag currently offers them.
+// Aerosol products are dangerous goods for DHL export, so they are only suggested in Norway (NOK).
+export const NORWAY_ONLY_HANDLES = Object.freeze(["organotex-waterproofing-spray"]);
+export const upsellHandlesFor = (currency) => CART_UPSELL_HANDLES.filter((handle) => currency === "NOK" || !NORWAY_ONLY_HANDLES.includes(handle));
+
 export const SHOE_CARE_HANDLES = Object.freeze([
   "organotex-shoe-cleaner",
   ...CART_UPSELL_HANDLES,
