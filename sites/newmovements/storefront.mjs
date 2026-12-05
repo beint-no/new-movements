@@ -188,7 +188,7 @@ function giftOfferNote(store, t) {
   const spray = (store.products || []).find((product) => product.handle === GIFT_OFFER.handle);
   const price = spray?.variants?.length === 1 ? Number(spray.variants[0].price) : NaN;
   const value = Number.isFinite(price) && price > 0 ? formatMoney(price, store.currency || "NOK") : "";
-  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 5 December", "Gave i en begrenset periode · t.o.m. 5. desember", "Geschenk für kurze Zeit · bis 5. Dezember")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.")}</p></div>`;
+  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 9 December", "Gave i en begrenset periode · t.o.m. 9. desember", "Geschenk für kurze Zeit · bis 9. Dezember")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.")}</p></div>`;
 }
 
 function cartUpsells(store) {
