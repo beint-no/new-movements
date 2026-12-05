@@ -77,7 +77,7 @@ function markGiftLine() {
     if (active && state.lines[index]?.variantId === giftVariant) {
       const badge = document.createElement('span');
       badge.className = 'gift-badge';
-      badge.textContent = t('Gift through 5 Dec', 'Gave t.o.m. 5.12.', 'Geschenk bis 5.12.');
+      badge.textContent = t('Gift through 9 Dec', 'Gave t.o.m. 9.12.', 'Geschenk bis 9.12.');
       node.querySelector('strong')?.after(badge);
     }
   });
@@ -134,7 +134,7 @@ function refresh(next) {
   rememberDraft();
   text('[data-subtotal]', money(state.subtotal)); text('[data-total]', money(state.total)); text('[data-mobile-total]', money(state.total));
   text('[data-shipping-price]', state.shippingGross == null ? t('Choose delivery','Velg levering', "Lieferung wählen") : Number(state.shippingGross) === 0 ? t('Free','Gratis', "Kostenlos") : money(state.shippingGross));
-  text('[data-discount-name]',giftOffer && state.discountCode===giftOffer.code ? t('Limited gift through 5 Dec: waterproofing spray','Gave t.o.m. 5.12.: impregneringsspray','Geschenk bis 5.12.: Imprägnierspray') : state.discountCode || ''); markGiftLine(); text('[data-discount-amount]',money(-(state.discountGross || 0)));
+  text('[data-discount-name]',giftOffer && state.discountCode===giftOffer.code ? t('Limited gift through 9 Dec: waterproofing spray','Gave t.o.m. 9.12.: impregneringsspray','Geschenk bis 9.12.: Imprägnierspray') : state.discountCode || ''); markGiftLine(); text('[data-discount-amount]',money(-(state.discountGross || 0)));
   document.querySelector('[data-discount-row]').hidden = !state.discountCode;
   text('[data-gift-card-name]', state.giftCardCode ? '•••• ' + state.giftCardCode.slice(-4) : '');
   text('[data-gift-card-amount]', money(-(state.giftCardAmount || 0)));

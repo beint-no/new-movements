@@ -348,7 +348,7 @@ Cookie consent (2026-12-05): `public/assets/consent.js` and the server-rendered
 `[data-cookie-banner]` ask once (choice kept 12 months in `nm-consent`). Marketing
 (Meta + Google Ads) runs only with marketing consent, ReAI analytics only with
 statistics consent; necessary storage always works. "Accept all" and "Necessary only"
-have equal weight; ×/Escape mean necessary only; the footer "Cookie settings" button
+have equal weight; no × (2026-12-05), Escape means necessary only; the footer "Cookie settings" button
 reopens it, and withdrawing marketing clears `_fbp`/`_fbc`/`_gcl_*` and reloads.
 localhost, preview hosts, GPC and DNT remain excluded regardless of consent. It sets `_fbp`/`_fbc`
 cookies (up to 90 days) and `nm-meta-purchases` browser storage (up to 100 purchase
