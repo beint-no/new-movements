@@ -590,12 +590,14 @@ export function renderPage(store, handle, context = {}) {
 // The merchandising views keep canonical keys; only their labels are localized.
 const viewLabel = (key, t) => (key === "women" ? t("Women", "Dame", "Damen") : t("Men", "Herre", "Herren"));
 
+// Only Women and Men are offered (Martin, 2026-12-05: an "All sizes" tab was confusing). A page
+// without `?view=` still shows every size and photo, with neither tab selected.
 function viewSelector(path, view, { collection = false, query = "", locale = "" } = {}) {
   const t = translator(locale);
   const pathFor = (key) => collection && ["women", "men"].some((name) => path === `/collections/${name}`)
     ? `/collections/${key || "all"}` : viewUrl(path, key);
   const href = (key) => escapeHtml(`${pathFor(key)}${query ? `${pathFor(key).includes("?") ? "&" : "?"}q=${encodeURIComponent(query)}` : ""}`);
-  return `<nav class="merchandising-views" aria-label="${t("Shop by size", "Handle etter størrelse", "Nach Größe shoppen")}"><a href="${href("")}"${!view ? ' aria-current="page"' : ""}>${t("All sizes", "Alle størrelser", "Alle Größen")}</a>${Object.keys(VIEWS).map((key) => `<a href="${href(key)}"${view === key ? ' aria-current="page"' : ""}>${viewLabel(key, t)}</a>`).join("")}</nav>`;
+  return `<nav class="merchandising-views" aria-label="${t("Shop by size", "Handle etter størrelse", "Nach Größe shoppen")}">${Object.keys(VIEWS).map((key) => `<a href="${href(key)}"${view === key ? ' aria-current="page"' : ""}>${viewLabel(key, t)}</a>`).join("")}</nav>`;
 }
 
 // Footwear categories shown above the women/men collections and their category pages, so
