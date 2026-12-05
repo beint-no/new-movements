@@ -1,3 +1,4 @@
+import {allowed, onConsent} from './consent.js';
 const PIXEL_ID = '689458021409484';
 const GOOGLE_ADS_ID = 'AW-799575406';
 const GOOGLE_PURCHASE = `${GOOGLE_ADS_ID}/bPYmCMfdnd0aEO6aov0C`;
@@ -14,9 +15,11 @@ const purchases = new Set();
 let pageSent = false;
 let checkoutSent = false;
 
+// Marketing waits for the shopper's cookie consent (consent.js).
 const permitted = () => !document.querySelector('[data-returns-portal]')
   && ['newmovements.com', 'www.newmovements.com'].includes(location.hostname)
-  && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+  && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1'
+  && allowed('marketing');
 
 function googleTag() {
   window.dataLayer = window.dataLayer || [];
@@ -190,7 +193,11 @@ export async function trackPurchase(state) {
   } catch { /* Marketing must never interrupt order confirmation. */ }
 }
 
-if (permitted()) {
+function startMarketing() {
+  if (!permitted()) return;
   prepareGoogle();
   try { currentPage(); } catch { /* Marketing must never interrupt shopping. */ }
 }
+
+startMarketing();
+onConsent(startMarketing);

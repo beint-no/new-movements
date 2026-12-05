@@ -1,3 +1,4 @@
+import {allowed, onConsent} from './consent.js';
 let session;
 let attribution;
 const pathPrefix = document.body?.dataset.pathPrefix || '';
@@ -7,7 +8,8 @@ let inFlight;
 const queue = [];
 const kinds = new Set(['page_view', 'product_view', 'add_to_cart', 'remove_from_cart', 'checkout_view']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const enabled = () => !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !location.hostname.endsWith('.workers.dev') && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+// Statistics wait for the shopper's cookie consent (consent.js).
+const enabled = () => !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !location.hostname.endsWith('.workers.dev') && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' && allowed('statistics');
 const cleanTag = (value, max) => {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim().slice(0, max).trim();
@@ -144,8 +146,17 @@ export function track(kind, details = {}) {
   } catch { /* Unsupported browser APIs must not affect the storefront. */ }
 }
 
-track('page_view');
-if (location.pathname.replace(new RegExp(`^${pathPrefix}(?=\\/)`), '') === '/checkout') track('checkout_view');
+let pageTracked = false;
+function trackPage() {
+  if (pageTracked || !enabled()) return;
+  pageTracked = true;
+  track('page_view');
+  if (location.pathname.replace(new RegExp(`^${pathPrefix}(?=\\/)`), '') === '/checkout') track('checkout_view');
+  schedule();
+}
+
+trackPage();
+onConsent(trackPage);
 window.addEventListener('load', () => schedule(), {once: true});
 window.addEventListener('online', () => schedule());
 document.addEventListener('visibilitychange', () => {

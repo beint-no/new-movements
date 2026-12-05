@@ -1,3 +1,4 @@
+import './consent.js';
 import {humanCheck, humanToken, spendHumanToken} from './turnstile.js';
 import {track, checkoutAnalytics} from './analytics.js';
 import {trackCartAddition} from './marketing.js';

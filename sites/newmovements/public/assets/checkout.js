@@ -1,3 +1,4 @@
+import './consent.js';
 import {checkoutAnalytics} from './analytics.js';
 import {trackCheckout, trackPurchase} from './marketing.js';
 const root = document.body;
