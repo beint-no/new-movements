@@ -460,3 +460,12 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.equal(upsellHandlesFor("EUR").includes("organotex-waterproofing-spray"), false);
   assert.ok(upsellHandlesFor("EUR").includes("organotex-leather-wax"));
 }
+
+// Winter sneaker badges: wool only when ReAI has Wool; the other two for the whole model.
+{
+  const { productHighlights } = await import("../product-highlights.mjs");
+  const wool = { key: "footwear-material", values: [{ label: "Wool", taxonomyValues: [{ id: "gid://shopify/TaxonomyValue/17020" }] }] };
+  assert.deepEqual(productHighlights({ productType: "Allrounder Y", attributes: [wool] }), ["wool-lined-winter", "water-repellent", "rubber-sole-rand"]);
+  assert.deepEqual(productHighlights({ productType: "Norwegian Sneaker", attributes: [] }), ["water-repellent", "rubber-sole-rand"]);
+  assert.deepEqual(productHighlights({ productType: "Zen", attributes: [wool] }), []);
+}
