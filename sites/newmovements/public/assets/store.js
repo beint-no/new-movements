@@ -47,7 +47,7 @@ const h = (tag, attrs, ...children) => {
   }
   return node;
 };
-const giftBadgeNodes = (item, items) => (isGiftLine(item, items) ? [' ', h('span', { class: 'gift-badge' }, t('Gift through 5 Dec', 'Gave t.o.m. 5.12.', 'Geschenk bis 5.12.'))] : []);
+const giftBadgeNodes = (item, items) => (isGiftLine(item, items) ? [' ', h('span', { class: 'gift-badge' }, t('Gift through 9 Dec', 'Gave t.o.m. 9.12.', 'Geschenk bis 9.12.'))] : []);
 // The gift line shows its normal price struck through and one unit at zero.
 const linePriceNodes = (item, items) => (isGiftLine(item, items)
   ? [item.quantity > 1 ? `${item.quantity} × ` : '', h('s', null, money(item.price, item.currency || 'NOK')), ` ${money(item.price * (item.quantity - 1), item.currency || 'NOK')}`]
