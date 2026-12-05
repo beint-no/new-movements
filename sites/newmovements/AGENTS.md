@@ -344,9 +344,13 @@ ReAI product UUIDs; individual content IDs use the variant UUIDs in the ReAI fee
 Purchase requires the server's `phase=complete`, uses confirmed total/currency,
 and deduplicates by SHA-256 of the checkout ID. Never send the raw checkout ID.
 
-No cookie notice or Cookiebot banner is installed. Marketing runs on live apex/www
-hosts without waiting for a cookie notice, while localhost, preview hosts, GPC and
-DNT remain excluded. Existing ReAI analytics is unchanged. It sets `_fbp`/`_fbc`
+Cookie consent (2026-12-05): `public/assets/consent.js` and the server-rendered
+`[data-cookie-banner]` ask once (choice kept 12 months in `nm-consent`). Marketing
+(Meta + Google Ads) runs only with marketing consent, ReAI analytics only with
+statistics consent; necessary storage always works. "Accept all" and "Necessary only"
+have equal weight; ×/Escape mean necessary only; the footer "Cookie settings" button
+reopens it, and withdrawing marketing clears `_fbp`/`_fbc`/`_gcl_*` and reloads.
+localhost, preview hosts, GPC and DNT remain excluded regardless of consent. It sets `_fbp`/`_fbc`
 cookies (up to 90 days) and `nm-meta-purchases` browser storage (up to 100 purchase
 digests, expired after 90 days). This is browser measurement, not Conversions API.
 
