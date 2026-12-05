@@ -36,7 +36,7 @@ const LABELS = {
   "wool-lining": ["Wool lining", "Ullfôr", "Wollfutter"],
   "rubber-sole": ["Rubber sole", "Gummisåle", "Gummisohle"],
   "wool-lined-winter": ["Wool-lined winter sneaker", "Ullfôret vintersneaker", "Wollgefütterter Wintersneaker"],
-  "water-repellent": ["Water-repellent upper", "Vannavstøtende overdel", "Wasserabweisendes Obermaterial"],
+  "water-repellent": ["Highly water-repellent", "Svært vannavvisende", "Stark wasserabweisend"],
   "rubber-sole-rand": ["Rubber sole and rand", "Gummisåle og -rand", "Gummisohle und -rand"],
 };
 
