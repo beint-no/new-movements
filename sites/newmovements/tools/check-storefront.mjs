@@ -61,7 +61,7 @@ assert.match(imageUrl(image, 600), /960\.avif$/);
 assert.match(priceRange(product.variants, "NOK"), /2\D595/);
 
 const home = renderHomePage(store);
-assert.match(home, /Crafted through generations/);
+assert.match(home, /<h1>Made to last<\/h1>/);
 assert.doesNotMatch(home, /Oslo 1916/);
 assert.match(home, /<title>Women’s &amp; Men’s Shoes \| New Movements<\/title>/);
 assert.match(home, /srcset=/);
