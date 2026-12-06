@@ -7,7 +7,7 @@ import { handleStorefrontRequest } from "./routes.mjs";
 const liveHosts = ["newmovements.com", "www.newmovements.com"];
 
 const worker = createReaiMarketStorefrontWorker({
-  cacheKey: "newmovements-v18",
+  cacheKey: "newmovements-v19",
   storefront,
   market: "default",
   locale: "en",
