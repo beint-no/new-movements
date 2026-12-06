@@ -1,5 +1,5 @@
-// Black Week gift: one free waterproofing spray with any shoe purchase in every
-// market, through 9 December 2026 (Europe/Oslo); extended from 29 November and 5 December.
+// One free waterproofing spray with any shoe purchase in Norway through
+// 16 December 2026 (Europe/Oslo), Posten's Christmas delivery deadline.
 //
 // ReAI has no gift-with-purchase rule, so the offer is a hidden discount code
 // that the checkout applies automatically. The code exists in each ReAI market as
@@ -14,8 +14,8 @@ export const GIFT_OFFER = Object.freeze({
   // gift is offered only in the NOK market. The ReAI code still exists in other currencies but the
   // storefront never applies it there.
   currencies: Object.freeze(["NOK"]),
-  // 10 Dec 2026 00:00 in Oslo (CET, UTC+1).
-  endsAt: "2026-12-09T23:00:00Z",
+  // 17 Dec 2026 00:00 in Oslo (CET, UTC+1).
+  endsAt: "2026-12-16T23:00:00Z",
 });
 
 export const giftOfferActive = (currency, now = Date.now()) =>

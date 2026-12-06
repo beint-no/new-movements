@@ -135,9 +135,17 @@ function currentPage() {
   send('PageView');
   const product = document.querySelector('[data-add-to-cart]');
   if (product && uuid.test(product.dataset.id || '')) {
-    const variants = document.querySelector('[data-product-variant]')?.options;
+    const selection = document.querySelector('[data-product-variant]');
+    const variants = selection?.options;
     const single = variants?.length === 1 && uuid.test(variants[0].value);
-    send('ViewContent', {content_ids: [single ? variants[0].value : product.dataset.id], content_type: single ? 'product' : 'product_group'});
+    const data = {content_ids: [single ? variants[0].value : product.dataset.id], content_type: single ? 'product' : 'product_group'};
+    const price = (option) => Number(option?.dataset.price || NaN);
+    const selectedPrice = price(selection?.selectedOptions[0]);
+    const value = Number.isFinite(selectedPrice) && selectedPrice >= 0 ? selectedPrice
+      : Math.min(...Array.from(variants || [], price).filter((amount) => Number.isFinite(amount) && amount >= 0));
+    const currency = document.body.dataset.currency;
+    if (Number.isFinite(value) && /^[A-Z]{3}$/.test(currency || '')) Object.assign(data, {value, currency});
+    send('ViewContent', data);
   }
 }
 
