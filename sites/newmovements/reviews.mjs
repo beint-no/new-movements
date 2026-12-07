@@ -4,8 +4,8 @@
 // service.
 //
 // The women's and men's views have their own selections (Martin, 2026-12-07): the men's view
-// shows only reviews from men, newest first; the women's view leads with at least two reviews
-// from women and may include one or two from men. Pages without a view mix both lists.
+// shows the three reviews Martin picked; the women's view shows at least two reviews from women
+// and may include one or two from men, in Martin's order. Pages without a view mix both lists.
 export const GOOGLE_REVIEWS_URL = "https://search.google.com/local/reviews?placeid=ChIJAbMhE79tQUYR8i1ALv9joyk";
 export const GOOGLE_REVIEW_COUNT = 75;
 
@@ -15,7 +15,7 @@ const KATIE = {
 };
 const MELENIE = {
   name: "Melenie Broyles", date: "2026-07",
-  excerpt: "Gustav was amazing! What a cool experience! Beautiful handmade shoes. Very cool and comfortable. Ask for the story, you won’t be sorry.",
+  excerpt: "What a cool experience! Beautiful handmade shoes. Very cool and comfortable. Ask for the story, you won’t be sorry.",
 };
 const SHIRIN = {
   name: "Shirin Caramês", date: "2026-06",
@@ -25,25 +25,21 @@ const ROMAN = {
   name: "Roman Mosunov", date: "2026-12",
   excerpt: "I am so in love with the shoes I am 100% recommend to stop and bring one pair into your collection. The staff is extremely helpfull and friendly",
 };
-const JAN = {
-  name: "Jan C", date: "2026-09",
-  excerpt: "Great leather shoes, norwegian brand and very friendly staff. Will be back on my next Oslo trip and will definitely buy some winter shoes when the new ones are released",
+const ASHAL = {
+  name: "Ashal Kaya", date: "2026-12",
+  excerpt: "The shoes are very beautiful and unique. The customer service is outstanding. I’m definitely coming back for more shoes :)",
 };
-const GRANT = {
-  name: "Grant Gebetsberger", date: "2026-09",
-  excerpt: "We had an excellent shopping experience at New Movements! The founder was in-store and told us all about the philosophy and materials behind the product. Very comfortable, stylish, and durable shoes.",
+const KESPER = {
+  name: "kesperreviewsss", date: "2026-12",
+  excerpt: "Beautiful shoes! Great quality: super comfortable and durable. Shopping in store was a wonderful experience as the staff is very helpful and good people. 10/10",
 };
-const YORYOS = {
-  name: "Yoryos Yeracaris", date: "2026-08",
-  excerpt: "Absolutely some of the best shoes ever. They were great in find a shoe that my wife loved at first sight. Highly recommend, design comfort are beautiful",
-};
-const DAN = {
-  name: "Dan Kohnen", date: "2026-07",
-  excerpt: "Loved discovering New Movements in Oslo. Family shoemaking heritage carried forward by a new generation of entrepreneurs, combining traditional craftsmanship with modern sustainable practices and clean, stylish designs.",
+const LARS = {
+  name: "larsleroy", date: "2026-12",
+  excerpt: "Superhyggelige folk, kanongode sko",
 };
 
-export const WOMEN_REVIEWS = [KATIE, MELENIE, SHIRIN, ROMAN];
-export const MEN_REVIEWS = [ROMAN, JAN, GRANT, YORYOS, DAN];
+export const WOMEN_REVIEWS = [KATIE, ROMAN, MELENIE, SHIRIN];
+export const MEN_REVIEWS = [ASHAL, KESPER, LARS];
 
 export function reviewsForView(view) {
   if (view === "women") return WOMEN_REVIEWS;
