@@ -1087,6 +1087,9 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
     status.textContent = welcomeDiscount
       ? t("You're on the list. Check your email for your 5% welcome discount. If you've already requested it, you can use the code in your earlier email.", 'Du er påmeldt. Sjekk e-posten din for velkomstrabatten på 5 %. Har du bedt om den før, kan du bruke koden fra den forrige e-posten.', 'Du bist dabei. In deinem Postfach wartet dein Willkommensrabatt von 5 %. Hast du ihn schon einmal angefordert, kannst du den Code aus der früheren E-Mail verwenden.')
       : t("You're on the list. Thanks for joining the New Movements community.", 'Du er påmeldt. Takk for at du ble med i New Movements-fellesskapet.', 'Du bist dabei. Danke, dass du Teil der New Movements Community bist.');
+    // The Men's/Women's/Both choice is kept in this browser until the ReAI newsletter API can store it.
+    const interest = data.get('interest');
+    if (interest) { try { localStorage.setItem('nm-newsletter-interest', String(interest)); } catch { /* Storage is optional. */ } }
     newsletterForm.reset();
     newsletterForm.dispatchEvent(new CustomEvent('nm:newsletter-subscribed', { bubbles: true }));
   } catch {
@@ -1094,7 +1097,7 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
   } finally {
     status.hidden = false;
     button.disabled = false;
-    button.textContent = t('Sign up', 'Meld deg på', "Anmelden");
+    button.textContent = button.dataset.label || t('Sign up', 'Meld deg på', "Anmelden");
   }
 }));
 
