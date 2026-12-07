@@ -1,6 +1,6 @@
 // Editorial snapshot of English-language Google reviews, three from women and three from men,
 // so shoppers in both the women's and the men's view see themselves in the reviews
-// (Martin, 2026-12-07). Source: all Google Business Profile reviews, checked 2026-12-07.
+// (Martin, 2026-12-07), all from the last six months. Source: all Google Business Profile reviews, checked 2026-12-07.
 // Google shows review age only relative to today, so `date` is the estimated year and month.
 // `audience` orders the cards: the shopper's own view comes first. Refresh this file manually;
 // the storefront never calls a review service.
@@ -8,8 +8,8 @@ export const GOOGLE_REVIEWS_URL = "https://search.google.com/local/reviews?place
 export const GOOGLE_REVIEW_COUNT = 75;
 export const FEATURED_REVIEWS = [
   {
-    name: "Cynthia Li", date: "2025-12", audience: "women",
-    excerpt: "Best service in Oslo and possibly the best shoes in the world! I've been looking for winter boots like this my whole life 🤩",
+    name: "Katie Mohler", date: "2026-08", audience: "women",
+    excerpt: "The Owner Gustav was super friendly and shared the story of his family’s shoe making history. The sustainability and quality of the shoes and brand is impressive…",
   },
   {
     name: "Roman Mosunov", date: "2026-12", audience: "men",
