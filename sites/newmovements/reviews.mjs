@@ -17,10 +17,6 @@ const MELENIE = {
   name: "Melenie Broyles", date: "2026-07",
   excerpt: "What a cool experience! Beautiful handmade shoes. Very cool and comfortable. Ask for the story, you won’t be sorry.",
 };
-const SHIRIN = {
-  name: "Shirin Caramês", date: "2026-06",
-  excerpt: "Really great shoe store! Super friendly staff, nice selection, and the shoes are incredibly comfortable.",
-};
 const ROMAN = {
   name: "Roman Mosunov", date: "2026-12",
   excerpt: "I am so in love with the shoes I am 100% recommend to stop and bring one pair into your collection. The staff is extremely helpfull and friendly",
@@ -38,7 +34,7 @@ const LARS = {
   excerpt: "Superhyggelige folk, kanongode sko",
 };
 
-export const WOMEN_REVIEWS = [ROMAN, KATIE, MELENIE, SHIRIN];
+export const WOMEN_REVIEWS = [ROMAN, ASHAL, KATIE, MELENIE];
 export const MEN_REVIEWS = [ROMAN, ASHAL, KESPER, LARS];
 
 export function reviewsForView(view) {
