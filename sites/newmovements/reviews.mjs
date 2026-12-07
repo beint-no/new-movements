@@ -1,25 +1,48 @@
-// Editorial snapshot of the four newest Google reviews that include written text.
-// Source: Google Business Profile reviews sorted by newest, checked 2026-11-25. Rating-only
-// reviews are skipped. Google shows review age only in weeks, so `date` is the year and month.
-// Excerpts stay in the language they were written in.
-// Refresh this file manually; the storefront never calls a review service.
+// Editorial snapshot of English-language Google reviews, checked 2026-12-07 against all reviews
+// on the Google Business Profile. Google shows review age only relative to today, so `date` is
+// the estimated year and month. Refresh this file manually; the storefront never calls a review
+// service.
+//
+// The women's and men's views have their own selections (Martin, 2026-12-07): the men's view
+// shows the three reviews Martin picked; the women's view shows at least two reviews from women
+// and may include one or two from men, in Martin's order. Pages without a view mix both lists.
 export const GOOGLE_REVIEWS_URL = "https://search.google.com/local/reviews?placeid=ChIJAbMhE79tQUYR8i1ALv9joyk";
-export const GOOGLE_REVIEW_COUNT = 69;
-export const FEATURED_REVIEWS = [
-  {
-    name: "Øyvind Alseth", date: "2026-11",
-    excerpt: "Gode sko, god service!",
-  },
-  {
-    name: "Grant Gebetsberger", date: "2026-08",
-    excerpt: "We had an excellent shopping experience at New Movements! The founder was in-store and told us all about…",
-  },
-  {
-    name: "Pieter van der Werf", date: "2026-08",
-    excerpt: "Wat een fantastisch fijne plek om geholpen te worden. Martin was toevallig in de winkel en als eigenaar…",
-  },
-  {
-    name: "Antonio Kaelin", date: "2026-08",
-    excerpt: "Var innom her for å se på sko og fikk en fantastisk service av personalet. Har hatt New Movements…",
-  },
-];
+export const GOOGLE_REVIEW_COUNT = 75;
+
+const KATIE = {
+  name: "Katie Mohler", date: "2026-08",
+  excerpt: "The sustainability and quality of the shoes and brand is impressive, and is displayed well by the shoes themselves. Having a pair of full leather shoes isn’t a ‘norm’ for casual wear in the US. But we love it. We both ended up buying a pair.",
+};
+const MELENIE = {
+  name: "Melenie Broyles", date: "2026-07",
+  excerpt: "What a cool experience! Beautiful handmade shoes. Very cool and comfortable. Ask for the story, you won’t be sorry.",
+};
+const ROMAN = {
+  name: "Roman Mosunov", date: "2026-12",
+  excerpt: "I am so in love with the shoes I am 100% recommend to stop and bring one pair into your collection. The staff is extremely helpfull and friendly",
+};
+const ASHAL = {
+  name: "Ashal Kaya", date: "2026-12",
+  excerpt: "The shoes are very beautiful and unique. The customer service is outstanding. I’m definitely coming back for more shoes :)",
+};
+const KESPER = {
+  name: "kesperreviewsss", date: "2026-12",
+  excerpt: "Beautiful shoes! Great quality: super comfortable and durable. Shopping in store was a wonderful experience as the staff is very helpful and good people. 10/10",
+};
+const LARS = {
+  name: "larsleroy", date: "2026-12",
+  excerpt: "Superhyggelige folk, kanongode sko",
+};
+
+export const WOMEN_REVIEWS = [ROMAN, ASHAL, KATIE, MELENIE];
+export const MEN_REVIEWS = [ROMAN, ASHAL, KESPER, LARS];
+
+export function reviewsForView(view) {
+  if (view === "women") return WOMEN_REVIEWS;
+  if (view === "men") return MEN_REVIEWS;
+  const mixed = [];
+  for (let index = 0; index < Math.max(WOMEN_REVIEWS.length, MEN_REVIEWS.length); index += 1) {
+    for (const review of [WOMEN_REVIEWS[index], MEN_REVIEWS[index]]) if (review && !mixed.includes(review)) mixed.push(review);
+  }
+  return mixed.slice(0, 6);
+}
