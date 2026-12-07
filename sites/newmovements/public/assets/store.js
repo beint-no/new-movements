@@ -1,4 +1,4 @@
-import './consent.js';
+import {consent, onConsent} from './consent.js';
 import {humanCheck, humanToken, spendHumanToken} from './turnstile.js';
 import {track, checkoutAnalytics} from './analytics.js';
 import {trackCartAddition} from './marketing.js';
@@ -1085,17 +1085,73 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
     spendHumanToken(newsletterForm);
     if (!response.ok) throw new Error('Signup unavailable');
     status.textContent = welcomeDiscount
-      ? "You're on the list. Check your email for your 5% welcome discount. If you've already requested it, you can use the code in your earlier email."
-      : "You're on the list. Thanks for joining the New Movements community.";
+      ? t("You're on the list. Check your email for your 5% welcome discount. If you've already requested it, you can use the code in your earlier email.", 'Du er påmeldt. Sjekk e-posten din for velkomstrabatten på 5 %. Har du bedt om den før, kan du bruke koden fra den forrige e-posten.', 'Du bist dabei. In deinem Postfach wartet dein Willkommensrabatt von 5 %. Hast du ihn schon einmal angefordert, kannst du den Code aus der früheren E-Mail verwenden.')
+      : t("You're on the list. Thanks for joining the New Movements community.", 'Du er påmeldt. Takk for at du ble med i New Movements-fellesskapet.', 'Du bist dabei. Danke, dass du Teil der New Movements Community bist.');
+    // The Men's/Women's/Both choice is kept in this browser until the ReAI newsletter API can store it.
+    const interest = data.get('interest');
+    if (interest) { try { localStorage.setItem('nm-newsletter-interest', String(interest)); } catch { /* Storage is optional. */ } }
     newsletterForm.reset();
+    newsletterForm.dispatchEvent(new CustomEvent('nm:newsletter-subscribed', { bubbles: true }));
   } catch {
     status.textContent = t('We could not save your signup. Please try again in a moment.', 'Vi klarte ikke å lagre påmeldingen. Prøv igjen om litt.', "Wir konnten deine Anmeldung nicht speichern. Bitte versuche es gleich noch einmal.");
   } finally {
     status.hidden = false;
     button.disabled = false;
-    button.textContent = t('Sign up', 'Meld deg på', "Anmelden");
+    button.textContent = button.dataset.label || t('Sign up', 'Meld deg på', "Anmelden");
   }
 }));
+
+// Welcome-offer pop-up: waits for the cookie choice so the two cards never compete, then
+// appears after 12 seconds or half a page of scrolling. Closing it keeps it away for 30 days;
+// signing up anywhere keeps it away for good. ?popup shows it at once for review.
+const newsletterPopup = document.querySelector('[data-newsletter-popup]');
+if (newsletterPopup) {
+  const POPUP_KEY = 'nm-newsletter-popup';
+  const remember = (state) => { try { localStorage.setItem(POPUP_KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* Storage is optional. */ } };
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(POPUP_KEY) || 'null'); } catch { /* Storage is optional. */ }
+  const quiet = saved && (saved.state === 'subscribed' || Date.now() - saved.at < 30 * 24 * 60 * 60 * 1000);
+  const forced = new URLSearchParams(location.search).has('popup');
+  let armed = false;
+  let shown = false;
+  let timer;
+  const escape = (event) => { if (event.key === 'Escape' && !newsletterPopup.hidden) close(); };
+  const onScroll = () => { if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight * 0.5) show(); };
+  function show() {
+    if (shown) return;
+    const banner = document.querySelector('[data-cookie-banner]');
+    if (!forced && banner && !banner.hidden) return;
+    shown = true;
+    clearTimeout(timer);
+    window.removeEventListener('scroll', onScroll);
+    newsletterPopup.hidden = false;
+    requestAnimationFrame(() => newsletterPopup.classList.add('is-open'));
+    document.addEventListener('keydown', escape);
+  }
+  function close() {
+    newsletterPopup.classList.remove('is-open');
+    newsletterPopup.hidden = true;
+    document.removeEventListener('keydown', escape);
+    remember('dismissed');
+  }
+  const arm = () => {
+    if (armed) return;
+    armed = true;
+    timer = setTimeout(show, 12000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+  };
+  newsletterPopup.querySelector('[data-popup-close]').addEventListener('click', close);
+  document.addEventListener('nm:newsletter-subscribed', (event) => {
+    remember('subscribed');
+    if (newsletterPopup.contains(event.target)) setTimeout(() => { newsletterPopup.classList.remove('is-open'); newsletterPopup.hidden = true; }, 6000);
+    else { clearTimeout(timer); shown = true; }
+  });
+  if (forced) setTimeout(show, 400);
+  else if (!quiet) {
+    if (consent()) arm();
+    else onConsent(arm);
+  }
+}
 
 // Stock requests have their own explicit, item-scoped consent.
 document.querySelectorAll('[data-stock-form]').forEach((form) => form.addEventListener('submit', async (event) => {
