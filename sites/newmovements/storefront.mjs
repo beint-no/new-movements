@@ -18,6 +18,7 @@ import { CONTENT_PAGES, JOURNAL_ENTRIES, JOURNAL_PAGE, MATERIALS_PAGE, STORY_PAG
 import * as norwegian from "./content.nb.mjs";
 import * as german from "./content.de.mjs";
 import { optimizeEditorialImages } from "./editorial-images.mjs";
+import { cookieBanner } from "./cookie-banner.mjs";
 
 export const SITE_ORIGIN = "https://newmovements.com";
 export const HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -253,12 +254,6 @@ function chrome(store, active = "") {
   };
 }
 
-// Cookie banner (2026-12-05): a small card, not a wall. "Accept all" and "Necessary only" carry
-// equal weight; × and Escape mean necessary only. consent.js shows it until a choice is saved.
-function cookieBanner(t) {
-  const option = (key, title, text, attributes) => `<label class="cookie-option"><input type="checkbox" ${attributes}><span><strong>${title}</strong><small>${text}</small></span></label>`;
-  return `<section class="cookie-banner" data-cookie-banner role="region" aria-labelledby="cookie-banner-title" hidden><button type="button" class="cookie-close" data-cookie-reject aria-label="${t("Close – necessary cookies only", "Lukk – bare nødvendige informasjonskapsler", "Schließen – nur notwendige Cookies")}">×</button><p id="cookie-banner-title" class="cookie-title">${t("Cookies", "Informasjonskapsler", "Cookies")}</p><p class="cookie-text">${t("We use cookies to make the store work. With your permission, we also use them for visitor statistics and to measure our ads on Meta and Google.", "Vi bruker informasjonskapsler for at butikken skal fungere. Med ditt samtykke bruker vi dem også til besøksstatistikk og til å måle annonsene våre hos Meta og Google.", "Wir verwenden Cookies, damit der Shop funktioniert. Mit deiner Zustimmung nutzen wir sie auch für Besuchsstatistiken und um unsere Anzeigen bei Meta und Google zu messen.")} <a href="/policies/privacy-policy">${t("Read more", "Les mer", "Mehr erfahren")}</a></p><div class="cookie-options" data-cookie-options hidden>${option("necessary", t("Necessary", "Nødvendige", "Notwendig"), t("Bag, country, checkout and spam protection. Always on.", "Handlekurv, land, kasse og beskyttelse mot spam. Alltid på.", "Warenkorb, Land, Checkout und Spam-Schutz. Immer aktiv."), "checked disabled")}${option("statistics", t("Statistics", "Statistikk", "Statistik"), t("Anonymous visitor statistics in our store system.", "Anonym besøksstatistikk i butikksystemet vårt.", "Anonyme Besuchsstatistik in unserem Shopsystem."), "data-cookie-statistics")}${option("marketing", t("Marketing", "Markedsføring", "Marketing"), t("Meta and Google Ads measure how our ads perform.", "Meta og Google Ads måler hvordan annonsene våre fungerer.", "Meta und Google Ads messen, wie unsere Anzeigen funktionieren."), "data-cookie-marketing")}</div><div class="cookie-actions"><button type="button" data-cookie-reject>${t("Necessary only", "Bare nødvendige", "Nur notwendige")}</button><button type="button" data-cookie-accept>${t("Accept all", "Godta alle", "Alle akzeptieren")}</button><button type="button" class="cookie-save" data-cookie-save hidden>${t("Save choices", "Lagre valg", "Auswahl speichern")}</button><button type="button" class="cookie-customize" data-cookie-customize>${t("Choose", "Velg selv", "Auswählen")}</button></div></section>`;
-}
 
 function documentHtml({ title, description, path, body, store, schema = "", image = "", type = "website", view = "", noindex = false, localizeTitle = true }) {
   title = `${localizeTitle ? localizeMetaTitle(title, store?.locale) : title} | New Movements`;
