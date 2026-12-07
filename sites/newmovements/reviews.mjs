@@ -38,8 +38,8 @@ const LARS = {
   excerpt: "Superhyggelige folk, kanongode sko",
 };
 
-export const WOMEN_REVIEWS = [KATIE, ROMAN, MELENIE, SHIRIN];
-export const MEN_REVIEWS = [ASHAL, KESPER, LARS];
+export const WOMEN_REVIEWS = [ROMAN, KATIE, MELENIE, SHIRIN];
+export const MEN_REVIEWS = [ROMAN, ASHAL, KESPER, LARS];
 
 export function reviewsForView(view) {
   if (view === "women") return WOMEN_REVIEWS;
