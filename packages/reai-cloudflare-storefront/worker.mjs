@@ -219,12 +219,36 @@ export function createReaiStorefrontWorker({
     }), env),
   });
 
-  /** @param {Request} request @param {URL} url */
-  function marketingContext(request, url) {
-    if (url.protocol !== "https:" || !marketingUserAgentHosts.includes(url.hostname)
+  const FBP_PATTERN = /^fb\.1\.\d{10,16}\.\d{1,30}$/;
+  const FBC_PATTERN = /^fb\.1\.\d{10,16}\.[A-Za-z0-9_-]{1,500}$/;
+
+  /** @param {Request} request @param {string} name */
+  function readCookie(request, name) {
+    const raw = request.headers.get("Cookie")?.split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name}=`));
+    return raw ? raw.slice(name.length + 1).trim() : undefined;
+  }
+
+  /** @param {Request} request @param {URL} url @param {boolean} consented */
+  function marketingContext(request, url, consented) {
+    if (consented !== true || url.protocol !== "https:" || !marketingUserAgentHosts.includes(url.hostname)
         || request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1") return undefined;
-    const clientUserAgent = request.headers.get("User-Agent")?.trim();
-    return clientUserAgent && clientUserAgent.length <= 512 ? { clientUserAgent } : undefined;
+    const fbpRaw = readCookie(request, "_fbp");
+    const fbcRaw = readCookie(request, "_fbc");
+    const ipRaw = request.headers.get("CF-Connecting-IP")?.trim();
+    const uaRaw = request.headers.get("User-Agent")?.trim();
+    const fbp = fbpRaw && FBP_PATTERN.test(fbpRaw) ? fbpRaw : undefined;
+    const fbc = fbcRaw && FBC_PATTERN.test(fbcRaw) ? fbcRaw : undefined;
+    const clientIpAddress = ipRaw && ipRaw.length <= 64 && !/\s/.test(ipRaw) ? ipRaw : undefined;
+    const clientUserAgent = uaRaw && uaRaw.length <= 512 && !/[\r\n]/.test(uaRaw) ? uaRaw : undefined;
+    return {
+      consent: true,
+      ...(fbp ? { fbp } : {}),
+      ...(fbc ? { fbc } : {}),
+      ...(clientIpAddress ? { clientIpAddress } : {}),
+      ...(clientUserAgent ? { clientUserAgent } : {}),
+    };
   }
 
   async function checkoutRequest(request, url, env) {
@@ -247,7 +271,7 @@ export function createReaiStorefrontWorker({
       return { error: jsonResponse({ error: messages.invalidLine }, 400, env) };
     }
 
-    const marketing = marketingContext(request, url);
+    const marketing = marketingContext(request, url, body.marketingConsent === true);
     const attribution = extractAttribution(body);
     /** @type {SiteCheckoutSessionRequest} */
     const checkoutBody = {
@@ -626,7 +650,9 @@ export function createReaiStorefrontWorker({
           !validOptionalString(event.utmCampaign, 150) || !validOptionalString(event.utmContent, 150) ||
           !validOptionalString(event.utmTerm, 150) || !validOptionalString(event.referrerHost, 253) ||
           (event.quantity!=null && (!Number.isInteger(event.quantity) || event.quantity<1 || event.quantity>100)))) return jsonResponse({ error: "Invalid events" }, 400, env);
-      const marketing = batch.events.some(event => event.kind === "add_to_cart") ? marketingContext(request, url) : undefined;
+      const marketing = batch.marketingConsent === true && batch.events.some(event => event.kind === "add_to_cart")
+        ? marketingContext(request, url, true)
+        : undefined;
       // Forward allowlisted event fields and derive marketing context from the request headers.
       upstreamResult = client.analyticsEvents({
         origin: url.origin,
@@ -1056,7 +1082,15 @@ export function createReaiStorefrontWorker({
         if (text.length > 8192) return jsonResponse({ error: "Request too large." }, 413, env);
         let body;
         try { body = JSON.parse(text); } catch { return jsonResponse({ error: "Invalid JSON." }, 400, env); }
-        if (request.method === "PATCH" && !api[2]) result = await client.updateCheckout(id, body);
+        if (request.method === "PATCH" && !api[2]) {
+          const { marketingConsent, marketingContext: _ignored, ...updateBody } = body && typeof body === "object" ? body : {};
+          if (typeof marketingConsent === "boolean") {
+            updateBody.marketingContext = marketingConsent
+              ? (marketingContext(request, url, true) || { consent: false })
+              : { consent: false };
+          }
+          result = await client.updateCheckout(id, updateBody);
+        }
         else if (request.method === "POST" && api[2] === "delivery-options") result = await client.checkoutDeliveryOptions(id, body);
         else if (request.method === "POST" && api[2] === "change-country") result = await client.changeCheckoutCountry(id, body, request.headers.get("Idempotency-Key") || crypto.randomUUID());
         else if (request.method === "POST" && api[2] === "prepare-payment") result = await client.prepareCheckoutPayment(id, body);

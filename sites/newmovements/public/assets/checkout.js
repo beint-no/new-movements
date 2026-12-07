@@ -1,7 +1,8 @@
-import './consent.js';
+import {allowed, onConsent} from './consent.js';
 import {checkoutAnalytics} from './analytics.js';
 import {trackCheckout, trackPurchase} from './marketing.js';
 const root = document.body;
+const marketingAllowed = () => ['newmovements.com', 'www.newmovements.com'].includes(location.hostname) && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' && allowed('marketing');
 const pathPrefix = root.dataset.pathPrefix || '';
 const sitePath = (path) => `${pathPrefix}${path === '/' ? '/' : path}`;
 let state = JSON.parse(root.dataset.checkout);
@@ -176,7 +177,7 @@ async function save(extra = {}, complete = false) {
     if (status) status.textContent = t('Saving…','Lagrer…', "Wird gespeichert…");
     // The server may accept this save even if navigation interrupts its reply.
     lastSentCustomer=c;rememberDraft();
-    const next = await api('', 'PATCH', { revision:state.revision, customer:c, complete, ...extra });
+    const next = await api('', 'PATCH', { revision:state.revision, customer:c, complete, marketingConsent:marketingAllowed(), ...extra });
     lastSentCustomer=null;
     refresh(next);
     if (status) status.textContent = t('Saved','Lagret', "Gespeichert");
@@ -541,6 +542,14 @@ if (root.dataset.cartReturn==='true') {
   };verify();
 }
 if(root.dataset.completed==='true' && state.phase==='complete')clearDraft();
+onConsent(() => {
+  if (form && state.editable && root.dataset.completed !== 'true' && !conflict) {
+    void enqueue(async () => {
+      if (conflict || !state.editable) return;
+      refresh(await api('', 'PATCH', { revision: state.revision, marketingConsent: marketingAllowed() }));
+    }).catch(() => { /* Consent sync is best-effort; saving checkout also sends it. */ });
+  }
+});
 window.addEventListener('pagehide',rememberDraft);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 if(matchMedia('(max-width:760px)').matches)document.querySelector('.co-summary-mobile').open=false;

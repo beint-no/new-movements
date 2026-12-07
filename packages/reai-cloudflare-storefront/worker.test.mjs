@@ -993,3 +993,118 @@ test('customer portal proxies login, email links, orders, returns, labels and lo
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get('Set-Cookie') || '', /Max-Age=0/);
 });
+
+test("gates marketingContext (consent, fbp, fbc, IP, UA) on marketingConsent across checkout and analytics", async (context) => {
+  const originalFetch = globalThis.fetch;
+  context.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const calls = [];
+  globalThis.fetch = async (input, init) => {
+    calls.push({ url: String(input), method: init?.method || "GET", body: init?.body ? JSON.parse(init.body) : null });
+    return new Response(JSON.stringify({ checkoutUrl: "https://shop.example/checkout?checkout=0123456789abcdef0123456789abcdef" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  const worker = createReaiStorefrontWorker({
+    cacheKey: "marketing-consent",
+    storefront,
+    market: "default",
+    locale: "en",
+    marketingUserAgentHosts: ["shop.example"],
+    merchantCheckoutPath: "/checkout",
+    checkoutReturnPath: "/order/complete",
+  });
+  const env = { REAI_SITE_TOKEN: "test-token" };
+  const variantId = "018f3c2e-8b1a-4d3e-9c4f-5a6b7c8d9e0f";
+  const fbp = "fb.1.1700000000000.123456789";
+  const fbc = "fb.1.1700000000000.IwAR0abc123";
+  const baseHeaders = {
+    "Content-Type": "application/json",
+    Origin: "https://shop.example",
+    Cookie: `_fbp=${fbp}; _fbc=${fbc}`,
+    "CF-Connecting-IP": "198.51.100.42",
+    "User-Agent": "TestBrowser/1.0",
+  };
+
+  // Checkout start without marketingConsent omits marketingContext
+  await worker.fetch(new Request("https://shop.example/reai/checkout/start", {
+    method: "POST",
+    headers: baseHeaders,
+    body: JSON.stringify({ lines: [{ variantId, quantity: 1 }] }),
+  }), env);
+  assert.equal(calls.at(-1).body.marketingContext, undefined);
+
+  // Checkout start with marketingConsent=true forwards consent + fbp/fbc/IP/UA
+  await worker.fetch(new Request("https://shop.example/reai/checkout/start", {
+    method: "POST",
+    headers: baseHeaders,
+    body: JSON.stringify({ lines: [{ variantId, quantity: 1 }], marketingConsent: true }),
+  }), env);
+  assert.deepEqual(calls.at(-1).body.marketingContext, {
+    consent: true,
+    fbp,
+    fbc,
+    clientIpAddress: "198.51.100.42",
+    clientUserAgent: "TestBrowser/1.0",
+  });
+
+  // Sec-GPC suppresses marketingContext even when marketingConsent=true
+  await worker.fetch(new Request("https://shop.example/reai/checkout/start", {
+    method: "POST",
+    headers: { ...baseHeaders, "Sec-GPC": "1" },
+    body: JSON.stringify({ lines: [{ variantId, quantity: 1 }], marketingConsent: true }),
+  }), env);
+  assert.equal(calls.at(-1).body.marketingContext, undefined);
+
+  // Analytics add_to_cart without marketingConsent omits marketingContext
+  const addEvent = { id: "11111111-1111-4111-8111-111111111111", sessionId: "22222222-2222-4222-8222-222222222222", kind: "add_to_cart", path: "/products/shoe", variantId, quantity: 1 };
+  await worker.fetch(new Request("https://shop.example/reai/analytics/events", {
+    method: "POST",
+    headers: baseHeaders,
+    body: JSON.stringify({ events: [addEvent] }),
+  }), env);
+  assert.equal(calls.at(-1).body.marketingContext, undefined);
+
+  // Analytics add_to_cart with marketingConsent=true forwards full marketingContext
+  await worker.fetch(new Request("https://shop.example/reai/analytics/events", {
+    method: "POST",
+    headers: baseHeaders,
+    body: JSON.stringify({ events: [addEvent], marketingConsent: true }),
+  }), env);
+  assert.deepEqual(calls.at(-1).body.marketingContext, {
+    consent: true,
+    fbp,
+    fbc,
+    clientIpAddress: "198.51.100.42",
+    clientUserAgent: "TestBrowser/1.0",
+  });
+
+  // Checkout PATCH ignores client-forged marketingContext and maps marketingConsent server-side
+  const checkoutId = "0123456789abcdef0123456789abcdef";
+  await worker.fetch(new Request(`https://shop.example/reai/checkout/${checkoutId}`, {
+    method: "PATCH",
+    headers: baseHeaders,
+    body: JSON.stringify({ revision: 1, marketingConsent: false, marketingContext: { consent: true, clientIpAddress: "1.2.3.4" } }),
+  }), env);
+  assert.deepEqual(calls.at(-1).body, { revision: 1, marketingContext: { consent: false } });
+
+  await worker.fetch(new Request(`https://shop.example/reai/checkout/${checkoutId}`, {
+    method: "PATCH",
+    headers: baseHeaders,
+    body: JSON.stringify({ revision: 2, marketingConsent: true }),
+  }), env);
+  assert.deepEqual(calls.at(-1).body, {
+    revision: 2,
+    marketingContext: {
+      consent: true,
+      fbp,
+      fbc,
+      clientIpAddress: "198.51.100.42",
+      clientUserAgent: "TestBrowser/1.0",
+    },
+  });
+});

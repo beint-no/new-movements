@@ -10,6 +10,7 @@ const kinds = new Set(['page_view', 'product_view', 'add_to_cart', 'remove_from_
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Statistics wait for the shopper's cookie consent (consent.js).
 const enabled = () => !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !location.hostname.endsWith('.workers.dev') && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' && allowed('statistics');
+const marketingAllowed = () => ['newmovements.com', 'www.newmovements.com'].includes(location.hostname) && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' && allowed('marketing');
 const cleanTag = (value, max) => {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim().slice(0, max).trim();
@@ -99,7 +100,7 @@ function flush() {
     try {
       const response = await fetch(sitePath('/reai/analytics/events'), {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({events: batch.map(item => item.event), emailVisitTracking: true}), keepalive: true,
+        body: JSON.stringify({events: batch.map(item => item.event), emailVisitTracking: true, ...(marketingAllowed() ? {marketingConsent: true} : {})}), keepalive: true,
       });
       retry = response.status >= 500;
       return response.ok;
@@ -117,11 +118,12 @@ function flush() {
 
 export async function checkoutAnalytics() {
   try {
-    if (!enabled()) return {};
+    const marketing = marketingAllowed() ? {marketingConsent: true} : {};
+    if (!enabled()) return marketing;
     // Record queued cart events before linking checkout; never wait on slow tracking.
     const acknowledged = await Promise.race([flush().then(ok => ok && queue.length ? flush() : ok), new Promise(resolve => setTimeout(() => resolve(false), 200))]);
     const attr = sessionAttribution();
-    return enabled() ? {...attr, ...(acknowledged && !queue.length ? {analyticsSessionId: sessionId()} : {})} : {};
+    return {...marketing, ...(enabled() ? {...attr, ...(acknowledged && !queue.length ? {analyticsSessionId: sessionId()} : {})} : {})};
   } catch { return {}; }
 }
 
