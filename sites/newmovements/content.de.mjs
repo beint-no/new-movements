@@ -40,7 +40,7 @@ export const CONTENT_PAGES = {
     "title": "Werde Teil unserer Community",
     "eyebrow": "Mitmachen",
     "heading": "Bewege dich mit uns.",
-    "copy": "<p>Die New Movements Community bringt Schuhe, Kunst, Design und die Menschen zusammen, die eine stärker zirkuläre Zukunft gestalten. Folge kommenden Releases und Events oder besuche das NM Community Center in Oslo.</p><p><a href=\"/pages/contact-us\">Besuche den Flagship-Store →</a></p><p><a href=\"/pages/career-opportunities\">Karrieremöglichkeiten →</a></p>"
+    "copy": "<p>Die New Movements Community bringt Schuhe, Kunst, Design und die Menschen zusammen, die eine stärker zirkuläre Zukunft gestalten. Folge kommenden Releases und Events oder besuche das NM Community Center in Oslo.</p><p><a href=\"/pages/contact-us\">Besuche den Store →</a></p><p><a href=\"/pages/career-opportunities\">Karrieremöglichkeiten →</a></p>"
   },
   "/pages/career-opportunities": {
     "title": "Karrieremöglichkeiten",
