@@ -6,13 +6,18 @@ const escape = (value = '') => String(value).replaceAll('&', '&amp;').replaceAll
 const activeCharts = SIZE_CHARTS.filter(chart => !['classic', 'sandals'].includes(chart.id));
 const audiences = (t) => ({ all: t('All sizes', 'Alle størrelser', "Alle Größen"), women: t('Women', 'Dame', "Damen"), men: t('Men', 'Herre', "Herren") });
 
+// Models confirmed to use a published chart's last, beyond the workbook's own list.
+const SHARED_LAST_MODELS = { sneakers: ['Allrounder S'], boots: ['High Flow Boot', 'Zipper Boot'], loafers: ['Raw Loafer'] };
+
 // Explicit brand model families, not a second commerce taxonomy. Unlisted models
 // open the general guide rather than silently receiving another model's fit.
 export function sizeChartForProduct(product) {
   const handle = product?.handle || '';
-  if (/^(original|allrounder(?:-e|-y)?|norwegian-sneaker|zen|classic)-/.test(handle) && !handle.startsWith('allrounder-s-')) return 'sneakers';
-  if (/^(flow-boot|cloud-boot|space-boot|high-space-boot|moss|low-cloud)-/.test(handle)) return 'boots';
-  if (/^loafer-/.test(handle)) return 'loafers';
+  // Allrounder S shares the Allrounder last; High Flow and Zipper share the Cloud Boot
+  // last; Raw Loafer uses the Loafers last (Martin Evensen, 2026-12-08).
+  if (/^(original|allrounder(?:-e|-s|-y)?|norwegian-sneaker|zen|classic)-/.test(handle)) return 'sneakers';
+  if (/^(flow-boot|high-flow-boot|cloud-boot|space-boot|high-space-boot|zipper-boot|moss|low-cloud)-/.test(handle)) return 'boots';
+  if (/^(raw-)?loafer-/.test(handle)) return 'loafers';
   return '';
 }
 
@@ -35,7 +40,8 @@ export function renderSizeGuide(context = {}) {
   const audience = Object.hasOwn(labels, params.get('view') || '') ? params.get('view') : 'all';
   const unit = params.get('unit') === 'in' ? 'in' : 'cm';
   const selectedSize = params.has('size') ? Number(params.get('size')) : null;
-  const rows = chart.rows.filter(row => audience === 'women' ? row.eu >= 35 && row.eu <= 42 : audience === 'men' ? row.eu >= 39 && row.eu <= 48 : true);
+  // Women and Men show only the sizes the source chart converts for them; All sizes keeps every row.
+  const rows = chart.rows.filter(row => audience === 'women' ? row.usWomen || row.ukWomen : audience === 'men' ? row.usMen || row.ukMen : true);
   const columns = audience === 'women' ? [['US', 'usWomen'], ['UK', 'ukWomen']] : audience === 'men' ? [['US', 'usMen'], ['UK', 'ukMen']]
     : [[t('US women', 'US dame', "US Damen"), 'usWomen'], [t('US men', 'US herre', "US Herren"), 'usMen'], [t('UK women', 'UK dame', "UK Damen"), 'ukWomen'], [t('UK men', 'UK herre', "UK Herren"), 'ukMen']];
   if (audience === 'all' && chart.ukShared) columns.splice(2, 2, ['UK', 'ukWomen']);
@@ -48,8 +54,8 @@ export function renderSizeGuide(context = {}) {
   return `<div class="size-guide-content" data-size-guide-content>
     <header class="sg-heading"><p class="eyebrow">${t('A little guidance goes a long way', 'Litt veiledning kommer langt', "Ein wenig Orientierung hilft viel")}</p><h1>${t('Find your fit.', 'Finn din størrelse.', "Finde deine Passform.")}</h1><p>${t('Choose your style. Compare your size. Make room for movement.', 'Velg modell. Sammenlign størrelse. Gi plass til bevegelse.', "Wähle deinen Style. Vergleiche deine Größe. Schaffe Raum für Bewegung.")}</p></header>
     <div class="sg-layout"><nav class="sg-styles" aria-label="${t('Shoe style', 'Skomodell', "Schuhstil")}">${activeCharts.map(item => `<a href="${link(item.id, audience)}"${item === chart ? ' aria-current="page"' : ''}><span>${escape(item.label)}</span><span aria-hidden="true">↗</span></a>`).join('')}</nav>
-    <section class="sg-chart" aria-labelledby="sg-chart-title"><header><p class="eyebrow">${t('Size chart', 'Størrelsestabell', "Größentabelle")}</p><h2 id="sg-chart-title">${escape(chart.label)}</h2><p class="sg-models">${chart.models.map(escape).join(' · ')}</p></header>
-    <div class="sg-chart-controls"><nav class="sg-audiences" aria-label="${t('Size conversion', 'Størrelsesomregning', "Größenumrechnung")}">${Object.entries(labels).filter(([key]) => key !== 'all').map(([key, label]) => `<a href="${link(chart.id, key)}"${key === audience ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>${lengthReady ? `<nav class="sg-units" aria-label="${t('Measurement unit', 'Måleenhet', "Maßeinheit")}">${[['cm', 'cm'], ['in', t('inches', 'tommer', "Zoll")]].map(([key, label]) => `<a href="${link(chart.id, audience, key)}"${key === unit ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''}</div>
+    <section class="sg-chart" aria-labelledby="sg-chart-title"><header><p class="eyebrow">${t('Size chart', 'Størrelsestabell', "Größentabelle")}</p><h2 id="sg-chart-title">${escape(chart.label)}</h2><p class="sg-models">${[...chart.models, ...(SHARED_LAST_MODELS[chart.id] || [])].map(escape).join(' · ')}</p></header>
+    <div class="sg-chart-controls"><nav class="sg-audiences" aria-label="${t('Size conversion', 'Størrelsesomregning', "Größenumrechnung")}">${Object.entries(labels).map(([key, label]) => `<a href="${link(chart.id, key)}"${key === audience ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>${lengthReady ? `<nav class="sg-units" aria-label="${t('Measurement unit', 'Måleenhet', "Maßeinheit")}">${[['cm', 'cm'], ['in', t('inches', 'tommer', "Zoll")]].map(([key, label]) => `<a href="${link(chart.id, audience, key)}"${key === unit ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>` : ''}</div>
     <div class="sg-table-scroll" role="region" aria-label="${escape(t(`${chart.label} size conversions`, `Størrelsesomregning for ${chart.label}`, "" + (chart.label) + " Größenumrechnungen"))}" tabindex="0"><table class="sg-table"><caption class="sr-only">${escape(chart.label)} · ${escape(labels[audience])}</caption><thead><tr><th scope="col">EU</th>${columns.map(([label]) => `<th scope="col">${escape(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr${row.eu === selectedSize ? ' class="is-selected"' : ''}><th scope="row">${row.eu}${row.eu === selectedSize ? `<span class="sr-only"> ${t('(selected size)', '(valgt størrelse)', "(ausgewählte Größe)")}</span>` : ''}</th>${columns.map(([, key]) => `<td>${cell(row, key)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     ${lengthMeaning === 'internal' ? `<p class="sg-measure-note">${t('These are internal shoe measurements, not foot lengths. Your foot needs room inside the shoe, so do not match your foot length directly to these values. Fit varies by style.', 'Dette er innvendige skomål, ikke fotlengder. Foten trenger plass i skoen, så du skal ikke velge størrelse ved å matche fotlengden direkte med disse målene. Passformen varierer fra modell til modell.', 'Dies sind Innenmaße des Schuhs, keine Fußlängen. Dein Fuß braucht Platz im Schuh. Wähle deine Größe deshalb nicht, indem du deine Fußlänge direkt mit diesen Werten gleichsetzt. Die Passform variiert je nach Modell.')}</p>` : ''}
     ${lengthMeaning === 'foot' ? `<p class="sg-measure-note">${t('Compare the heel-to-toe measurement of your longer foot with the chart. Measurements are an approximate guide; fit varies by style.', 'Sammenlign målet fra hæl til tå på den største foten med tabellen. Målene er omtrentlige, og passformen varierer fra modell til modell.', "Vergleiche das Maß von der Ferse bis zum Zeh deines längeren Fußes mit der Tabelle. Die Maße sind ein ungefährer Richtwert; die Passform variiert je nach Style.")}</p>` : ''}
@@ -60,4 +66,4 @@ export function renderSizeGuide(context = {}) {
   </div>`;
 }
 
-export const renderSizeGuideDialog = (locale = '') => `<dialog class="size-guide-dialog" data-size-guide-dialog aria-labelledby="size-guide-dialog-title"><header class="sg-dialog-header"><h2 id="size-guide-dialog-title">${translator(locale)('Size guide', 'Størrelsesguide')}</h2><button type="button" data-size-guide-close aria-label="${translator(locale)('Close size guide', 'Lukk størrelsesguiden')}">×</button></header><div class="sg-dialog-body" data-size-guide-body></div></dialog>`;
+export const renderSizeGuideDialog = (locale = '') => `<dialog class="size-guide-dialog" data-size-guide-dialog aria-labelledby="size-guide-dialog-title"><header class="sg-dialog-header"><h2 id="size-guide-dialog-title">${translator(locale)('Size guide', 'Størrelsesguide', 'Größenratgeber')}</h2><button type="button" data-size-guide-close aria-label="${translator(locale)('Close size guide', 'Lukk størrelsesguiden', 'Größenratgeber schließen')}">×</button></header><div class="sg-dialog-body" data-size-guide-body></div></dialog>`;

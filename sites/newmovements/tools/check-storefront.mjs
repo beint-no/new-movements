@@ -228,6 +228,15 @@ assert.match(shoeCare, /Suede and nubuck/);
 assert.match(shoeCare, /href="\/pages\/materials"/);
 
 const cart = renderPage(store, "/cart");
+const helpPage = renderPage(store, "/pages/help");
+assert.match(helpPage, /<h1>Help<\/h1>/);
+for (const topic of ["sizing", "order", "shipping", "returns", "care", "claim", "contact"]) assert.match(helpPage, new RegExp(`id="${topic}"`), `help page has ${topic}`);
+assert.match(home, /class="utility-text" href="\/pages\/size-guide" data-size-guide-header/, "header links the size guide");
+assert.match(home, /class="utility-text" href="\/pages\/help"/, "header links help");
+assert.match(home, /<div class="announcement">[\s\S]*?country-switcher/, "delivery country sits in the black bar");
+assert.match(home, /data-help-widget/, "pages carry the help panel");
+assert.doesNotMatch(cart, /data-help-widget/, "the cart keeps its checkout button clear");
+assert.equal((home.match(/data-help-item/g) || []).length, (helpPage.match(/<details>/g) || []).length, "panel and page share the same questions");
 assert.match(cart, /data-cart-root/);
 assert.match(cart, /data-checkout-start/);
 assert.match(story, /story-product-rail/);
@@ -378,7 +387,11 @@ assert.match(unknownStockPage, /data-available="unknown"/);
 assert.doesNotMatch(unknownStockPage, /Sold out\. Get notified/);
 // Classic uses the Sneakers chart (merchant-approved 2026-11-25); Allrounder S still has none.
 assert.equal(sizeChartForProduct({ handle: "classic-vegan-black-white" }), "sneakers");
-assert.equal(sizeChartForProduct({ handle: "allrounder-s-beige-black" }), "");
+assert.equal(sizeChartForProduct({ handle: "allrounder-s-beige-black" }), "sneakers");
+assert.equal(sizeChartForProduct({ handle: "high-flow-boot-black" }), "boots");
+assert.equal(sizeChartForProduct({ handle: "zipper-boot-black" }), "boots");
+assert.equal(sizeChartForProduct({ handle: "raw-loafer-full-grain-brown" }), "loafers");
+assert.equal(sizeChartForProduct({ handle: "organotex-leather-wax" }), "");
 // The Price filter offers one-click price sorting through the same sort_by parameter.
 assert.match(renderCollectionPage(store, "sneakers"), /<button type="submit" name="sort_by" value="price-ascending" aria-pressed="false">Lowest price first<\/button><button type="submit" name="sort_by" value="price-descending" aria-pressed="false">Highest price first<\/button>/);
 assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://newmovements.com/collections/sneakers?sort_by=price-descending") }), /value="price-descending" aria-pressed="true"/);
