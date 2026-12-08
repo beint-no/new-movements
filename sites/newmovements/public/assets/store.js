@@ -1246,6 +1246,13 @@ if (sizeGuideDialog && typeof sizeGuideDialog.showModal === 'function') {
       if (current === generation) body.removeAttribute('aria-busy');
     }
   };
+  // The header's Size guide link opens this product's chart in place.
+  document.querySelector('[data-size-guide-header]')?.addEventListener('click', event => {
+    const productLink = document.querySelector('[data-size-guide-open]');
+    if (!productLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    productLink.click();
+  });
   document.querySelector('[data-size-guide-open]')?.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
@@ -1293,3 +1300,60 @@ document.querySelector('[data-zoom-open]')?.addEventListener('click', () => {
   zoom.showModal();
 });
 document.querySelector('[data-zoom-close]')?.addEventListener('click', () => zoom?.close());
+
+// "Need help?" panel: topic tiles and search filter the questions; tabs switch to contact details.
+const helpWidget = document.querySelector('[data-help-widget]');
+const helpOpen = document.querySelector('[data-help-open]');
+if (helpWidget && helpOpen) {
+  const items = [...helpWidget.querySelectorAll('[data-help-item]')];
+  const title = helpWidget.querySelector('[data-help-list-title]');
+  const reset = helpWidget.querySelector('[data-help-reset]');
+  const empty = helpWidget.querySelector('[data-help-empty]');
+  const search = helpWidget.querySelector('[data-help-search]');
+  const topics = [...helpWidget.querySelectorAll('[data-help-topic]')];
+  const tabs = [...helpWidget.querySelectorAll('[data-help-tab]')];
+  const panels = [...helpWidget.querySelectorAll('[data-help-panel]')];
+  const showTab = (name) => {
+    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.helpTab === name)));
+    panels.forEach((panel) => { panel.hidden = panel.dataset.helpPanel !== name; });
+  };
+  const filter = (match, heading, custom) => {
+    let shown = 0;
+    items.forEach((item) => { item.hidden = !match(item); if (!item.hidden) shown += 1; else item.open = false; });
+    title.textContent = heading;
+    reset.hidden = !custom;
+    empty.hidden = shown > 0;
+  };
+  const popular = () => {
+    topics.forEach((button) => button.setAttribute('aria-pressed', 'false'));
+    filter((item) => item.hasAttribute('data-popular'), title.dataset.defaultTitle, false);
+  };
+  const open = () => {
+    helpWidget.hidden = false;
+    helpOpen.setAttribute('aria-expanded', 'true');
+    helpWidget.querySelector('[data-help-close]').focus();
+  };
+  const close = () => {
+    helpWidget.hidden = true;
+    helpOpen.setAttribute('aria-expanded', 'false');
+    helpOpen.focus();
+  };
+  helpOpen.addEventListener('click', open);
+  helpWidget.querySelector('[data-help-close]').addEventListener('click', close);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !helpWidget.hidden) close(); });
+  tabs.forEach((tab) => tab.addEventListener('click', () => showTab(tab.dataset.helpTab)));
+  topics.forEach((button) => button.addEventListener('click', () => {
+    if (button.getAttribute('aria-pressed') === 'true') { popular(); return; }
+    search.value = '';
+    topics.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+    filter((item) => item.dataset.topic === button.dataset.helpTopic, button.textContent.trim(), true);
+  }));
+  reset.addEventListener('click', () => { search.value = ''; popular(); });
+  search.addEventListener('input', () => {
+    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) { popular(); return; }
+    showTab('faq');
+    topics.forEach((button) => button.setAttribute('aria-pressed', 'false'));
+    filter((item) => { const text = item.textContent.toLowerCase(); return words.every((word) => text.includes(word)); }, t('Search results', 'Søkeresultater', 'Suchergebnisse'), true);
+  });
+}

@@ -1035,3 +1035,99 @@ dialog.store-drawer::backdrop{background:#0005}
 .newsletter-interest{display:flex;flex-wrap:wrap;justify-content:center;gap:24px 34px;margin:0 0 24px;padding:0;border:0}.join-signup .newsletter-interest{justify-content:flex-start}.newsletter-interest label{position:relative;cursor:pointer}.newsletter-interest input{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0}.newsletter-interest span{color:#8a8a8a;font-size:1rem;padding-bottom:3px;border-bottom:1px solid transparent;transition:color .15s ease}.newsletter-interest label:hover span{color:#111}.newsletter-interest input:checked+span{color:#111;border-bottom-color:#111}.newsletter-interest input:focus-visible+span{outline:2px solid #111;outline-offset:3px}.nm-popup .nm-popup-text{margin-bottom:24px}
 
 .product-rating{display:inline-flex;align-items:center;gap:10px;margin:10px 0 0;color:#111;font-size:.85rem;text-decoration:none}.product-rating-stars{font-size:1rem;letter-spacing:.08em;line-height:1}.product-rating:hover span:last-child,.product-rating:focus-visible span:last-child{text-decoration:underline;text-underline-offset:3px}.product-rating:focus-visible{outline:2px solid #111;outline-offset:3px}#reviews{scroll-margin-top:96px}
+/* Header: delivery country sits in the black bar (it scrolls away, like the announcement); the sticky bar keeps Size guide, Help, account, search and bag. */
+.announcement{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.announcement-spacer{display:block}
+.announcement .country-switcher{justify-self:end;display:flex;align-items:center}
+.announcement .country-switcher [data-country-open],.announcement .country-switcher select{color:#fff;background:transparent;font-size:.72rem}
+.announcement .country-switcher select{border:0}
+.announcement .country-switcher svg{stroke:#fff}
+.utility-nav{gap:26px}
+.utility-nav .utility-text{font-size:.95rem;white-space:nowrap}
+.utility-nav .utility-text:hover{text-decoration:underline;text-underline-offset:4px}
+.utility-nav svg{width:24px;height:24px;stroke-width:1.2}
+.utility-nav .account-link{display:block}
+@media(max-width:1100px){.utility-nav{gap:18px}.utility-nav .utility-text{font-size:.85rem}}
+@media(max-width:900px){
+ .announcement{grid-template-columns:1fr auto;gap:12px}
+ .announcement-spacer{display:none!important}
+ .announcement .announcement-text{text-align:left}
+ .utility-nav .utility-text,.utility-nav>[data-search-open]{display:none}
+ .utility-nav .account-link{display:grid;width:44px;height:44px;place-items:center}
+ .utility-nav svg,.mobile-header-start svg{width:23px;height:23px}
+}
+.mobile-nav-help{display:grid;margin-top:18px;padding-top:6px;border-top:1px solid #000}
+.mobile-nav-help a{font-size:1.05rem}
+
+/* Help page */
+.help-page{width:min(100% - 2*var(--pad),1200px);margin:0 auto;padding:clamp(48px,8vw,110px) 0 90px}
+.help-header{margin-bottom:clamp(40px,6vw,80px);text-align:center}
+.help-header h1{margin:0 0 10px;font-size:clamp(2.2rem,4vw,3.2rem);font-weight:400;letter-spacing:-.03em}
+.help-header p{margin:0;color:#666}
+.help-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:clamp(30px,7vw,110px);align-items:start}
+.help-nav{position:sticky;top:110px;display:grid;gap:18px}
+.help-nav a{width:max-content;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+.help-nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.help-section{margin-bottom:56px;scroll-margin-top:110px}
+.help-section h2{display:flex;align-items:center;gap:14px;margin:0 0 8px;font-size:1.35rem;font-weight:400}
+.help-section h2 svg,.help-topics svg{width:32px;height:32px;flex:none;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+.help-section details,.help-questions details{border-bottom:1px solid var(--line)}
+.help-section summary,.help-questions summary{display:flex;justify-content:space-between;gap:20px;padding:22px 0;cursor:pointer;list-style:none;font-size:1.02rem}
+.help-section summary::-webkit-details-marker,.help-questions summary::-webkit-details-marker{display:none}
+.help-section summary::after,.help-questions summary::after{content:"";flex:none;width:8px;height:8px;margin:6px 4px 0 0;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);transition:transform .2s}
+.help-section details[open] summary::after,.help-questions details[open] summary::after{transform:rotate(-135deg);margin-top:10px}
+.help-answer{padding:0 0 22px;color:#444;line-height:1.6}
+.help-answer p{margin:0}
+.help-answer a,.help-contact a,.help-contact-panel a{text-decoration:underline;text-underline-offset:3px}
+.help-contact{scroll-margin-top:110px;padding:50px 0 0;text-align:center}
+.help-contact h2{margin:0 0 16px;font-size:1.35rem;font-weight:400}
+.help-contact p{margin:6px 0}
+@media(max-width:800px){
+ .help-layout{grid-template-columns:1fr}
+ .help-nav{position:static;display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+ .help-nav a{flex:none;padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:.75rem}
+}
+
+/* "Need help?" launcher and panel */
+.help-launcher{position:fixed;z-index:980;right:24px;bottom:24px;padding:16px 26px;border:0;color:#111;background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.14);font:inherit;font-size:1rem;cursor:pointer}
+.help-launcher:hover{box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.help-launcher[aria-expanded=true],body:has(.nm-popup.is-open) .help-launcher{display:none}
+.help-widget{position:fixed;z-index:985;right:24px;bottom:24px;display:flex;width:min(420px,calc(100vw - 48px));height:min(680px,calc(100dvh - 48px));flex-direction:column;background:#fff;box-shadow:0 12px 48px rgba(0,0,0,.2)}
+.help-widget[hidden]{display:none}
+.help-widget>header{display:flex;align-items:center;gap:12px;padding:20px 18px 20px 22px;background:#000}
+.help-search{position:relative;flex:1}
+.help-search input{width:100%;min-height:46px;padding:0 44px 0 16px;border:0;border-radius:6px;color:#fff;background:#333;font:inherit;font-size:.95rem}
+.help-search input::placeholder{color:#bbb}
+.help-search svg{position:absolute;top:50%;right:14px;width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;transform:translateY(-50%);pointer-events:none}
+.help-close{display:grid;width:40px;height:40px;place-items:center;padding:0;border:0;background:transparent;cursor:pointer}
+.help-close svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2}
+.help-widget-body{flex:1;overflow:auto;padding:22px 26px}
+.help-topics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:24px}
+.help-topics button{display:grid;justify-items:center;gap:8px;padding:14px 4px;border:1px solid transparent;border-radius:6px;color:#333;background:transparent;font:inherit;font-size:.8rem;line-height:1.25;text-align:center;cursor:pointer}
+.help-topics button:hover,.help-topics button[aria-pressed=true]{border-color:var(--line);background:#f5f5f2}
+.help-topics svg{width:40px;height:40px}
+.help-list-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.help-list-heading h3{margin:0 0 6px;font-size:1.05rem;font-weight:600}
+.help-list-heading button{padding:0;border:0;background:none;color:#555;font:inherit;font-size:.8rem;text-decoration:underline;cursor:pointer}
+.help-questions details[hidden]{display:none}
+.help-questions summary{padding:16px 0;font-size:.95rem}
+.help-answer{font-size:.9rem}
+.help-empty{color:#666;font-size:.9rem}
+.help-all-link{display:inline-block;margin-top:18px;font-size:.88rem;text-decoration:underline;text-underline-offset:3px}
+.help-contact-panel h3{margin:0 0 6px;font-size:1.05rem;font-weight:600}
+.help-contact-panel p{margin:0 0 10px;color:#444;font-size:.9rem;line-height:1.55}
+.help-contact-panel>a{display:inline-block;margin-bottom:26px;font-size:.9rem}
+.help-contact-panel .help-mail-button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;color:#fff;background:#000;text-decoration:none}
+.help-mail-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5}
+.help-tabs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.help-tabs button{display:grid;justify-items:center;gap:4px;padding:12px 0 14px;border:0;color:#555;background:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.help-tabs button[aria-pressed=true]{color:#000;font-weight:600}
+.help-tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5}
+.help-tabs button[aria-pressed=true] svg{stroke-width:2}
+@media(max-width:700px){
+ .help-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:12px 18px;font-size:.9rem}
+ body:has(.mobile-purchase:not([hidden])) .help-launcher{bottom:calc(84px + env(safe-area-inset-bottom))}
+ .help-widget{inset:0;width:100%;height:100dvh;box-shadow:none}
+ .help-widget-body{padding:20px}
+ body:has(.help-widget:not([hidden])){overflow:hidden}
+}

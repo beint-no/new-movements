@@ -225,6 +225,15 @@ assert.match(shoeCare, /Suede and nubuck/);
 assert.match(shoeCare, /href="\/pages\/materials"/);
 
 const cart = renderPage(store, "/cart");
+const helpPage = renderPage(store, "/pages/help");
+assert.match(helpPage, /<h1>Help<\/h1>/);
+for (const topic of ["sizing", "order", "shipping", "returns", "care", "claim", "contact"]) assert.match(helpPage, new RegExp(`id="${topic}"`), `help page has ${topic}`);
+assert.match(home, /class="utility-text" href="\/pages\/size-guide" data-size-guide-header/, "header links the size guide");
+assert.match(home, /class="utility-text" href="\/pages\/help"/, "header links help");
+assert.match(home, /<div class="announcement">[\s\S]*?country-switcher/, "delivery country sits in the black bar");
+assert.match(home, /data-help-widget/, "pages carry the help panel");
+assert.doesNotMatch(cart, /data-help-widget/, "the cart keeps its checkout button clear");
+assert.equal((home.match(/data-help-item/g) || []).length, (helpPage.match(/<details>/g) || []).length, "panel and page share the same questions");
 assert.match(cart, /data-cart-root/);
 assert.match(cart, /data-checkout-start/);
 assert.match(story, /story-product-rail/);
