@@ -273,9 +273,12 @@ export function createReaiStorefrontWorker({
 
     const marketing = marketingContext(request, url, body.marketingConsent === true);
     const attribution = extractAttribution(body);
-    /** @type {SiteCheckoutSessionRequest} */
+    /** @type {SiteCheckoutSessionRequest & { initialDiscountCode?: string }} */
     const checkoutBody = {
       lines,
+      ...(typeof body.initialDiscountCode === "string" && body.initialDiscountCode.length <= 40
+        ? { initialDiscountCode: body.initialDiscountCode }
+        : {}),
       ...(marketing ? { marketingContext: marketing } : {}),
       ...(typeof body.analyticsSessionId === "string" && VARIANT_ID.test(body.analyticsSessionId) ? {analyticsSessionId: body.analyticsSessionId} : {}),
       ...attribution,

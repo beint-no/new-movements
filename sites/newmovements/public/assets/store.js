@@ -57,27 +57,43 @@ let cartRepricing = false;
 let cartPriceRequest = 0;
 let cartPriceFailed = false;
 let unavailableMarketVariants = new Set();
+let cartPrices = new Map();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let checkoutStockIssues = new Map();
 let cartRevision = 0;
 
-const readCart = () => {
-  try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; }
+const cartItems = (stored) => {
+  try {
+    const items = JSON.parse(stored || '[]');
+    return Array.isArray(items) ? items : [];
+  } catch { return []; }
 };
+const storedCart = () => cartItems(localStorage.getItem(CART_KEY));
+const readCart = () => storedCart().map((item) => ({ ...item, ...cartPrices.get(item.variant) }));
+const cartVariantKey = (items) => [...new Set(items.map((item) => item.variant))].sort().join(',');
+const hasUnavailableCartItems = (items) => items.some((item) => unavailableMarketVariants.has(item.variant));
 const writeCart = (items) => {
-  const previous=readCart();
+  const previous = storedCart();
+  const previousByVariant = new Map(previous.map((item) => [item.variant, item]));
+  const previousGift = giftItem(previous)?.variant;
+  const nextGift = giftItem(items)?.variant;
   for(const item of items) {
     const delta=item.quantity-(previous.find(p=>p.variant===item.variant)?.quantity||0);
     if(delta>0) {
       const eventId=track('add_to_cart',{productId:item.id,variantId:item.variant,quantity:delta});
-      trackCartAddition(item,delta,eventId);
+      const freeUnits = item.variant === nextGift && item.variant !== previousGift ? 1 : 0;
+      trackCartAddition(item, delta, eventId, delta - freeUnits);
     }
   }
   for(const item of previous) {
     const delta=item.quantity-(items.find(p=>p.variant===item.variant)?.quantity||0);
     if(delta>0) track('remove_from_cart',{productId:item.id,variantId:item.variant,quantity:delta});
   }
-  const serialized = JSON.stringify(items);
+  // Shared storage tracks cart edits. Live market prices belong to this page.
+  const serialized = JSON.stringify(items.map((item) => ({
+    ...(previousByVariant.get(item.variant) || item),
+    quantity: item.quantity,
+  })));
   if (localStorage.getItem(CART_KEY) !== serialized) localStorage.setItem(CART_KEY, serialized);
   cartRevision += 1;
   checkoutStockIssues.clear();
@@ -353,9 +369,9 @@ function renderDrawerCart() {
       ),
     );
   }
-  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(cartTotal(items));
+  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || hasUnavailableCartItems(items) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(cartTotal(items));
   syncCartUpsells(items);
-  cartDrawer.querySelectorAll('[data-checkout-start]').forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)); });
+  cartDrawer.querySelectorAll('[data-checkout-start]').forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || hasUnavailableCartItems(items); });
 }
 
 function syncCartUpsells(items = readCart()) {
@@ -733,8 +749,8 @@ const renderCart = () => {
     )));
   }
   const total = cartTotal(items);
-  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(total);
-  checkoutButtons.forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || items.some((item) => unavailableMarketVariants.has(item.variant)); });
+  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || hasUnavailableCartItems(items) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(total);
+  checkoutButtons.forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || hasUnavailableCartItems(items); });
 };
 cartRoot?.addEventListener('change', (event) => {
   const input = event.target.closest('[data-cart-quantity]');
@@ -764,9 +780,11 @@ document.addEventListener('click', (event) => {
 });
 
 checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async () => {
-  if (checkoutPending || cartRepricing || cartPriceFailed || unavailableMarketVariants.size) return;
+  if (checkoutPending || cartRepricing || cartPriceFailed || hasUnavailableCartItems(readCart())) return;
   const checkoutError = checkout.parentElement.querySelector('[data-checkout-error]');
-  const lines = readCart().filter((item) => UUID.test(item.variant) && item.quantity > 0).map((item) => ({ variantId: item.variant, quantity: item.quantity }));
+  const items = readCart().filter((item) => UUID.test(item.variant) && item.quantity > 0);
+  const lines = items.map((item) => ({ variantId: item.variant, quantity: item.quantity }));
+  const initialDiscountCode = giftItem(items) ? giftOffer.code : undefined;
   if (!lines.length) return;
   const submittedRevision = cartRevision;
   checkoutPending = true;
@@ -775,12 +793,12 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
   checkout.textContent = t('Opening secure checkout…', 'Åpner sikker betaling …', "Sicherer Checkout wird geöffnet…");
   if (checkoutError) checkoutError.hidden = true;
   try {
-    const response = await fetch(sitePath('/reai/checkout/start'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ lines, ...await checkoutAnalytics() }) });
+    const response = await fetch(sitePath('/reai/checkout/start'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ lines, initialDiscountCode, ...await checkoutAnalytics() }) });
     const payload = await response.json().catch(() => ({}));
     if (submittedRevision !== cartRevision) throw new Error(t('Your bag changed. Please check out again.', 'Handlekurven ble endret. Gå til kassen på nytt.', "Deine Tasche wurde geändert. Bitte gehe erneut zur Kasse."));
     if (response.status === 409 && payload.code === 'INSUFFICIENT_STOCK' && Array.isArray(payload.stockIssues)) {
       checkoutStockIssues = new Map(payload.stockIssues.filter((issue) => lines.some((line) => line.variantId === issue.variantId && line.quantity === issue.requestedQuantity) && Number.isInteger(issue.maximumQuantity) && issue.maximumQuantity >= 0 && issue.maximumQuantity < issue.requestedQuantity).map((issue) => [issue.variantId, issue]));
-      const items = readCart().map((item) => {
+      const items = storedCart().map((item) => {
         const issue = checkoutStockIssues.get(item.variant);
         return issue ? { ...item, title: issue.title || item.title, ...(Array.isArray(issue.options) ? { options: issue.options } : {}) } : item;
       });
@@ -798,7 +816,7 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
   } catch (error) {
     if (checkoutError) { checkoutError.textContent = error.message; checkoutError.hidden = false; }
     checkoutPending = false;
-    checkoutButtons.forEach((button) => { button.disabled = !readCart().length || cartRepricing || cartPriceFailed || unavailableMarketVariants.size > 0; });
+    checkoutButtons.forEach((button) => { button.disabled = !readCart().length || cartRepricing || cartPriceFailed || hasUnavailableCartItems(readCart()); });
     checkout.textContent = label;
     const container = checkout.closest('[data-cart-drawer], [data-cart-root]');
     container?.querySelector('.has-stock-issue')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -987,12 +1005,13 @@ document.addEventListener('keydown', (event) => {
 setFilters(false);
 async function refreshCartPrices() {
   const requestId = ++cartPriceRequest;
-  if (!readCart().length) { cartRepricing = false; cartPriceFailed = false; unavailableMarketVariants.clear(); return; }
+  const items = storedCart();
+  if (!items.length) { cartRepricing = false; cartPriceFailed = false; unavailableMarketVariants.clear(); cartPrices.clear(); return; }
   cartRepricing = true;
   renderCart(); renderDrawerCart();
   try {
     const query = new URLSearchParams();
-    for (const id of new Set(readCart().map((item) => item.variant))) query.append('variantId', id);
+    for (const id of new Set(items.map((item) => item.variant))) query.append('variantId', id);
     const response = await fetch(sitePath(`/reai/cart?${query}`));
     if (!response.ok) throw new Error('Catalog unavailable');
     const store = await response.json();
@@ -1000,12 +1019,12 @@ async function refreshCartPrices() {
     if (store.currency !== activeCurrency || store.marketHandle !== activeMarket) throw new Error('market-changed');
     const variants = new Map((store.products || []).flatMap((product) => (product.variants || []).map((variant) => [variant.id, { product, variant }])));
     unavailableMarketVariants = new Set();
-    const items = readCart().map((item) => {
+    cartPrices = new Map();
+    for (const item of items) {
       const current = variants.get(item.variant);
-      if (!current) { unavailableMarketVariants.add(item.variant); return item; }
-      return { ...item, title: current.product.title, imageAlt: current.product.imageAlt || item.imageAlt || current.product.title, price: Number(current.variant.price), options: current.variant.options, currency: activeCurrency, market: activeMarket };
-    });
-    writeCart(items);
+      if (!current) { unavailableMarketVariants.add(item.variant); continue; }
+      cartPrices.set(item.variant, { title: current.product.title, imageAlt: current.product.imageAlt || item.imageAlt || current.product.title, price: Number(current.variant.price), options: current.variant.options, currency: activeCurrency, market: activeMarket });
+    }
     cartPriceFailed = false;
   } catch {
     if (requestId !== cartPriceRequest) return;
@@ -1056,7 +1075,15 @@ if (countryDialog && countryOpen && countrySearch) {
   });
 }
 
-window.addEventListener('storage', (event) => { if (event.key === CART_KEY) { updateCount(); refreshCartPrices(); renderCart(); renderDrawerCart(); } });
+window.addEventListener('storage', (event) => {
+  if (event.key !== CART_KEY) return;
+  cartRevision += 1;
+  checkoutStockIssues.clear();
+  updateCount();
+  if (cartVariantKey(cartItems(event.oldValue)) !== cartVariantKey(cartItems(event.newValue))) refreshCartPrices();
+  renderCart();
+  renderDrawerCart();
+});
 updateCount();
 refreshCartPrices();
 renderCart();
