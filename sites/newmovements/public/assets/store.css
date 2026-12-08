@@ -1293,3 +1293,10 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .product-main{touch-action:pan-y pinch-zoom}
 /* Mobile footer perks: more air between each promise, like the reference layout */
 @media(max-width:900px){.footer-perks{gap:44px;padding:56px 24px 64px}.footer-perks li{gap:10px}}
+/* Contact page: store intro, directions/contact links, company line */
+.contact-details h2{margin:0 0 14px;font-size:clamp(1.4rem,2.4vw,1.9rem);font-weight:400;letter-spacing:-.01em}
+.contact-details h2:not(:first-child){margin-top:40px}
+.contact-details .contact-actions{display:flex;flex-wrap:wrap;gap:12px 32px}
+.contact-details .contact-actions a{text-decoration:none;color:#555}
+.contact-details .contact-actions a:hover{color:#111;text-decoration:underline}
+.contact-details .contact-company{color:#666;font-size:.88rem}
