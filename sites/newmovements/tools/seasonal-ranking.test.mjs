@@ -116,7 +116,8 @@ const store = {
     { id: "aw", handle: "autumn-winter", title: "Autumn & Winter", products: winterHandles.map((handle) => ({ handle })) },
   ],
 };
-const gridOrder = (html) => [...new Set([...html.matchAll(/href="\/products\/([a-z0-9-]+)/g)].map((match) => match[1]))];
+// Only the page body counts: the Men and Women menus link bestsellers too.
+const gridOrder = (html) => [...new Set([...html.slice(html.indexOf("<main"), html.indexOf("</main>")).matchAll(/href="\/products\/([a-z0-9-]+)/g)].map((match) => match[1]))];
 // The page test passes its own sales so a weekly refresh of winter-sales.mjs cannot change the outcome.
 const render = (handle, now, query = "", newArrivals = []) => renderCollectionPage(store, handle, {
   now, winterSales: sales, newArrivals, url: new URL(`https://newmovements.com/collections/${handle}${query}`),

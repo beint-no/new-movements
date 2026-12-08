@@ -76,13 +76,17 @@ for (const key of ["men", "women", "about"]) {
   assert.match(home, new RegExp(`id="nav-${key}" data-nav-panel data-open="false" aria-hidden="true" inert>`));
   assert.match(home, new RegExp(`id="mnav-${key}" role="tabpanel"`));
 }
-assert.equal(home.match(/class="nav-panel-tiles">(?:<a class="nav-tile[^]*?<\/a>){3}<\/div>/g)?.length, 3);
+// Only About has image tiles (Martin, 2026-12-08); Men and Women are links only.
+assert.equal(home.match(/class="nav-panel-tiles">(?:<a class="nav-tile[^]*?<\/a>){3}<\/div>/g)?.length, 1);
+assert.match(home, /data-nav-src="\/brand-assets\/store-front\.jpg\.640\.[0-9a-f]+\.avif"/);
+assert.match(home, /<footer class="site-footer"><ul class="footer-perks">/);
 assert.match(home, /<img alt="" data-nav-src="\/brand-assets\/story-johnny\.jpg\.640\.[0-9a-f]+\.avif"/);
 assert.match(home, /class="desktop-nav"[^]*?href="\/pages\/join">Join<\/a><a href="\/pages\/reviews">Reviews<\/a><\/nav>/);
 assert.match(home, /data-mega-backdrop aria-hidden="true"/);
 const reviewsPage = renderPage(store, "/pages/reviews");
 assert.match(reviewsPage, /<h1>What our customers say<\/h1>/);
 assert.match(reviewsPage, /class="reviews-stats"/);
+assert.doesNotMatch(reviewsPage, /1916<\/dd>/);
 assert.equal(reviewsPage.match(/class="reviews-item"/g)?.length, 6);
 assert.match(home, /aria-label="Klarna"/);
 
@@ -120,7 +124,7 @@ assert.match(story, /Johnny Evensen/);
 assert.match(story, /Rolf Johnny Evensen/);
 assert.match(story, /Knut Evensen/);
 assert.match(story, /Martin Evensen/);
-assert.match(story, /Fresh off the truck/);
+assert.match(story, /<h2 id="(?:story-products|materials-arrivals)-title">New arrivals<\/h2>/);
 assert.match(story, /<p>2(?:&nbsp;|\s)595<\/p>/);
 assert.match(story, /id="nav-about" data-nav-panel/);
 
@@ -223,7 +227,7 @@ assert.match(materials, /Master Your Materials/);
 assert.match(materials, /materials-recycled-rubber\.webp/);
 assert.match(materials, /materials-craft\.webp/);
 assert.match(materials, /Shoe Care/);
-assert.match(materials, /Fresh off the truck/);
+assert.match(materials, /<h2 id="(?:story-products|materials-arrivals)-title">New arrivals<\/h2>/);
 assert.match(materials, /story-product-rail/);
 assert.match(materials, /data-nav-toggle/);
 

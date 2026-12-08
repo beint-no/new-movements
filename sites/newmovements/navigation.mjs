@@ -1,10 +1,11 @@
 import { EDITORIAL_IMAGES } from "./editorial-image-manifest.mjs";
 import { viewUrl } from "./merchandising.mjs";
+import { WINTER_SALES } from "./winter-sales.mjs";
 
-// Site navigation (Martin, 2026-12-08): Men, Women and About open wide panels with link columns
-// and three image tiles; Join and Reviews are plain links. The mobile menu has the same content
-// in tabs with accordions. Panel images use the 640 px rendition and load only when a panel or
-// the mobile menu opens (store.js copies data-nav-src to src), so closed menus cost no bytes.
+// Site navigation (Martin, 2026-12-08): Men, Women and About open wide panels with link columns;
+// Join and Reviews are plain links. Men and Women have no images; About keeps three image tiles,
+// which load only when the panel or the mobile About tab opens (store.js copies data-nav-src to
+// src), so closed menus cost no bytes. The mobile menu has the same content in tabs with accordions.
 
 const tileImage = (source) => {
   const image = EDITORIAL_IMAGES[source];
@@ -12,13 +13,29 @@ const tileImage = (source) => {
   return { url: rendition?.url || source, width: image?.width || 800, height: image?.height || 1000 };
 };
 
-const tile = ({ href, image, label, low = false }) => {
+const tile = ({ href, image, label }) => {
   const { url, width, height } = tileImage(image);
-  return `<a class="nav-tile${low ? " nav-tile--low" : ""}" href="${href}"><span class="nav-tile-media"><img alt="" data-nav-src="${url}" width="${width}" height="${height}" decoding="async"></span><span class="nav-tile-label">${label}</span></a>`;
+  return `<a class="nav-tile" href="${href}"><span class="nav-tile-media"><img alt="" data-nav-src="${url}" width="${width}" height="${height}" decoding="async"></span><span class="nav-tile-label">${label}</span></a>`;
 };
 
+const escapeText = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+
+// Bestsellers are the four shoes that sold most this winter for the view (winter-sales.mjs),
+// limited to products that are published in this store. Accessories such as insoles are left out.
+const BESTSELLER_COUNT = 4;
+function bestsellers(store, view) {
+  const products = new Map((store?.products || []).map((product) => [product.handle, product]));
+  return Object.entries(WINTER_SALES[view] || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([handle]) => products.get(handle))
+    .filter((product) => product && !/insole|såle|spray|care/i.test(product.handle))
+    .slice(0, BESTSELLER_COUNT)
+    .map((product) => [viewUrl(`/products/${product.handle}`, view), escapeText(product.title)]);
+}
+
 // Every menu as data, so the desktop panels and the mobile accordions never drift apart.
-export function navigationMenus(t) {
+// A column may carry a second group (`then`), shown under the first like the reference layout.
+export function navigationMenus(t, store) {
   const shoes = (view) => ({
     title: t("Shoes", "Sko", "Schuhe", "Chaussures"),
     links: [
@@ -28,47 +45,42 @@ export function navigationMenus(t) {
       [viewUrl("/collections/loafers-low-tops", view), "Loafers"],
       [viewUrl("/collections/low-hikers", view), "Low hikers"],
       [viewUrl("/collections/sneakers", view), "Sneakers"],
-      [`/collections/${view}`, view === "women"
-        ? t("All women's shoes", "Alle damesko", "Alle Damenschuhe", "Toutes les chaussures femme")
-        : t("All men's shoes", "Alle herresko", "Alle Herrenschuhe", "Toutes les chaussures homme")],
     ],
+    viewAll: [`/collections/${view}`, t("View all", "Se alle", "Alle ansehen", "Tout voir")],
   });
-  const accessories = {
+  const accessories = (view) => ({
     title: t("Accessories", "Tilbehør", "Zubehör", "Accessoires"),
     links: [
       ["/collections/shoe-care", t("Shoe care", "Skopleie", "Schuhpflege", "Entretien des chaussures")],
       ["/pages/gift-cards", t("Gift card", "Gavekort", "Geschenkkarte", "Carte cadeau")],
     ],
-  };
-  const season = (view) => ({
-    title: t("Season", "Sesong", "Saison", "Saison"),
+    then: {
+      title: view === "women"
+        ? t("Women's season", "Sesong for dame", "Damen-Saison", "Saison femme")
+        : t("Men's season", "Sesong for herre", "Herren-Saison", "Saison homme"),
+      links: [
+        [viewUrl("/collections/autumn-winter", view), t("Autumn &amp; winter", "Høst og vinter", "Herbst &amp; Winter", "Automne et hiver")],
+        [viewUrl("/collections/spring-summer", view), t("Spring &amp; summer", "Vår og sommer", "Frühling &amp; Sommer", "Printemps et été")],
+      ],
+    },
+  });
+  const sellers = (view) => ({
+    title: t("Bestsellers", "Bestselgere", "Bestseller", "Meilleures ventes"),
+    links: bestsellers(store, view),
+  });
+  const help = {
+    title: t("Help", "Hjelp", "Hilfe", "Aide"),
     links: [
-      [viewUrl("/collections/autumn-winter", view), t("Autumn &amp; winter", "Høst og vinter", "Herbst &amp; Winter", "Automne et hiver")],
-      [viewUrl("/collections/spring-summer", view), t("Spring &amp; summer", "Vår og sommer", "Frühling &amp; Sommer", "Printemps et été")],
+      ["/pages/size-guide", t("Size guide", "Størrelsesguide", "Größenratgeber", "Guide des tailles")],
+      ["/policies/shipping-policy", t("Shipping", "Frakt", "Versand", "Livraison")],
+      ["/pages/returns", t("Returns &amp; exchanges", "Retur og bytte", "Rückgabe &amp; Umtausch", "Retours et échanges")],
       ["/pages/recycle", t("20% Recycle", "20 % resirkulering", "20% Recycling", "Recyclage 20 %")],
     ],
-  });
+  };
+  const shopColumns = (view) => [shoes(view), accessories(view), sellers(view), help].filter((column) => column.links.length);
   return [
-    {
-      key: "men",
-      label: t("Men", "Herre", "Herren", "Homme"),
-      columns: [shoes("men"), accessories, season("men")],
-      tiles: [
-        { href: viewUrl("/collections/boots", "men"), image: "/brand-assets/hero-men.jpg", low: true, label: t("Winter Boots", "Vinterboots", "Winterboots", "Boots d'hiver") },
-        { href: viewUrl("/collections/loafers-low-tops", "men"), image: "/brand-assets/journal/loafer-polido-03.jpg", label: "Loafers" },
-        { href: viewUrl("/collections/sneakers", "men"), image: "/brand-assets/journal/zen-cognac.jpg", label: "Sneakers" },
-      ],
-    },
-    {
-      key: "women",
-      label: t("Women", "Dame", "Damen", "Femme"),
-      columns: [shoes("women"), accessories, season("women")],
-      tiles: [
-        { href: viewUrl("/collections/boots", "women"), image: "/brand-assets/hero-women.jpg", low: true, label: t("Winter Boots", "Vinterboots", "Winterboots", "Boots d'hiver") },
-        { href: viewUrl("/collections/sneakers", "women"), image: "/brand-assets/journal/zen-sand.jpg", label: "Sneakers" },
-        { href: viewUrl("/collections/loafers-low-tops", "women"), image: "/brand-assets/journal/loafer-card.jpg", label: "Loafers" },
-      ],
-    },
+    { key: "men", label: t("Men", "Herre", "Herren", "Homme"), columns: shopColumns("men"), tiles: [] },
+    { key: "women", label: t("Women", "Dame", "Damen", "Femme"), columns: shopColumns("women"), tiles: [] },
     {
       key: "about",
       label: t("About", "Om oss", "Über uns", "À propos"),
@@ -98,7 +110,7 @@ export function navigationMenus(t) {
         {
           title: t("Find us", "Finn oss", "Finde uns", "Nous trouver"),
           links: [
-            ["/pages/contact-us", t("NM Community Center, Oslo", "NM Community Center, Oslo", "NM Community Center, Oslo", "NM Community Center, Oslo")],
+            ["/pages/contact-us", "NM Community Center, Oslo"],
             ["/pages/join", t("Join the community", "Bli med i fellesskapet", "Werde Teil der Community", "Rejoindre la communauté")],
             ["/pages/reviews", t("Customer reviews", "Kundeanmeldelser", "Kundenbewertungen", "Avis clients")],
           ],
@@ -107,13 +119,14 @@ export function navigationMenus(t) {
       tiles: [
         { href: "/pages/evensen-story", image: "/brand-assets/story-johnny.jpg", label: t("Our story", "Vår historie", "Unsere Geschichte", "Notre histoire") },
         { href: "/pages/materials", image: "/brand-assets/materials-craft.webp", label: t("Our craft", "Håndverket vårt", "Unser Handwerk", "Notre savoir-faire") },
-        { href: "/pages/contact-us", image: "/brand-assets/journal/store-card.jpg", label: t("Store", "Butikken", "Store", "Boutique") },
+        { href: "/pages/contact-us", image: "/brand-assets/store-front.jpg", label: t("Store", "Butikken", "Store", "Boutique") },
       ],
     },
   ];
 }
 
-const links = (items) => items.map(([href, label]) => `<a href="${href}">${label}</a>`).join("");
+const links = (items) => items.map(([href, label, attributes = ""]) => `<a href="${href}"${attributes}>${label}</a>`).join("");
+const viewAllLink = (column) => (column.viewAll ? `<a class="nav-view-all" href="${column.viewAll[0]}">${column.viewAll[1]}</a>` : "");
 
 export function desktopNavigation(t, menus) {
   const toggles = menus.map((menu) => `<button type="button" data-nav-toggle aria-expanded="false" aria-controls="nav-${menu.key}">${menu.label}</button>`).join("");
@@ -121,58 +134,66 @@ export function desktopNavigation(t, menus) {
 }
 
 export function navigationPanels(menus) {
-  return menus.map((menu) => `<div class="nav-panel" id="nav-${menu.key}" data-nav-panel data-open="false" aria-hidden="true" inert><div class="nav-panel-inner"><div class="nav-panel-columns">${menu.columns.map((column) => `<div><p>${column.title}</p>${links(column.links)}</div>`).join("")}</div><div class="nav-panel-tiles">${menu.tiles.map(tile).join("")}</div></div></div>`).join("");
+  const column = (item) => `<div><p>${item.title}</p>${links(item.links)}${viewAllLink(item)}${item.then ? `<p class="nav-subheading">${item.then.title}</p>${links(item.then.links)}` : ""}</div>`;
+  return menus.map((menu) => `<div class="nav-panel${menu.tiles.length ? " nav-panel--tiles" : ""}" id="nav-${menu.key}" data-nav-panel data-open="false" aria-hidden="true" inert><div class="nav-panel-inner"><div class="nav-panel-columns">${menu.columns.map(column).join("")}</div>${menu.tiles.length ? `<div class="nav-panel-tiles">${menu.tiles.map(tile).join("")}</div>` : ""}</div></div>`).join("");
 }
 
 export function mobileNavigation(t, menus, { active = "", localeTools = "" } = {}) {
   const selected = menus.some((menu) => menu.key === active) ? active : "men";
   const tabs = menus.map((menu) => `<button type="button" role="tab" id="mnav-tab-${menu.key}" aria-controls="mnav-${menu.key}" aria-selected="${menu.key === selected}" data-mnav-tab>${menu.label}</button>`).join("");
-  const panels = menus.map((menu) => `<div class="mnav-panel" id="mnav-${menu.key}" role="tabpanel" aria-labelledby="mnav-tab-${menu.key}"${menu.key === selected ? "" : " hidden"}><div class="mnav-tiles">${menu.tiles.map(tile).join("")}</div>${menu.columns.map((column, index) => `<details class="mnav-group"${index === 0 ? " open" : ""}><summary>${column.title}</summary><div>${links(column.links)}</div></details>`).join("")}</div>`).join("");
+  // Second groups become their own accordion on mobile, as in the reference layout.
+  const groups = (menu) => menu.columns.flatMap((column) => [column, ...(column.then ? [column.then] : [])]);
+  const panels = menus.map((menu) => `<div class="mnav-panel" id="mnav-${menu.key}" role="tabpanel" aria-labelledby="mnav-tab-${menu.key}"${menu.key === selected ? "" : " hidden"}>${groups(menu).map((group) => `<details class="mnav-group"><summary>${group.title}</summary><div>${links(group.links)}${viewAllLink(group)}</div></details>`).join("")}${menu.tiles.length ? `<div class="mnav-tiles">${menu.tiles.map(tile).join("")}</div>` : ""}</div>`).join("");
   return `<nav class="mobile-nav" id="mobile-nav" data-mobile-nav aria-label="${t("Menu", "Meny", "Menü", "Menu")}"><div class="mnav-tabs" role="tablist">${tabs}<a href="/pages/reviews">${t("Reviews", "Anmeldelser", "Bewertungen", "Avis")}</a></div>${panels}<div class="mobile-nav-help"><a href="/pages/size-guide">${t("Size guide", "Størrelsesguide", "Größenratgeber", "Guide des tailles")}</a><a href="/pages/help">${t("Help", "Hjelp", "Hilfe", "Aide")}</a><a href="/pages/join">${t("Join", "Bli med", "Mitmachen", "Rejoindre")}</a><a href="/pages/returns">${t("Log in · My orders", "Logg inn · Mine bestillinger", "Anmelden · Meine Bestellungen", "Se connecter · Mes commandes")}</a></div>${localeTools}</nav>`;
 }
 
-// Footer (Martin, 2026-12-08), after the same reference as the menus: newsletter first, then
-// four link columns, then country, language, payment and social on one line.
+// Footer (Martin, 2026-12-08), after the same reference as the menus: three delivery promises,
+// a short brand story, then Shop, Help, New Movements, Recycling programme and Newsletter columns,
+// and a black legal bar.
 export function footerColumns(t) {
   return [
     {
       title: t("Shop", "Handle", "Shop", "Boutique"),
       links: [
-        ["/collections/women", t("Women", "Dame", "Damen", "Femme")],
         ["/collections/men", t("Men", "Herre", "Herren", "Homme")],
+        ["/collections/women", t("Women", "Dame", "Damen", "Femme")],
         ["/collections/new-in", t("New arrivals", "Nyheter", "Neu eingetroffen", "Nouveautés")],
-        ["/collections/all", t("All shoes", "Alle sko", "Alle Schuhe", "Toutes les chaussures")],
         ["/collections/shoe-care", t("Shoe care", "Skopleie", "Schuhpflege", "Entretien des chaussures")],
         ["/pages/gift-cards", t("Gift card", "Gavekort", "Geschenkkarte", "Carte cadeau")],
       ],
     },
     {
-      title: t("Support", "Kundeservice", "Kundenservice", "Service client"),
+      title: t("Help", "Hjelp", "Hilfe", "Aide"),
       links: [
-        ["/pages/help", t("Help &amp; FAQ", "Hjelp og spørsmål", "Hilfe &amp; FAQ", "Aide et FAQ")],
+        ["/pages/returns", t("Track order", "Spor bestilling", "Bestellung verfolgen", "Suivre ma commande")],
+        ["/pages/returns", t("Make a return", "Returner en vare", "Rücksendung starten", "Faire un retour")],
         ["/pages/size-guide", t("Size guide", "Størrelsesguide", "Größenratgeber", "Guide des tailles")],
         ["/policies/shipping-policy", t("Shipping", "Frakt", "Versand", "Livraison")],
-        ["/pages/returns", t("Returns &amp; exchanges", "Retur og bytte", "Rückgabe &amp; Umtausch", "Retours et échanges")],
-        ["/pages/warranty-policy", t("Warranty", "Garanti", "Garantie", "Garantie")],
-        ["/pages/contact-us", t("Contact us", "Kontakt oss", "Kontaktiere uns", "Nous contacter")],
+        ["/pages/help", t("Help", "Hjelp", "Hilfe", "Aide")],
       ],
     },
     {
       title: "New Movements",
       links: [
-        ["/pages/evensen-story", t("Our story", "Vår historie", "Unsere Geschichte", "Notre histoire")],
-        ["/pages/our-philosophy", t("Our philosophy", "Vår filosofi", "Unsere Philosophie", "Notre philosophie")],
-        ["/pages/materials", t("Materials", "Materialer", "Materialien", "Matériaux")],
-        ["/pages/recycle", t("Recycle", "Resirkulering", "Recycling", "Recyclage")],
-        ["/blogs/news", "Journal"],
+        ["/pages/contact-us", t("Where to find us", "Her finner du oss", "So findest du uns", "Où nous trouver")],
         ["/pages/reviews", t("Reviews", "Anmeldelser", "Bewertungen", "Avis")],
+        ["/blogs/news", "Journal"],
+        ["https://www.instagram.com/newmovements", "Instagram", ' rel="external"'],
         ["/pages/career-opportunities", t("Careers", "Jobb hos oss", "Karriere", "Carrières")],
+      ],
+    },
+    {
+      title: t("Recycling programme", "Resirkuleringsprogram", "Recyclingprogramm", "Programme de recyclage"),
+      links: [
+        ["/pages/recycle", t("How it works", "Slik fungerer det", "So funktioniert es", "Comment ça marche")],
+        ["/pages/recycle", t("20% off your next pair", "20 % rabatt på neste par", "20% Rabatt auf dein nächstes Paar", "20 % de réduction sur votre prochaine paire")],
+        ["/blogs/news/circularity", t("Circularity", "Sirkularitet", "Kreislaufwirtschaft", "Circularité")],
+        ["/pages/materials", t("Materials", "Materialer", "Materialien", "Matériaux")],
       ],
     },
   ];
 }
 
-export function footerLinkColumns(t) {
-  const visit = `<div class="footer-visit"><h2>${t("Visit us", "Besøk oss", "Besuche uns", "Nous rendre visite")}</h2><address>NM Community Center<br>Nedre Slottsgate 8<br>0157 Oslo</address><a href="mailto:store@newmovements.com">store@newmovements.com</a><a href="https://maps.app.goo.gl/Pzx9rjb4sbFoEdZc7" rel="external">${t("Get directions →", "Finn veien →", "Route planen →", "Itinéraire →")}</a></div>`;
-  return `<div class="footer-columns">${footerColumns(t).map((column) => `<div><h2>${column.title}</h2>${links(column.links)}</div>`).join("")}${visit}</div>`;
+export function footerLinkColumns(t, newsletter) {
+  return `<div class="footer-columns">${footerColumns(t).map((column) => `<div><h2>${column.title}</h2>${links(column.links)}</div>`).join("")}<section class="newsletter footer-newsletter" aria-labelledby="newsletter-heading"><h2 id="newsletter-heading">${t("Newsletter", "Nyhetsbrev", "Newsletter", "Newsletter")}</h2><p>${t("5% off your first order, plus news on drops, products &amp; events.", "5 % rabatt på første bestilling, og nyheter om slipp, produkter og arrangementer.", "5% Rabatt auf deine erste Bestellung, dazu News zu Drops, Produkten &amp; Events.", "5 % de réduction sur votre première commande, et nos nouveautés, produits et événements.")}</p>${newsletter}</section></div>`;
 }
