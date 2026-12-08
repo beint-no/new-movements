@@ -98,9 +98,9 @@ const SECTIONS = [
         popular: true,
         q: ["Will I pay taxes or duties on delivery?", "Må jeg betale toll eller avgifter ved levering?", "Muss ich bei der Lieferung Steuern oder Zoll zahlen?", "Vais-je payer des taxes ou des droits de douane à la livraison ?"],
         a: [
-          '<p>No. Taxes and duties are included in the price for every destination we ship to. Read our <a href="/policies/shipping-policy">shipping policy</a>.</p>',
-          '<p>Nei. Avgifter og toll er inkludert i prisen til alle land vi sender til. Les <a href="/policies/shipping-policy">fraktvilkårene</a>.</p>',
-          '<p>Nein. Steuern und Zölle sind für jedes Lieferland im Preis enthalten. Lies unsere <a href="/policies/shipping-policy">Versandbedingungen</a>.</p>', '<p>Non. Les taxes et droits de douane sont inclus dans le prix pour toutes les destinations que nous desservons. Consultez notre <a href="/policies/shipping-policy">politique de livraison</a>.</p>',
+          '<p>No. All orders are shipped Delivery Duty Paid (DDP), so all applicable duties and costs are included in the price. Your order is not subject to any additional charges when you receive the parcel. Read our <a href="/policies/shipping-policy">shipping policy</a>.</p>',
+          '<p>Nei. Alle bestillinger sendes fortollet (DDP), så all toll og alle avgifter er inkludert i prisen. Du betaler ingenting ekstra når du mottar pakken. Les <a href="/policies/shipping-policy">fraktvilkårene</a>.</p>',
+          '<p>Nein. Alle Bestellungen werden Delivery Duty Paid (DDP) versendet, d. h. alle anfallenden Zölle und Kosten sind im Preis enthalten. Bei der Zustellung des Pakets fallen keine zusätzlichen Gebühren an. Lies unsere <a href="/policies/shipping-policy">Versandbedingungen</a>.</p>', '<p>Non. Toutes les commandes sont expédiées en Delivery Duty Paid (DDP) : l’ensemble des droits et frais applicables est inclus dans le prix. Aucun frais supplémentaire ne vous sera demandé à la réception du colis. Consultez notre <a href="/policies/shipping-policy">politique de livraison</a>.</p>',
         ],
       },
     ],
