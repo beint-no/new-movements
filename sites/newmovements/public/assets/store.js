@@ -12,6 +12,20 @@ const t = (en, nb, de) => (german && de !== undefined ? de : norwegian && nb !==
 const sitePath = (path) => `${pathPrefix}${path === '/' ? '/' : path}`;
 const localHref = (href) => typeof href === 'string' && href.startsWith('/') && !href.startsWith(`${pathPrefix}/`) ? sitePath(href) : href;
 const activeCurrency = document.body.dataset.currency || 'NOK';
+// A language the shopper picked is kept for later visits. The server only renders links for
+// languages the current market supports, so a saved choice never points at an unsupported page.
+const LANGUAGE_KEY = 'newmovements-language-v1';
+document.addEventListener('click', (event) => {
+  const choice = event.target.closest?.('[data-language-choice]');
+  if (choice) { try { localStorage.setItem(LANGUAGE_KEY, choice.dataset.languageChoice); } catch { /* Storage can be disabled. */ } }
+});
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem(LANGUAGE_KEY); } catch { return; }
+  if (saved === null || saved === pathPrefix) return;
+  const link = document.querySelector(`[data-language-choice="${CSS.escape(saved)}"]:not([aria-current])`);
+  if (link) location.replace(link.href + location.hash);
+})();
 const activeMarket = document.body.dataset.market || 'default';
 // Black Week gift (see sites/newmovements/gift-offer.mjs): one free waterproofing spray with shoes.
 const giftOffer = (() => {

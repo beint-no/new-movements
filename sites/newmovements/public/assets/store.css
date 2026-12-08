@@ -1129,3 +1129,14 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 }
 /* Product pages: keep the newsletter pop-up off the size picker and buy button by placing it over the gallery. Phones skip it on product pages (store.js). */
 @media(min-width:901px){body:has(.product-layout) .nm-popup{right:auto;left:24px}}
+
+/* Language switch: only rendered when the market offers two languages (NO: NO/EN, EUR and CHF: EN/DE). */
+.announcement .language-switch{display:flex;align-items:center;gap:2px;margin-left:10px;padding-left:10px;border-left:1px solid #ffffff59}
+.announcement .language-switch a{color:#ffffffb3;font-size:.72rem;letter-spacing:.04em;text-decoration:none;padding:4px 5px;min-height:24px;display:inline-flex;align-items:center}
+.announcement .language-switch a:hover,.announcement .language-switch a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.announcement .language-switch a[aria-current]{color:#fff;font-weight:600}
+.country-dialog .language-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}
+.country-dialog .language-options h3{flex-basis:100%;margin:0 0 2px;font-size:.78rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#666}
+.country-dialog .language-options a{border:1px solid #d4d4cd;padding:9px 16px;color:#111;text-decoration:none;font-size:.95rem}
+.country-dialog .language-options a:hover{border-color:#111}
+.country-dialog .language-options a[aria-current]{border-color:#111;background:#111;color:#fff}

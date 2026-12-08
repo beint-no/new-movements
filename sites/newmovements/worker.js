@@ -14,6 +14,9 @@ const worker = createReaiMarketStorefrontWorker({
   locales: [
     { pathPrefix: "", locale: "en" },
     { pathPrefix: "/nb", locale: "nb-NO" },
+    // German is offered only where the ReAI market lists "de" (EUR and CHF, English stays
+    // their default). The shared router sends /de in any other market to its default language.
+    { pathPrefix: "/de", locale: "de" },
   ],
   countryLocales: { NO: "nb-NO" },
   imageOrigins: ["https://cdn.shopify.com"],
@@ -32,10 +35,6 @@ export default {
     const requestUrl = new URL(request.url);
     const review = !liveHosts.includes(requestUrl.hostname);
     const hsts = requestUrl.protocol === "https:" ? { "Strict-Transport-Security": "max-age=31536000" } : {};
-    if (['GET', 'HEAD'].includes(request.method) && /^\/de(?:\/|$)/.test(requestUrl.pathname)) {
-      requestUrl.pathname = requestUrl.pathname.slice(3) || '/';
-      return new Response(null, { status: 308, headers: { Location: requestUrl.href, 'Cache-Control': 'public, max-age=3600', ...hsts, ...(review ? { "X-Robots-Tag": "noindex, nofollow" } : {}) } });
-    }
     if (review && /^(?:\/(?:nb|de))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex, nofollow", ...hsts } });
     if (!review && /^(?:\/(?:nb|de))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nAllow: /\nSitemap: https://newmovements.com/sitemap.xml\nSitemap: https://newmovements.com/nb/sitemap.xml\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...hsts } });
     const response = await worker.fetch(request, env, context);
@@ -44,7 +43,7 @@ export default {
     const csp = headers.get('Content-Security-Policy');
     const google = 'https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com';
     const transport = `${google} https://www.google.no https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://ad.doubleclick.net`;
-    const customerPage = /^\/(?:nb\/)?pages\/returns\/?$/.test(requestUrl.pathname);
+    const customerPage = /^\/(?:(?:nb|de)\/)?pages\/returns\/?$/.test(requestUrl.pathname);
     if (customerPage) {
       headers.set("Cache-Control", "no-store");
       headers.set("Referrer-Policy", "no-referrer");

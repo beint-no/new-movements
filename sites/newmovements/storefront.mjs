@@ -229,6 +229,30 @@ const countryNames = (language) => {
     return labels.get(code);
   } };
 };
+// Language links, shown only when the shopper's market offers more than one language
+// (Norway: Norwegian/English; EUR and CHF: English/German). The href is single-quoted on
+// purpose: documentHtml prefixes double-quoted root-relative links with the current locale,
+// and these links must point at another locale.
+const LANGUAGE_LABELS = { "": ["EN", "English"], "/nb": ["NO", "Norsk"], "/de": ["DE", "Deutsch"] };
+function languageLinks(store, variant) {
+  const routes = (store?.localeRoutes || []).filter((route) => LANGUAGE_LABELS[route.pathPrefix || ""]);
+  if (routes.length < 2) return "";
+  const t = translator(store?.locale);
+  const prefix = store?.pathPrefix || "";
+  const current = store?.marketReturnTo || "/";
+  const path = prefix && (current === prefix || current.startsWith(`${prefix}/`) || current.startsWith(`${prefix}?`)) ? current.slice(prefix.length) || "/" : current;
+  const links = routes.map((route) => {
+    const routePrefix = route.pathPrefix || "";
+    const [code, name] = LANGUAGE_LABELS[routePrefix];
+    const href = `${routePrefix}${path.startsWith("/") ? path : `/${path}`}`;
+    const active = routePrefix === prefix;
+    return `<a href='${escapeHtml(href)}' hreflang="${escapeHtml(route.locale)}" lang="${escapeHtml(route.locale)}" data-language-choice="${escapeHtml(routePrefix)}"${active ? ' aria-current="true"' : ""}>${variant === "full" ? escapeHtml(name) : `<span aria-hidden="true">${code}</span><span class="sr-only">${escapeHtml(name)}</span>`}</a>`;
+  }).join("");
+  return variant === "full"
+    ? `<nav class="language-options" aria-label="${t("Language", "Språk", "Sprache")}"><h3>${t("Language", "Språk", "Sprache")}</h3>${links}</nav>`
+    : `<nav class="language-switch" aria-label="${t("Language", "Språk", "Sprache")}">${links}</nav>`;
+}
+
 function countrySelector(store) {
   const t = translator(store?.locale);
   const language = isGerman(store?.locale) ? 'de' : isNorwegian(store?.locale) ? 'nb' : 'en';
@@ -238,7 +262,7 @@ function countrySelector(store) {
     .sort((a, b) => a.name.localeCompare(b.name, language));
   const current = countries.find((country) => country.code === store.countryCode) || countries[0];
   const returnTo = `<input type="hidden" name="returnTo" value="${escapeHtml(store.marketReturnTo || '/')}" data-country-return>`;
-  return `<div class="country-switcher"><form class="market-selector country-fallback" action="/reai/market" method="post" data-market-form>${returnTo}<label class="sr-only" for="store-country">${t('Delivery country and currency', 'Leveringsland og valuta', "Lieferland und Währung")}</label><select id="store-country" name="country" data-market-select>${countries.map((country) => `<option value="${country.code}"${country === current ? ' selected' : ''}>${escapeHtml(country.name)} · ${country.currency}</option>`).join('')}</select><noscript><button type="submit">${t('Change', 'Endre', "Ändern")}</button></noscript></form><button type="button" data-country-open hidden aria-label="${t('Delivery country', 'Leveringsland', "Lieferland")}: ${escapeHtml(current.name)} · ${current.currency}" aria-haspopup="dialog" aria-controls="country-dialog"><span class="country-name">${escapeHtml(current.name)}</span><span class="country-code">${current.code}</span><span class="country-currency"> · ${current.currency}</span><span aria-hidden="true">⌄</span></button><dialog id="country-dialog" class="country-dialog" aria-labelledby="country-dialog-title"><header><h2 id="country-dialog-title">${t('Delivery country', 'Leveringsland', "Lieferland")}</h2><button type="button" data-country-close aria-label="${t('Close country selector', 'Lukk landvelgeren', "Länderauswahl schließen")}">×</button></header><p>${t("Prices and checkout use your country's currency.", 'Priser og betaling vises i valutaen til landet ditt.', "Preise und Checkout verwenden die Währung deines Landes.")}</p><label class="sr-only" for="country-search">${t('Search countries', 'Søk etter land', "Länder suchen")}</label><input id="country-search" type="search" placeholder="${t('Search countries', 'Søk etter land', "Länder suchen")}" autocomplete="off" data-country-search><form action="/reai/market" method="post" data-market-form>${returnTo}<div class="country-options">${countries.map((country) => `<button type="submit" name="country" value="${country.code}" data-country-option data-search="${escapeHtml(`${country.name} ${country.code} ${country.currency}`.toLowerCase())}"${country === current ? ' aria-current="true"' : ''}><span>${escapeHtml(country.name)}</span><span>${country.currency}${country === current ? ' ✓' : ''}</span></button>`).join('')}</div></form><p data-country-empty hidden>${t('No countries found.', 'Fant ingen land.', "Keine Länder gefunden.")}</p></dialog></div>`;
+  return `<div class="country-switcher"><form class="market-selector country-fallback" action="/reai/market" method="post" data-market-form>${returnTo}<label class="sr-only" for="store-country">${t('Delivery country and currency', 'Leveringsland og valuta', "Lieferland und Währung")}</label><select id="store-country" name="country" data-market-select>${countries.map((country) => `<option value="${country.code}"${country === current ? ' selected' : ''}>${escapeHtml(country.name)} · ${country.currency}</option>`).join('')}</select><noscript><button type="submit">${t('Change', 'Endre', "Ändern")}</button></noscript></form><button type="button" data-country-open hidden aria-label="${t('Delivery country', 'Leveringsland', "Lieferland")}: ${escapeHtml(current.name)} · ${current.currency}" aria-haspopup="dialog" aria-controls="country-dialog"><span class="country-name">${escapeHtml(current.name)}</span><span class="country-code">${current.code}</span><span class="country-currency"> · ${current.currency}</span><span aria-hidden="true">⌄</span></button>${languageLinks(store, "compact")}<dialog id="country-dialog" class="country-dialog" aria-labelledby="country-dialog-title"><header><h2 id="country-dialog-title">${t('Delivery country', 'Leveringsland', "Lieferland")}</h2><button type="button" data-country-close aria-label="${t('Close country selector', 'Lukk landvelgeren', "Länderauswahl schließen")}">×</button></header><p>${t("Prices and checkout use your country's currency.", 'Priser og betaling vises i valutaen til landet ditt.', "Preise und Checkout verwenden die Währung deines Landes.")}</p>${languageLinks(store, "full")}<label class="sr-only" for="country-search">${t('Search countries', 'Søk etter land', "Länder suchen")}</label><input id="country-search" type="search" placeholder="${t('Search countries', 'Søk etter land', "Länder suchen")}" autocomplete="off" data-country-search><form action="/reai/market" method="post" data-market-form>${returnTo}<div class="country-options">${countries.map((country) => `<button type="submit" name="country" value="${country.code}" data-country-option data-search="${escapeHtml(`${country.name} ${country.code} ${country.currency}`.toLowerCase())}"${country === current ? ' aria-current="true"' : ''}><span>${escapeHtml(country.name)}</span><span>${country.currency}${country === current ? ' ✓' : ''}</span></button>`).join('')}</div></form><p data-country-empty hidden>${t('No countries found.', 'Fant ingen land.', "Keine Länder gefunden.")}</p></dialog></div>`;
 }
 
 function chrome(store, active = "") {

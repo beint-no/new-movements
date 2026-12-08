@@ -54,10 +54,11 @@ test("sets noindex on workers.dev and HSTS on HTTPS responses", async () => {
   assert.equal(previewRobots.headers.get("X-Robots-Tag"), "noindex, nofollow");
   assert.equal(previewRobots.headers.get("Strict-Transport-Security"), "max-age=31536000");
 
-  const previewDe = await worker.fetch(new Request("https://newmovements.respiro.workers.dev/de/collections/all"), env);
-  assert.equal(previewDe.status, 308);
-  assert.equal(previewDe.headers.get("X-Robots-Tag"), "noindex, nofollow");
-  assert.equal(previewDe.headers.get("Strict-Transport-Security"), "max-age=31536000");
+  // /de is a real locale route now (EUR and CHF markets), so it is no longer redirected here.
+  const previewDeRobots = await worker.fetch(new Request("https://newmovements.respiro.workers.dev/de/robots.txt"), env);
+  assert.equal(previewDeRobots.status, 200);
+  assert.equal(previewDeRobots.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  assert.equal(previewDeRobots.headers.get("Strict-Transport-Security"), "max-age=31536000");
 
   const canonicalRobots = await worker.fetch(new Request("https://newmovements.com/robots.txt"), env);
   assert.equal(canonicalRobots.headers.get("X-Robots-Tag"), null);

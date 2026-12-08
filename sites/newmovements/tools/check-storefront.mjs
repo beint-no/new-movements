@@ -235,6 +235,17 @@ assert.match(home, /class="utility-text" href="\/pages\/size-guide" data-size-gu
 assert.match(home, /class="utility-text" href="\/pages\/help"/, "header links help");
 assert.match(home, /<div class="announcement">[\s\S]*?country-switcher/, "delivery country sits in the black bar");
 assert.match(home, /data-help-widget/, "pages carry the help panel");
+// Language switch: only when the market offers two languages, and links keep the page.
+assert.doesNotMatch(home, /data-language-choice/, "one-language markets get no language switch");
+const eurRoutes = [{ pathPrefix: "", locale: "en" }, { pathPrefix: "/de", locale: "de" }];
+const eurEnglish = renderPage({ ...store, localeRoutes: eurRoutes, pathPrefix: "", marketReturnTo: "/pages/help?x=1" }, "/pages/help");
+assert.match(eurEnglish, /<a href='\/de\/pages\/help\?x=1' hreflang="de" lang="de" data-language-choice="\/de">/, "English page links its German version");
+assert.match(eurEnglish, /<a href='\/pages\/help\?x=1' hreflang="en" lang="en" data-language-choice="" aria-current="true">/, "current language is marked");
+assert.match(eurEnglish, /class="language-options"[\s\S]*?Deutsch/, "the country dialog lists the languages");
+const eurGerman = renderPage({ ...store, locale: "de", localeRoutes: eurRoutes, pathPrefix: "/de", marketReturnTo: "/de/" }, "/pages/help");
+assert.match(eurGerman, /<a href='\/' hreflang="en"/, "German page links English without the /de prefix");
+assert.match(eurGerman, /<a href='\/de\/' hreflang="de"[^>]*aria-current="true"/);
+assert.match(eurGerman, /<html lang="de">/);
 assert.doesNotMatch(cart, /data-help-widget/, "the cart keeps its checkout button clear");
 assert.equal((home.match(/data-help-item/g) || []).length, (helpPage.match(/<details>/g) || []).length, "panel and page share the same questions");
 assert.match(cart, /data-cart-root/);
