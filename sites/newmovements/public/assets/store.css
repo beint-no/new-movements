@@ -1276,3 +1276,4 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 
 /* Round separator dot (the font draws • as a square) */
 .dot-sep{display:inline-block;width:.2em;height:.2em;border-radius:50%;background:currentColor;vertical-align:.3em;margin:0 .28em}
+.footer-columns h2{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
