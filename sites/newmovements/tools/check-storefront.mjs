@@ -80,6 +80,8 @@ for (const key of ["men", "women", "about"]) {
 assert.equal(home.match(/class="nav-panel-tiles">(?:<a class="nav-tile[^]*?<\/a>){3}<\/div>/g)?.length, 1);
 assert.match(home, /data-nav-src="\/brand-assets\/store-front\.jpg\.640\.[0-9a-f]+\.avif"/);
 assert.match(home, /<footer class="site-footer"><ul class="footer-perks">/);
+assert.doesNotMatch(home, /href="https:\/\/reai\.no"/);
+assert.match(home, /class="nav-tile nav-tile--top" href="\/pages\/evensen-story"/);
 assert.match(home, /<img alt="" data-nav-src="\/brand-assets\/story-johnny\.jpg\.640\.[0-9a-f]+\.avif"/);
 assert.match(home, /class="desktop-nav"[^]*?href="\/pages\/join">Join<\/a><a href="\/pages\/reviews">Reviews<\/a><\/nav>/);
 assert.match(home, /data-mega-backdrop aria-hidden="true"/);

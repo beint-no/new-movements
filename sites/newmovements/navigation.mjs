@@ -13,9 +13,9 @@ const tileImage = (source) => {
   return { url: rendition?.url || source, width: image?.width || 800, height: image?.height || 1000 };
 };
 
-const tile = ({ href, image, label }) => {
+const tile = ({ href, image, label, top = false }) => {
   const { url, width, height } = tileImage(image);
-  return `<a class="nav-tile" href="${href}"><span class="nav-tile-media"><img alt="" data-nav-src="${url}" width="${width}" height="${height}" decoding="async"></span><span class="nav-tile-label">${label}</span></a>`;
+  return `<a class="nav-tile${top ? " nav-tile--top" : ""}" href="${href}"><span class="nav-tile-media"><img alt="" data-nav-src="${url}" width="${width}" height="${height}" decoding="async"></span><span class="nav-tile-label">${label}</span></a>`;
 };
 
 const escapeText = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -117,7 +117,7 @@ export function navigationMenus(t, store) {
         },
       ],
       tiles: [
-        { href: "/pages/evensen-story", image: "/brand-assets/story-johnny.jpg", label: t("Our story", "Vår historie", "Unsere Geschichte", "Notre histoire") },
+        { href: "/pages/evensen-story", image: "/brand-assets/story-johnny.jpg", top: true, label: t("Our story", "Vår historie", "Unsere Geschichte", "Notre histoire") },
         { href: "/pages/materials", image: "/brand-assets/materials-craft.webp", label: t("Our craft", "Håndverket vårt", "Unser Handwerk", "Notre savoir-faire") },
         { href: "/pages/contact-us", image: "/brand-assets/store-front.jpg", label: t("Store", "Butikken", "Store", "Boutique") },
       ],
