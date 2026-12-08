@@ -253,7 +253,7 @@ function languageLinks(store, variant) {
     const href = `${routePrefix}${path.startsWith("/") ? path : `/${path}`}`;
     const active = routePrefix === prefix;
     return `<a href='${escapeHtml(href)}' hreflang="${escapeHtml(route.locale)}" lang="${escapeHtml(route.locale)}" data-language-choice="${escapeHtml(routePrefix)}"${active ? ' aria-current="true"' : ""}>${variant === "full" ? escapeHtml(name) : `<span aria-hidden="true">${code}</span><span class="sr-only">${escapeHtml(name)}</span>`}</a>`;
-  }).join("");
+  }).join(variant === "full" ? "" : '<span class="language-sep" aria-hidden="true">|</span>');
   return variant === "full"
     ? `<nav class="language-options" aria-label="${t("Language", "Språk", "Sprache")}"><h3>${t("Language", "Språk", "Sprache")}</h3>${links}</nav>`
     : `<nav class="language-switch" aria-label="${t("Language", "Språk", "Sprache")}">${links}</nav>`;
