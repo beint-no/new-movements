@@ -1045,6 +1045,8 @@ dialog.store-drawer::backdrop{background:#0005}
 .announcement .country-switcher span{display:inline;opacity:1}
 .announcement .country-switcher .country-code{display:none}
 @media(max-width:760px){.announcement .country-switcher .country-name,.announcement .country-switcher .country-currency{display:none}.announcement .country-switcher .country-code{display:inline}}
+/* The country dialog lives inside the black bar: give it back the page's own type. */
+.announcement .country-dialog{color:#111;font-size:1rem;font-weight:400;letter-spacing:0;text-transform:none;text-align:left;white-space:normal}
 body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobile-purchase{display:none}
 .utility-nav{gap:26px}
 .utility-nav .utility-text{font-size:.95rem;white-space:nowrap}
