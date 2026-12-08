@@ -12,9 +12,9 @@ const SECTIONS = [
         popular: true,
         q: ["How do I find my size?", "Hvordan finner jeg riktig størrelse?", "Wie finde ich meine Größe?"],
         a: [
-          '<p>Use our <a href="/pages/size-guide">size guide</a>, with charts for each model in EU, US and UK sizes and advice on how to measure your foot. On a product page, the size guide opens the chart for that model.</p>',
-          '<p>Bruk <a href="/pages/size-guide">størrelsesguiden</a>. Den har tabeller for hver modell i EU-, US- og UK-størrelser og råd om hvordan du måler foten. På en produktside åpner størrelsesguiden tabellen for akkurat den modellen.</p>',
-          '<p>Nutze unseren <a href="/pages/size-guide">Größenratgeber</a> mit Tabellen für jedes Modell in EU-, US- und UK-Größen und Tipps zum Messen deines Fußes. Auf einer Produktseite öffnet der Größenratgeber die Tabelle für genau dieses Modell.</p>',
+          '<p>Use our <a href="/pages/size-guide">size guide</a>, with charts for sneakers, boots and loafers in EU, US and UK sizes, for women and men, and advice on how to measure your foot. On a product page, the size guide opens the chart for that style.</p>',
+          '<p>Bruk <a href="/pages/size-guide">størrelsesguiden</a>. Den har tabeller for sneakers, boots og loafers i EU-, US- og UK-størrelser, for dame og herre, og råd om hvordan du måler foten. På en produktside åpner størrelsesguiden tabellen for akkurat den skotypen.</p>',
+          '<p>Nutze unseren <a href="/pages/size-guide">Größenratgeber</a> mit Tabellen für Sneaker, Boots und Loafer in EU-, US- und UK-Größen für Damen und Herren sowie Tipps zum Messen deines Fußes. Auf einer Produktseite öffnet der Größenratgeber die Tabelle für genau diesen Schuhtyp.</p>',
         ],
       },
       {
@@ -51,9 +51,9 @@ const SECTIONS = [
       {
         q: ["Can I change or cancel my order?", "Kan jeg endre eller kansellere bestillingen?", "Kann ich meine Bestellung ändern oder stornieren?"],
         a: [
-          '<p>Email <a href="mailto:store@newmovements.com">store@newmovements.com</a> with your order number as soon as possible, and we will help if the order has not been shipped yet. Once it has shipped, you can use our free returns and exchanges.</p>',
-          '<p>Send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> med ordrenummeret så raskt som mulig, så hjelper vi deg hvis bestillingen ikke er sendt ennå. Er den sendt, kan du bruke gratis retur og bytte.</p>',
-          '<p>Schreib so schnell wie möglich an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer. Wir helfen dir, solange die Bestellung noch nicht versendet wurde. Danach kannst du die kostenlose Rückgabe und den Umtausch nutzen.</p>',
+          '<p>Email <a href="mailto:store@newmovements.com">store@newmovements.com</a> with your order number as soon as possible, and we will see what we can do. Once the order has shipped, you can use our free returns and exchanges.</p>',
+          '<p>Send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> med ordrenummeret så raskt som mulig, så ser vi hva vi kan gjøre. Er bestillingen sendt, kan du bruke gratis retur og bytte.</p>',
+          '<p>Schreib so schnell wie möglich an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, und wir sehen, was wir tun können. Ist die Bestellung schon versendet, kannst du die kostenlose Rückgabe und den Umtausch nutzen.</p>',
         ],
       },
       {
@@ -121,9 +121,9 @@ const SECTIONS = [
         popular: true,
         q: ["How do I return or exchange?", "Hvordan returnerer eller bytter jeg?", "Wie funktioniert Rückgabe oder Umtausch?"],
         a: [
-          '<p>Register it on <a href="/pages/returns">Returns &amp; exchanges</a> with your email address and order number. Norwegian orders get a PostNord QR code right away, with no printer needed; for other countries we email you the instructions. Put the shoe box inside an outer bag or box, and never stick the label on the shoe box itself.</p>',
-          '<p>Registrer den på <a href="/pages/returns">Retur og bytte</a> med e-postadressen og ordrenummeret ditt. Norske bestillinger får en QR-kode fra PostNord med en gang, uten skriver. Til andre land sender vi instruksjoner på e-post. Legg skoesken i en ytre pose eller eske, og fest aldri etiketten direkte på skoesken.</p>',
-          '<p>Melde sie unter <a href="/pages/returns">Rückgabe &amp; Umtausch</a> mit deiner E-Mail-Adresse und Bestellnummer an. Bestellungen aus Norwegen erhalten sofort einen PostNord-QR-Code, ganz ohne Drucker; für andere Länder schicken wir dir die Anleitung per E-Mail. Verpacke den Schuhkarton in einer äußeren Tüte oder Schachtel und klebe das Etikett nie direkt auf den Schuhkarton.</p>',
+          '<p>Register your return or exchange on <a href="/pages/returns">Returns &amp; exchanges</a> with your email address and order number. Norwegian orders get a PostNord QR code right away, with no printer needed; for other countries we email you the instructions. Put the shoe box inside an outer bag or box, and never stick the label on the shoe box itself.</p>',
+          '<p>Meld retur eller bytte på <a href="/pages/returns">Retur og bytte</a> med e-postadressen og ordrenummeret ditt. Norske bestillinger får en QR-kode fra PostNord med en gang, uten skriver. Til andre land sender vi instruksjoner på e-post. Legg skoesken i en ytre pose eller eske, og fest aldri etiketten direkte på skoesken.</p>',
+          '<p>Melde deine Rückgabe oder deinen Umtausch unter <a href="/pages/returns">Rückgabe &amp; Umtausch</a> mit deiner E-Mail-Adresse und Bestellnummer an. Bestellungen aus Norwegen erhalten sofort einen PostNord-QR-Code, ganz ohne Drucker; für andere Länder schicken wir dir die Anleitung per E-Mail. Verpacke den Schuhkarton in einer äußeren Tüte oder Schachtel und klebe das Etikett nie direkt auf den Schuhkarton.</p>',
         ],
       },
       {
@@ -165,9 +165,9 @@ const SECTIONS = [
       {
         q: ["Something is wrong with my shoes. What do I do?", "Noe er galt med skoene mine. Hva gjør jeg?", "Mit meinen Schuhen stimmt etwas nicht. Was tun?"],
         a: [
-          '<p>Stop using them and email <a href="mailto:store@newmovements.com">store@newmovements.com</a> with your order number, a short description and clear photos. Normal wear, accidental damage and incorrect care are assessed separately from manufacturing faults. Our policies never limit your statutory consumer rights. Read our <a href="/pages/warranty-policy">warranty policy</a>.</p>',
-          '<p>Slutt å bruke dem, og send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> med ordrenummer, en kort beskrivelse og tydelige bilder. Vanlig slitasje, uhell og feil pleie vurderes for seg, adskilt fra produksjonsfeil. Vilkårene våre begrenser aldri dine rettigheter etter forbrukerkjøpsloven. Les <a href="/pages/warranty-policy">garantivilkårene</a>.</p>',
-          '<p>Trage sie nicht weiter und schreib an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, einer kurzen Beschreibung und deutlichen Fotos. Normale Abnutzung, Unfallschäden und falsche Pflege werden getrennt von Herstellungsfehlern beurteilt. Unsere Bedingungen schränken deine gesetzlichen Verbraucherrechte nie ein. Lies unsere <a href="/pages/warranty-policy">Garantiebedingungen</a>.</p>',
+          '<p>Stop using them and email <a href="mailto:store@newmovements.com">store@newmovements.com</a> with your order number, a short description and clear photos. Normal wear, accidents and incorrect care are assessed differently from manufacturing faults. Our policies never limit your statutory consumer rights. Read our <a href="/pages/warranty-policy">warranty policy</a>.</p>',
+          '<p>Slutt å bruke dem, og send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> med ordrenummer, en kort beskrivelse og tydelige bilder. Vanlig slitasje, uhell og feil stell vurderes annerledes enn produksjonsfeil. Vilkårene våre begrenser aldri dine rettigheter etter forbrukerkjøpsloven. Les <a href="/pages/warranty-policy">garantivilkårene</a>.</p>',
+          '<p>Trage sie nicht weiter und schreib an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, einer kurzen Beschreibung und deutlichen Fotos. Normale Abnutzung, Unfälle und falsche Pflege werden anders beurteilt als Herstellungsfehler. Unsere Bedingungen schränken deine gesetzlichen Verbraucherrechte nie ein. Lies unsere <a href="/pages/warranty-policy">Garantiebedingungen</a>.</p>',
         ],
       },
       {
