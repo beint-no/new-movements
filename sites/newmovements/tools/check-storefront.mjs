@@ -237,7 +237,8 @@ assert.match(materials, /data-nav-toggle/);
 
 const recycle = renderPage(store, "/pages/recycle");
 assert.match(recycle, /static-page--recycle/);
-assert.match(recycle, /<h1>Why We Recycle<\/h1>/);
+assert.match(recycle, /<h1>Made to last, made to come back<\/h1>/);
+assert.match(recycle, /<ol><li>Bring your worn-out/);
 assert.doesNotMatch(recycle, /20% recycle/);
 assert.match(recycle, /maps\.app\.goo\.gl\/TheZsfUEc8qxNy2j8/);
 

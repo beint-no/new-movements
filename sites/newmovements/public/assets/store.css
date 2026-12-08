@@ -1271,3 +1271,4 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .footer-perks span{color:#555;font-size:.88rem}
 .policy-lead{color:#111;font-size:1.15rem;font-weight:500}
 .reviews-stats{grid-template-columns:repeat(auto-fit,minmax(0,1fr));max-width:760px;margin-inline:auto}
+.static-page--recycle .static-copy ol{margin:14px 0;padding-left:20px}.static-page--recycle .static-copy li{margin:6px 0}
