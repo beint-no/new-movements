@@ -8,6 +8,8 @@
 // and may include one or two from men, in Martin's order. Pages without a view mix both lists.
 export const GOOGLE_REVIEWS_URL = "https://search.google.com/local/reviews?placeid=ChIJAbMhE79tQUYR8i1ALv9joyk";
 export const GOOGLE_REVIEW_COUNT = 75;
+// Average star rating on the Google Business Profile, checked 2026-12-08 with the count above.
+export const GOOGLE_REVIEW_RATING = 5.0;
 
 const KATIE = {
   name: "Katie Mohler", date: "2026-08",
