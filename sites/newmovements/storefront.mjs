@@ -235,11 +235,17 @@ const countryNames = (language) => {
 // and these links must point at another locale.
 const LANGUAGE_LABELS = { "": ["EN", "English"], "/nb": ["NO", "Norsk"], "/de": ["DE", "Deutsch"] };
 function languageLinks(store, variant) {
-  const routes = (store?.localeRoutes || []).filter((route) => LANGUAGE_LABELS[route.pathPrefix || ""]);
+  const order = Object.keys(LANGUAGE_LABELS);
+  const routes = (store?.localeRoutes || []).filter((route) => LANGUAGE_LABELS[route.pathPrefix || ""])
+    .sort((a, b) => order.indexOf(a.pathPrefix || "") - order.indexOf(b.pathPrefix || ""));
   if (routes.length < 2) return "";
   const t = translator(store?.locale);
   const prefix = store?.pathPrefix || "";
-  const current = store?.marketReturnTo || "/";
+  // Drop the one-off market/country parameters; the saved market cookie already applies.
+  const returnUrl = new URL(store?.marketReturnTo || "/", SITE_ORIGIN);
+  returnUrl.searchParams.delete("market");
+  returnUrl.searchParams.delete("country");
+  const current = returnUrl.pathname + returnUrl.search;
   const path = prefix && (current === prefix || current.startsWith(`${prefix}/`) || current.startsWith(`${prefix}?`)) ? current.slice(prefix.length) || "/" : current;
   const links = routes.map((route) => {
     const routePrefix = route.pathPrefix || "";

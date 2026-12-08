@@ -1133,11 +1133,11 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 /* Black bar, right side: "EN | DE  │  Ship to: Germany". Languages appear only when the market offers two (NO: NO/EN, EUR and CHF: EN/DE). */
 .announcement-tools{justify-self:end;display:flex;align-items:center;gap:0}
 .announcement .language-switch{display:flex;align-items:center;margin-right:14px;padding-right:14px;border-right:1px solid #ffffffb3;align-self:stretch}
-.announcement .language-switch a{color:#ffffffcc;font-size:.72rem;letter-spacing:.06em;text-decoration:none;padding:4px 2px;min-height:24px;display:inline-flex;align-items:center}
+.announcement .language-switch a{color:#ffffffcc;font-size:.8rem;letter-spacing:.06em;text-decoration:none;padding:4px 2px;min-height:24px;display:inline-flex;align-items:center}
 .announcement .language-switch a+a::before{content:"|";color:#ffffff80;margin:0 10px;font-weight:400;text-decoration:none;display:inline-block}
 .announcement .language-switch a:hover,.announcement .language-switch a:focus-visible{color:#fff}
 .announcement .language-switch a[aria-current]{color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.announcement .country-switcher [data-country-open]{display:inline-flex;align-items:center;gap:6px;letter-spacing:.02em}
+.announcement .country-switcher [data-country-open]{display:inline-flex;align-items:center;gap:6px;letter-spacing:.02em;font-size:.8rem}
 .announcement .country-switcher .country-name,.announcement .country-switcher .country-code{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .announcement .country-switcher [data-country-open]:hover .country-name{text-decoration-thickness:2px}
 @media(max-width:760px){.announcement .language-switch{margin-right:10px;padding-right:10px}.announcement .language-switch a+a::before{margin:0 7px}}
