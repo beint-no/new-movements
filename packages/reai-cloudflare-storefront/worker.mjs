@@ -681,6 +681,10 @@ export function createReaiStorefrontWorker({
             if (!["true", "false"].includes(body.welcomeDiscount)) return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
             body.welcomeDiscount = body.welcomeDiscount === "true";
           }
+          const formLists = form.getAll("lists").flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
+          const formRemoveLists = form.getAll("removeLists").flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
+          body.lists = formLists.length ? formLists : undefined;
+          body.removeLists = formRemoveLists.length ? formRemoveLists : undefined;
         } else body = JSON.parse(text);
       } catch { return jsonResponse({ error: messages.invalidJson }, 400, env); }
       const email = typeof body?.email === "string" ? body.email.trim() : "";
@@ -706,9 +710,35 @@ export function createReaiStorefrontWorker({
         }
       } else {
         if (body.welcomeDiscount != null && typeof body.welcomeDiscount !== "boolean") return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
+        const parseListHandles = (raw) => {
+          if (raw == null) return [];
+          if (!Array.isArray(raw) || raw.length > 50) return null;
+          const seen = new Set();
+          for (const entry of raw) {
+            if (typeof entry !== "string") return null;
+            const handle = entry.trim().toLowerCase();
+            if (!handle || handle.length > 64 || !/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(handle)) return null;
+            seen.add(handle);
+          }
+          return [...seen];
+        };
+        const lists = parseListHandles(body.lists);
+        const removeLists = parseListHandles(body.removeLists);
+        if (!lists || !removeLists || lists.some((handle) => removeLists.includes(handle))) {
+          return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
+        }
         // Only a Turnstile check this Worker actually passed vouches for a person; without it ReAI asks the address to confirm.
         const humanVerified = Boolean(env.TURNSTILE_SECRET_KEY);
-        upstreamResult = client.subscribeNewsletter({ email, consent: true, locale: canonicalLocale, ...(body.welcomeDiscount === true ? { welcomeDiscount: true } : {}), ...(name ? { name } : {}), ...(humanVerified ? { humanVerified: true } : {}) });
+        upstreamResult = client.subscribeNewsletter({
+          email,
+          consent: true,
+          locale: canonicalLocale,
+          ...(body.welcomeDiscount === true ? { welcomeDiscount: true } : {}),
+          ...(name ? { name } : {}),
+          ...(lists.length ? { lists } : {}),
+          ...(removeLists.length ? { removeLists } : {}),
+          ...(humanVerified ? { humanVerified: true } : {}),
+        });
         if (request.headers.get("Content-Type")?.includes("application/x-www-form-urlencoded")) {
           const upstream = (await upstreamResult.catch(() => ({ response: new Response(null, { status: 503 }) }))).response;
           return htmlResponse(storefront.renderMessagePage(null, upstream.ok
