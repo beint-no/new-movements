@@ -2,6 +2,8 @@ import { searchProducts } from "./search.mjs";
 // @ts-check
 
 import { ReaiSiteClient } from "../../reai/client/index.mjs";
+import { extractAttribution } from "../../reai/sdk/worker/storefront.mjs";
+import { verifyTurnstileToken } from "../../reai/sdk/worker/turnstile.mjs";
 
 /** @typedef {import("../../reai/client/site-api.d.ts").components["schemas"]["SiteCheckoutSessionReq"]} SiteCheckoutSessionRequest */
 /** @typedef {{ REAI_BASE_URL?: string, REAI_SITE_TOKEN?: string, TURNSTILE_SECRET_KEY?: string, CHECKOUT_ENABLED?: string, NEWSLETTER_RATE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> }, CHECKOUT_RATE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> }, ASSETS: { fetch(request: Request): Promise<Response> } }} WorkerEnv */
@@ -71,8 +73,6 @@ function baseSecurityHeaders(headers, env, extraImageOrigins) {
   return headers;
 }
 
-const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-
 /**
  * Signup forms send email to the address a visitor types, so bots use them for
  * subscription bombing. With TURNSTILE_SECRET_KEY set, a signup needs a Turnstile
@@ -82,18 +82,14 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 async function humanCheckFailed(request, env, url, token, action) {
   if (!env.TURNSTILE_SECRET_KEY) return false;
   if (typeof token !== "string" || !token || token.length > 2048) return true;
-  const body = new FormData();
-  body.append("secret", env.TURNSTILE_SECRET_KEY);
-  body.append("response", token);
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (ip) body.append("remoteip", ip);
-  try {
-    const response = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body });
-    const result = await response.json();
-    return !(result?.success === true && result.hostname === url.hostname && result.action === action);
-  } catch {
-    return true;
-  }
+  const result = await verifyTurnstileToken({
+    token,
+    secret: env.TURNSTILE_SECRET_KEY,
+    remoteIp: request.headers.get("CF-Connecting-IP"),
+    expectedAction: action,
+    expectedHostname: url.hostname,
+  });
+  return !result.ok;
 }
 
 function withHsts(response, url) {
@@ -290,27 +286,6 @@ export function createReaiStorefrontWorker({
 
   function validOptionalString(value, maxLen) {
     return value == null || (typeof value === "string" && value.length <= maxLen);
-  }
-
-  function extractAttribution(obj) {
-    if (!obj || typeof obj !== "object") return {};
-    const fields = [
-      ["utmSource", 100],
-      ["utmMedium", 100],
-      ["utmCampaign", 150],
-      ["utmContent", 150],
-      ["utmTerm", 150],
-      ["referrerHost", 253],
-    ];
-    /** @type {Record<string, string>} */
-    const out = {};
-    for (const [key, maxLen] of fields) {
-      if (typeof obj[key] === "string") {
-        const trimmed = obj[key].trim();
-        if (trimmed && trimmed.length <= maxLen) out[key] = trimmed;
-      }
-    }
-    return out;
   }
 
   function siteClient(env) {

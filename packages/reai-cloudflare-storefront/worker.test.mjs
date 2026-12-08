@@ -1116,3 +1116,56 @@ test("gates marketingContext (consent, fbp, fbc, IP, UA) on marketingConsent acr
     },
   });
 });
+
+test("verifies Turnstile tokens fail-closed through @reai/site-sdk before newsletter signup", async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const upstreamCalls = [];
+  let turnstileResponse = { success: true, hostname: "shop.example", action: "newsletter" };
+  globalThis.fetch = async (url, init) => {
+    const target = String(url);
+    if (target.startsWith("https://challenges.cloudflare.com/turnstile/v0/siteverify")) {
+      return new Response(JSON.stringify(turnstileResponse), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    upstreamCalls.push({ url: target, body: JSON.parse(String(init?.body || "{}")) });
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  const worker = createReaiStorefrontWorker({
+    cacheKey: "turnstile-sdk-v1",
+    storefront,
+    locale: "en",
+    market: "default",
+  });
+  const env = {
+    REAI_BASE_URL: "https://reai.example",
+    REAI_SITE_TOKEN: "site_test",
+    TURNSTILE_SECRET_KEY: "secret_test",
+    ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) },
+  };
+  const postNewsletter = (payload) => worker.fetch(new Request("https://shop.example/reai/newsletter/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://shop.example", "CF-Connecting-IP": "198.51.100.42" },
+    body: JSON.stringify(payload),
+  }), env);
+
+  const missingToken = await postNewsletter({ email: "buyer@aiak.no", consent: true });
+  assert.equal(missingToken.status, 403);
+  assert.equal(upstreamCalls.length, 0);
+
+  turnstileResponse = { success: true, hostname: "shop.example", action: "wrong-action" };
+  const wrongAction = await postNewsletter({ email: "buyer@aiak.no", consent: true, turnstileToken: "tok_bad" });
+  assert.equal(wrongAction.status, 403);
+  assert.equal(upstreamCalls.length, 0);
+
+  turnstileResponse = { success: true, hostname: "shop.example", action: "newsletter" };
+  const ok = await postNewsletter({ email: "buyer@aiak.no", consent: true, turnstileToken: "tok_good" });
+  assert.equal(ok.status, 200);
+  assert.equal(upstreamCalls.length, 1);
+  assert.equal(upstreamCalls[0].body.humanVerified, true);
+});

@@ -15,6 +15,7 @@
   },
   "scripts": {
     "lint": "node tools/lint.mjs",
+    "sync:sdk": "node tools/sync-sdk.mjs",
     "dev": "wrangler dev --cwd sites/newmovements",
     "deploy": "npm run check && CLOUDFLARE_ACCOUNT_ID=7ff7737df4a569ad04e6c7c91b607582 wrangler deploy --cwd sites/newmovements",
     "secret": "wrangler secret put REAI_SITE_TOKEN --cwd sites/newmovements",
