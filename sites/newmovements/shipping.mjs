@@ -1,4 +1,4 @@
-import { translator, intlLocale, isNorwegian } from './locales.mjs';
+import { translator, intlLocale } from './locales.mjs';
 
 // Presentation of the existing ReAI configuration; checkout owns eligibility and charging.
 export function shippingCopy(store = {}) {
@@ -13,8 +13,9 @@ export function shippingCopy(store = {}) {
   const freeMethods = methods.filter(m => Number(m.amount) === 0 && (m.amountAboveWeight == null || Number(m.amountAboveWeight) === 0));
   const free = freeMethods.length > 0;
   const freeCarriers = [...new Set(freeMethods.map(m => carrierNames[m.carrier]))];
-  // PostNord is a Norwegian service: English, German and French copy just says the delivery is free.
-  const freeCarrier = freeCarriers.length === 1 && (freeCarriers[0] !== 'PostNord' || isNorwegian(store.locale)) && freeCarriers[0];
+  // The headline names DHL Express (it reads as premium) but never PostNord: in Norway it just says
+  // the delivery is free (Martin, 2026-12-09). The shipping policy still names every carrier.
+  const freeCarrier = freeCarriers.length === 1 && freeCarriers[0] !== 'PostNord' && freeCarriers[0];
   const thresholds = methods.filter(m => m.freeFromAmount != null).map(m => Number(m.freeFromAmount));
   const threshold = thresholds.length ? Math.min(...thresholds) : null;
   // International markets ship with merchant-fulfilled DHL Express at a fixed price.
