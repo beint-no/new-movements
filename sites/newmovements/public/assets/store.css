@@ -1266,3 +1266,6 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 @media(max-width:1100px){.footer-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.site-footer .footer-newsletter{grid-column:1/-1}}
 @media(max-width:900px){.footer-perks{grid-template-columns:1fr;gap:10px}.footer-main{padding-top:44px}}
 .nav-tile--top .nav-tile-media img{object-position:50% 0}
+.footer-perks li{display:grid;gap:6px}
+.footer-perks strong{font-size:1.05rem;font-weight:500}
+.footer-perks span{color:#555;font-size:.88rem}

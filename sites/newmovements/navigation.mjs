@@ -187,7 +187,7 @@ export function footerColumns(t) {
       links: [
         ["/pages/recycle", t("How it works", "Slik fungerer det", "So funktioniert es", "Comment ça marche")],
         ["/pages/recycle", t("20% off your next pair", "20 % rabatt på neste par", "20% Rabatt auf dein nächstes Paar", "20 % de réduction sur votre prochaine paire")],
-        ["/blogs/news/circularity", t("Circularity", "Sirkularitet", "Kreislaufwirtschaft", "Circularité")],
+        ["/pages/our-philosophy", t("Our philosophy", "Vår filosofi", "Unsere Philosophie", "Notre philosophie")],
         ["/pages/materials", t("Materials", "Materialer", "Materialien", "Matériaux")],
       ],
     },

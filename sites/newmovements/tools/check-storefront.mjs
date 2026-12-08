@@ -134,11 +134,11 @@ const journal = renderPage(store, "/blogs/news");
 assert.match(journal, /<h1>Stories<\/h1>/);
 assert.match(journal, /journal-card--1/);
 assert.match(journal, /brand-assets\/journal\/finansavisen-card\.webp/);
-assert.match(journal, /blogs\/news\/allrounder/);
-assert.match(journal, /blogs\/news\/circularity/);
 assert.match(journal, /Norway's leading financial newspaper ran a piece/);
-assert.match(journal, /Zen: Where Minimalism Meets Movement/);
-assert.match(journal, /Dear NM friends, here is an update/);
+// Archived 2026-12-08 (Martin): still reachable by URL, no longer listed; cards show no author.
+assert.doesNotMatch(journal, /blogs\/news\/(?:allrounder|circularity|product-story-zen-mindful-design-for-modern-movement|an-update-from-our-founder-and-designer)"/);
+assert.doesNotMatch(journal, /Steve Tolo|Anita Amnzadeh/);
+assert.match(renderPage(store, "/blogs/news/circularity"), /Thoughts on Circularity/);
 assert.doesNotMatch(journal, /cdn\.shopify\.com|new-movements-sneakers-and-fashion/);
 assert.match(journal, /aria-controls="nav-about"/);
 assert.match(journal, /class="site-footer"/);
