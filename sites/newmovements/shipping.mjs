@@ -13,7 +13,8 @@ export function shippingCopy(store = {}) {
   const freeMethods = methods.filter(m => Number(m.amount) === 0 && (m.amountAboveWeight == null || Number(m.amountAboveWeight) === 0));
   const free = freeMethods.length > 0;
   const freeCarriers = [...new Set(freeMethods.map(m => carrierNames[m.carrier]))];
-  const freeCarrier = freeCarriers.length === 1 && freeCarriers[0];
+  // PostNord is a Norwegian service: English, German and French copy just says the delivery is free.
+  const freeCarrier = freeCarriers.length === 1 && (freeCarriers[0] !== 'PostNord' || isNorwegian(store.locale)) && freeCarriers[0];
   const thresholds = methods.filter(m => m.freeFromAmount != null).map(m => Number(m.freeFromAmount));
   const threshold = thresholds.length ? Math.min(...thresholds) : null;
   // International markets ship with merchant-fulfilled DHL Express at a fixed price.
@@ -44,9 +45,10 @@ export function shippingCopy(store = {}) {
         `Frakten koster ${money(methods[0].amount)} for bestillinger under ${money(threshold)}. Gratis levering fra ${money(threshold)} etter rabatter.`,
         `Die Lieferung kostet ${money(methods[0].amount)} bei Bestellungen unter ${money(threshold)}. Kostenlose Lieferung ab ${money(threshold)} nach Rabatten.`, `La livraison coûte ${money(methods[0].amount)} pour les commandes inférieures à ${money(threshold)}. Livraison gratuite dès ${money(threshold)} après réductions.`)
     : summary + '.');
-  // Free delivery is a Norwegian offer: the English, German and French store copy leads with
-  // taxes and duties instead, even when a Norwegian address is selected.
-  const freeOffer = free || threshold != null;
-  const promo = freeOffer && !isNorwegian(store.locale) ? '' : summary;
-  return { summary, detail, promo };
+  // Every destination outside Norway ships free with DHL Express.
+  const worldwide = dhlOnly && free && t('We offer free worldwide shipping on all orders, delivered by DHL Express.',
+    'Vi tilbyr gratis frakt over hele verden på alle bestillinger, levert av DHL Express.',
+    'Wir bieten kostenlosen weltweiten Versand für alle Bestellungen, geliefert von DHL Express.',
+    'Nous offrons la livraison gratuite dans le monde entier sur toutes les commandes, assurée par DHL Express.');
+  return { summary, detail: worldwide || detail };
 }
