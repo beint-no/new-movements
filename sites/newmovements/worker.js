@@ -1,6 +1,7 @@
 // @ts-check
 
 import { createReaiMarketStorefrontWorker } from "../../packages/reai-cloudflare-storefront/markets.mjs";
+import { SPECULATION_RULES_PATH, buildEarlyHintsLink, handleSpeculationRulesRoute } from "../../reai/sdk/index.mjs";
 import * as storefront from "./storefront.mjs";
 import { handleStorefrontRequest } from "./routes.mjs";
 
@@ -38,6 +39,23 @@ export default {
     const hsts = requestUrl.protocol === "https:" ? { "Strict-Transport-Security": "max-age=31536000" } : {};
     if (review && /^(?:\/(?:nb|de|fr))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex, nofollow", ...hsts } });
     if (!review && /^(?:\/(?:nb|de|fr))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nAllow: /\nSitemap: https://newmovements.com/sitemap.xml\nSitemap: https://newmovements.com/nb/sitemap.xml\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...hsts } });
+    const speculation = handleSpeculationRulesRoute(request, {
+      exclude: [
+        "/reai/*",
+        "/api/*",
+        "/checkout*",
+        "/cart*",
+        "/search*",
+        "/order/*",
+        "/*/checkout*",
+        "/*/cart*",
+        "/*/search*",
+        "/*/order/*",
+        "/pages/returns*",
+        "/*/pages/returns*",
+      ],
+    });
+    if (speculation) return speculation;
     const response = await worker.fetch(request, env, context);
     const headers = new Headers(response.headers);
     // Only this storefront opts into advertising measurement.
@@ -55,6 +73,16 @@ export default {
       .replace(/frame-src ([^;]+)/, 'frame-src $1 https://www.googletagmanager.com')
       + `; connect-src 'self' ${transport}`);
     if (requestUrl.protocol === "https:") headers.set("Strict-Transport-Security", "max-age=31536000");
+    if (response.status === 200 && !customerPage && (headers.get("Content-Type") || "").includes("text/html")) {
+      if (!headers.has("Speculation-Rules")) headers.set("Speculation-Rules", `"${SPECULATION_RULES_PATH}"`);
+      if (!headers.has("Link")) {
+        const preload = buildEarlyHintsLink([
+          { href: storefront.STORE_STYLE, as: "style" },
+          { href: "/brand-assets/instrument-sans-regular.woff2", as: "font", crossorigin: true },
+        ]);
+        if (preload) headers.set("Link", preload);
+      }
+    }
     if (review) headers.set("X-Robots-Tag", "noindex, nofollow");
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
