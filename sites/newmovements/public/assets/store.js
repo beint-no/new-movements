@@ -12,6 +12,20 @@ const t = (en, nb, de) => (german && de !== undefined ? de : norwegian && nb !==
 const sitePath = (path) => `${pathPrefix}${path === '/' ? '/' : path}`;
 const localHref = (href) => typeof href === 'string' && href.startsWith('/') && !href.startsWith(`${pathPrefix}/`) ? sitePath(href) : href;
 const activeCurrency = document.body.dataset.currency || 'NOK';
+// A language the shopper picked is kept for later visits. The server only renders links for
+// languages the current market supports, so a saved choice never points at an unsupported page.
+const LANGUAGE_KEY = 'newmovements-language-v1';
+document.addEventListener('click', (event) => {
+  const choice = event.target.closest?.('[data-language-choice]');
+  if (choice) { try { localStorage.setItem(LANGUAGE_KEY, choice.dataset.languageChoice); } catch { /* Storage can be disabled. */ } }
+});
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem(LANGUAGE_KEY); } catch { return; }
+  if (saved === null || saved === pathPrefix) return;
+  const link = document.querySelector(`[data-language-choice="${CSS.escape(saved)}"]:not([aria-current])`);
+  if (link) location.replace(link.href + location.hash);
+})();
 const activeMarket = document.body.dataset.market || 'default';
 // Black Week gift (see sites/newmovements/gift-offer.mjs): one free waterproofing spray with shoes.
 const giftOffer = (() => {
@@ -114,12 +128,14 @@ const money = (value, currency = activeCurrency) => new Intl.NumberFormat(german
 }).format(Number(value));
 const plainMoney = (value) => new Intl.NumberFormat('nb-NO', { maximumFractionDigits: Number(value) % 1 ? 2 : 0 }).format(Number(value));
 const escapeHtml = (value) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+// Option names come from ReAI in English; the cart shows them in the page language.
+const OPTION_LABELS = { Size: ['Size', 'Størrelse', 'Größe'], Color: ['Color', 'Farge', 'Farbe'], Colour: ['Colour', 'Farge', 'Farbe'] };
 const cartOptions = (item) => Array.isArray(item.options)
-  ? item.options.filter((option) => option.name && option.value && option.value !== 'Default Title').map((option) => `${option.name}: ${option.value}`).join(' · ')
+  ? item.options.filter((option) => option.name && option.value && option.value !== 'Default Title').map((option) => `${OPTION_LABELS[option.name] ? t(...OPTION_LABELS[option.name]) : option.name}: ${option.value}`).join(' · ')
   : item.label ? t(`Size ${item.label}`, `Størrelse ${item.label}`, "Größe " + (item.label) + "") : '';
 const cartStockMessage = (issue) => issue.maximumQuantity === 0
   ? t('Sold out — remove this item to continue.', 'Utsolgt – fjern varen for å gå videre.', "Ausverkauft — entferne diesen Artikel, um fortzufahren.")
-  : t(`Only ${issue.maximumQuantity} available for this bag. Reduce the quantity to continue.`, `Bare ${issue.maximumQuantity} på lager. Reduser antallet for å gå videre.`, "Nur " + (issue.maximumQuantity) + " für diese Tasche verfügbar. Reduziere die Menge, um fortzufahren.");
+  : t(`Only ${issue.maximumQuantity} available for this bag. Reduce the quantity to continue.`, `Bare ${issue.maximumQuantity} på lager. Reduser antallet for å gå videre.`, "Nur " + (issue.maximumQuantity) + " für diesen Warenkorb verfügbar. Reduziere die Menge, um fortzufahren.");
 const cartStockNoticeNodes = (item) => {
   if (unavailableMarketVariants.has(item.variant)) {
     return [h('p', { class: 'cart-stock-issue', role: 'alert' }, t('Unavailable for this delivery country — remove this item to continue.', 'Ikke tilgjengelig for dette leveringslandet – fjern varen for å gå videre.', "Für dieses Lieferland nicht verfügbar — entferne diesen Artikel, um fortzufahren."))];
@@ -150,15 +166,15 @@ if (!document.querySelector('[data-drawer-backdrop]')) {
       h('p', { 'data-predictive-status': '', role: 'status', 'aria-live': 'polite' }, t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.")),
       h('div', { class: 'predictive-results', 'data-predictive-results': '' }),
     ),
-    h('dialog', { class: 'store-drawer cart-drawer', 'aria-label': t('Shopping bag', 'Handlekurv', "Einkaufstasche"), 'data-cart-drawer': '' },
+    h('dialog', { class: 'store-drawer cart-drawer', 'aria-label': t('Shopping bag', 'Handlekurv', "Warenkorb"), 'data-cart-drawer': '' },
       h('header', null,
-        h('h2', null, t('Your bag', 'Handlekurven din', "Deine Tasche")),
+        h('h2', null, t('Your bag', 'Handlekurven din', "Dein Warenkorb")),
         h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen")),
       ),
       h('div', { 'data-drawer-cart-items': '' }),
       h('footer', null,
         h('p', null, h('span', null, t('Subtotal', 'Delsum', "Zwischensumme")), h('strong', { 'data-drawer-subtotal': '' }, 'NOK 0')),
-        h('a', { href: sitePath('/cart') }, t('View bag', 'Se handlekurven', "Tasche ansehen")),
+        h('a', { href: sitePath('/cart') }, t('View bag', 'Se handlekurven', "Warenkorb ansehen")),
       ),
     ),
   );
@@ -364,7 +380,7 @@ function renderDrawerCart() {
   } else {
     list.replaceChildren(
       h('div', { class: 'drawer-empty' },
-        h('p', null, t('Your bag is empty.', 'Handlekurven din er tom.', "Deine Tasche ist leer.")),
+        h('p', null, t('Your bag is empty.', 'Handlekurven din er tom.', "Dein Warenkorb ist leer.")),
         h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen")),
       ),
     );
@@ -389,7 +405,7 @@ function syncCartUpsells(items = readCart()) {
   if (upsellStatus) {
     upsellStatus.textContent = checkingUpsellStock
       ? t('Checking shoe-care availability…', 'Sjekker lagerstatus for skopleie …', "Verfügbarkeit der Schuhpflege wird geprüft…")
-      : upsellStockFailed ? t('We could not check shoe-care stock. Reopen your bag to try again.', 'Vi klarte ikke å sjekke lagerstatus for skopleie. Åpne handlekurven igjen for å prøve på nytt.', "Wir konnten den Bestand der Schuhpflege nicht prüfen. Öffne deine Tasche erneut, um es noch einmal zu versuchen.") : '';
+      : upsellStockFailed ? t('We could not check shoe-care stock. Reopen your bag to try again.', 'Vi klarte ikke å sjekke lagerstatus for skopleie. Åpne handlekurven igjen for å prøve på nytt.', "Wir konnten den Bestand der Schuhpflege nicht prüfen. Öffne deinen Warenkorb erneut, um es noch einmal zu versuchen.") : '';
     upsellStatus.hidden = !checkingUpsellStock && !upsellStockFailed;
   }
 }
@@ -490,7 +506,7 @@ const syncVariant = () => {
   add.disabled = !option?.value;
   add.dataset.notify = String(unavailable && !!option?.value);
   const mobileAction = document.querySelector('[data-mobile-purchase-action]');
-  if (mobileAction) mobileAction.textContent = !option?.value ? t('Choose size', 'Velg størrelse', "Größe wählen") : unknown ? t('Check availability', 'Sjekk tilgjengelighet', "Verfügbarkeit prüfen") : unavailable ? t('Notify me', 'Varsle meg', "Benachrichtige mich") : t(`Add to bag · ${money(option.dataset.price)}`, `Legg i handlekurv · ${money(option.dataset.price)}`, "Zur Tasche hinzufügen · " + (money(option.dataset.price)) + "");
+  if (mobileAction) mobileAction.textContent = !option?.value ? t('Choose size', 'Velg størrelse', "Größe wählen") : unknown ? t('Check availability', 'Sjekk tilgjengelighet', "Verfügbarkeit prüfen") : unavailable ? t('Notify me', 'Varsle meg', "Benachrichtige mich") : t(`Add to bag · ${money(option.dataset.price)}`, `Legg i handlekurv · ${money(option.dataset.price)}`, "In den Warenkorb · " + (money(option.dataset.price)) + "");
   document.querySelectorAll('[data-color-link]').forEach((link) => {
     try {
       const choices = JSON.parse(link.dataset.colorVariants);
@@ -727,7 +743,7 @@ const renderCart = () => {
   if (!items.length) {
     list.replaceChildren(
       h('div', { class: 'message-page' },
-        h('h2', null, t('Your bag is empty', 'Handlekurven er tom', "Deine Tasche ist leer")),
+        h('h2', null, t('Your bag is empty', 'Handlekurven er tom', "Dein Warenkorb ist leer")),
         h('p', null, h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen"))),
       ),
     );
@@ -795,7 +811,7 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
   try {
     const response = await fetch(sitePath('/reai/checkout/start'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ lines, initialDiscountCode, ...await checkoutAnalytics() }) });
     const payload = await response.json().catch(() => ({}));
-    if (submittedRevision !== cartRevision) throw new Error(t('Your bag changed. Please check out again.', 'Handlekurven ble endret. Gå til kassen på nytt.', "Deine Tasche wurde geändert. Bitte gehe erneut zur Kasse."));
+    if (submittedRevision !== cartRevision) throw new Error(t('Your bag changed. Please check out again.', 'Handlekurven ble endret. Gå til kassen på nytt.', "Dein Warenkorb wurde geändert. Bitte gehe erneut zur Kasse."));
     if (response.status === 409 && payload.code === 'INSUFFICIENT_STOCK' && Array.isArray(payload.stockIssues)) {
       checkoutStockIssues = new Map(payload.stockIssues.filter((issue) => lines.some((line) => line.variantId === issue.variantId && line.quantity === issue.requestedQuantity) && Number.isInteger(issue.maximumQuantity) && issue.maximumQuantity >= 0 && issue.maximumQuantity < issue.requestedQuantity).map((issue) => [issue.variantId, issue]));
       const items = storedCart().map((item) => {
@@ -808,7 +824,7 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
       const affected = items.filter((item) => checkoutStockIssues.has(item.variant));
       if (affected.length) {
         const names = affected.map((item) => `${item.title}${cartOptions(item) ? ` (${cartOptions(item)})` : ''}`).join('; ');
-        throw new Error(t(`Please update your bag: ${names}. See the highlighted items above.`, `Oppdater handlekurven: ${names}. Se de markerte varene over.`, "Bitte aktualisiere deine Tasche: " + (names) + ". Sieh dir die hervorgehobenen Artikel oben an."));
+        throw new Error(t(`Please update your bag: ${names}. See the highlighted items above.`, `Oppdater handlekurven: ${names}. Se de markerte varene over.`, "Bitte aktualisiere deinen Warenkorb: " + (names) + ". Sieh dir die hervorgehobenen Artikel oben an."));
       }
     }
     if (!response.ok || !payload.checkoutUrl) throw new Error(payload.detail || payload.error || t('Checkout could not be started.', 'Vi klarte ikke å starte betalingen.', "Der Checkout konnte nicht gestartet werden."));
