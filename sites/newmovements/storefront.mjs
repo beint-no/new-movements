@@ -1,5 +1,5 @@
 import { shippingCopy } from "./shipping.mjs";
-import { renderProductHighlights, renderCardHighlights } from "./product-highlights.mjs";
+import { renderProductHighlights, renderCardHighlights, productHighlightLabels } from "./product-highlights.mjs";
 import { GIFT_OFFER, giftOfferActive, giftOfferAttribute } from "./gift-offer.mjs";
 import { searchProducts } from "../../packages/reai-cloudflare-storefront/search.mjs";
 export { renderCheckoutPage } from "./checkout.mjs";
@@ -961,7 +961,9 @@ function colorProductUrl(product, view, selected) {
 }
 function productFacts(product, t) {
   const values = (key) => product.attributes?.find((attribute) => attribute.key === key)?.values.map((value) => value.label) || [];
-  const features = values("shoe-features").filter((value) => !/unisex/i.test(value));
+  // Models with badges list the same features here, so the two never disagree.
+  const badges = productHighlightLabels(product, t);
+  const features = badges.length ? badges : values("shoe-features").filter((value) => !/unisex/i.test(value));
   const materials = values("footwear-material");
   const material = materials.join(" / ") || product.material || "";
   const delicate = /suede|nubuck/i.test(material);
