@@ -1166,8 +1166,10 @@ if (newsletterPopup) {
     document.removeEventListener('keydown', escape);
     remember('dismissed');
   }
+  // On a phone the pop-up would cover the size picker, so product pages skip it there.
+  const mobileProductPage = document.querySelector('.product-layout') && window.matchMedia('(max-width: 700px)').matches;
   const arm = () => {
-    if (armed) return;
+    if (armed || (mobileProductPage && !forced)) return;
     armed = true;
     timer = setTimeout(show, 12000);
     window.addEventListener('scroll', onScroll, { passive: true });
