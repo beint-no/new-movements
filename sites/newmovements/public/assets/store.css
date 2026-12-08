@@ -1148,3 +1148,7 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .country-dialog .language-options a[aria-current]{border-color:#111;background:#111;color:#fff}
 /* Phones: four languages and the delivery country fill the bar, so the shipping line gets its own row above them. */
 @media(max-width:600px){.announcement{grid-template-columns:1fr;row-gap:2px;padding-block:6px}.announcement .announcement-text{text-align:center;text-wrap:balance}.announcement-tools{justify-self:center}}
+/* Hero buttons grow with longer translations instead of wrapping against the edge. */
+.home-hero-panel>span{padding-inline:18px;text-align:center;white-space:nowrap}
+@media(min-width:901px){.home-hero-panel>span,.home-hero-panel:last-child>span{width:auto;min-width:204px}}
+@media(max-width:900px){.home-hero-panel>span,.home-hero-panel:last-child>span{width:auto;min-width:160px}}

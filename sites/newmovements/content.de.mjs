@@ -76,7 +76,7 @@ export const CONTENT_PAGES = {
     "title": "Liefer- & Versandrichtlinie",
     "eyebrow": "Richtlinie",
     "heading": "Versand.",
-    "copy": "<p>Verfügbare Lieferdienste, Zielbeschränkungen und die bestätigte Lieferprognose werden im sicheren Checkout angezeigt. Steuern und Abgaben sind für jedes unterstützte Ziel enthalten. Die Lieferung erfolgt mit PostNord oder Bring in Norwegen und mit DHL Express in andere unterstützte Länder. Die PostNord-Lieferung innerhalb Norwegens ist kostenlos; für Bring fallen Versandkosten an. Für andere Länder fallen unterhalb der Freigrenze Versandkosten an. Wähle dein Lieferland im Store-Header, um Preise und Freigrenze zu sehen. Die Freigrenze gilt für Waren nach Rabatten, vor Versandkosten und Gutscheinzahlung. Bei der Lieferung wirst du nicht aufgefordert, Einfuhrabgaben zu zahlen.</p>"
+    "copy": "<p>Verfügbare Lieferdienste, Zielbeschränkungen und die bestätigte Lieferprognose werden im sicheren Checkout angezeigt. Alle Bestellungen werden Delivery Duty Paid (DDP) versendet, d. h. alle anfallenden Zölle und Kosten sind im Preis enthalten. Bei der Zustellung des Pakets fallen keine zusätzlichen Gebühren an. Die Lieferung erfolgt mit PostNord oder Bring in Norwegen und mit DHL Express in andere unterstützte Länder. Die PostNord-Lieferung innerhalb Norwegens ist kostenlos; für Bring fallen Versandkosten an. Für andere Länder fallen unterhalb der Freigrenze Versandkosten an. Wähle dein Lieferland im Store-Header, um Preise und Freigrenze zu sehen. Die Freigrenze gilt für Waren nach Rabatten, vor Versandkosten und Gutscheinzahlung. Bei der Lieferung wirst du nicht aufgefordert, Einfuhrabgaben zu zahlen.</p>"
   }
 };
 
