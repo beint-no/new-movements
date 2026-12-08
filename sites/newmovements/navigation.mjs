@@ -110,7 +110,7 @@ export function navigationMenus(t, store) {
         {
           title: t("Find us", "Finn oss", "Finde uns", "Nous trouver"),
           links: [
-            ["/pages/contact-us", "NM Community Center, Oslo"],
+            ["/pages/contact-us", t("Our Store at Steen &amp; Strøm, Oslo", "Vår butikk på Steen &amp; Strøm, Oslo", "Unser Store bei Steen &amp; Strøm, Oslo", "Notre boutique chez Steen &amp; Strøm, Oslo")],
             ["/pages/join", t("Join the community", "Bli med i fellesskapet", "Werde Teil der Community", "Rejoindre la communauté")],
             ["/pages/reviews", t("Customer reviews", "Kundeanmeldelser", "Kundenbewertungen", "Avis clients")],
           ],
@@ -119,7 +119,7 @@ export function navigationMenus(t, store) {
       tiles: [
         { href: "/pages/evensen-story", image: "/brand-assets/story-johnny.jpg", top: true, label: t("Our story", "Vår historie", "Unsere Geschichte", "Notre histoire") },
         { href: "/pages/materials", image: "/brand-assets/materials-craft.webp", label: t("Our craft", "Håndverket vårt", "Unser Handwerk", "Notre savoir-faire") },
-        { href: "/pages/contact-us", image: "/brand-assets/store-front.jpg", label: t("Store", "Butikken", "Store", "Boutique") },
+        { href: "/pages/contact-us", image: "/brand-assets/store-front.jpg", label: t("Our store", "Butikken vår", "Unser Store", "Notre boutique") },
       ],
     },
   ];
@@ -183,7 +183,7 @@ export function footerColumns(t) {
       ],
     },
     {
-      title: t("Recycling programme", "Resirkuleringsprogram", "Recyclingprogramm", "Programme de recyclage"),
+      title: t("Recycling programme", "Resirkulerings\u00ADprogram", "Recycling\u00ADprogramm", "Programme de recyclage"),
       links: [
         ["/pages/recycle", t("How it works", "Slik fungerer det", "So funktioniert es", "Comment ça marche")],
         ["/pages/recycle", t("20% off your next pair", "20 % rabatt på neste par", "20% Rabatt auf dein nächstes Paar", "20 % de réduction sur votre prochaine paire")],
