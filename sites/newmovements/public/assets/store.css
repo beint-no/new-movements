@@ -1130,11 +1130,17 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 /* Product pages: keep the newsletter pop-up off the size picker and buy button by placing it over the gallery. Phones skip it on product pages (store.js). */
 @media(min-width:901px){body:has(.product-layout) .nm-popup{right:auto;left:24px}}
 
-/* Language switch: only rendered when the market offers two languages (NO: NO/EN, EUR and CHF: EN/DE). */
-.announcement .language-switch{display:flex;align-items:center;gap:2px;margin-left:10px;padding-left:10px;border-left:1px solid #ffffff59}
-.announcement .language-switch a{color:#ffffffb3;font-size:.72rem;letter-spacing:.04em;text-decoration:none;padding:4px 5px;min-height:24px;display:inline-flex;align-items:center}
-.announcement .language-switch a:hover,.announcement .language-switch a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:3px}
-.announcement .language-switch a[aria-current]{color:#fff;font-weight:600}
+/* Black bar, right side: "EN | DE  │  Ship to: Germany". Languages appear only when the market offers two (NO: NO/EN, EUR and CHF: EN/DE). */
+.announcement-tools{justify-self:end;display:flex;align-items:center;gap:0}
+.announcement .language-switch{display:flex;align-items:center;margin-right:14px;padding-right:14px;border-right:1px solid #ffffffb3;align-self:stretch}
+.announcement .language-switch a{color:#ffffffcc;font-size:.72rem;letter-spacing:.06em;text-decoration:none;padding:4px 2px;min-height:24px;display:inline-flex;align-items:center}
+.announcement .language-switch a+a::before{content:"|";color:#ffffff80;margin:0 10px;font-weight:400;text-decoration:none;display:inline-block}
+.announcement .language-switch a:hover,.announcement .language-switch a:focus-visible{color:#fff}
+.announcement .language-switch a[aria-current]{color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.announcement .country-switcher [data-country-open]{display:inline-flex;align-items:center;gap:6px;letter-spacing:.02em}
+.announcement .country-switcher .country-name,.announcement .country-switcher .country-code{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.announcement .country-switcher [data-country-open]:hover .country-name{text-decoration-thickness:2px}
+@media(max-width:760px){.announcement .language-switch{margin-right:10px;padding-right:10px}.announcement .language-switch a+a::before{margin:0 7px}}
 .country-dialog .language-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}
 .country-dialog .language-options h3{flex-basis:100%;margin:0 0 2px;font-size:.78rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#666}
 .country-dialog .language-options a{border:1px solid #d4d4cd;padding:9px 16px;color:#111;text-decoration:none;font-size:.95rem}
