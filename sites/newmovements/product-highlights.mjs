@@ -13,8 +13,8 @@ const ALLROUNDER = ["gold-italian-leather", "running-shoe", "perforated"];
 const ORIGINAL = ["wave-design", "natural-recycled"];
 
 export const HIGHLIGHT_MODELS = Object.freeze({
-  "Cloud Boot": [...WINTER_BOOT, "rubber-grip-sole"],
-  "Low Cloud": [...WINTER_BOOT, "rubber-grip-sole"],
+  "Cloud Boot": [...WINTER_BOOT, "thick-cowhide", "rubber-grip-sole"],
+  "Low Cloud": [...WINTER_BOOT, "thick-cowhide", "rubber-grip-sole"],
   "Space Boot": SIDE_ZIP_BOOT,
   "High Space Boot": SIDE_ZIP_BOOT,
   "Zipper Boot": SIDE_ZIP_BOOT,
@@ -52,7 +52,9 @@ const BADGES = {
   "water-repellent": [DROP, "Water-repellent", "Vannavvisende", "Wasserabweisend"],
   "water-resistant": [DROP, "Water-resistant", "Vannavvisende", "Wasserabweisend"],
   "wool-lining": [WOOL, "100% wool lining", "100 % ullfôr", "100 % Wollfutter"],
-  "rubber-grip-sole": [SOLE, "Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle"],
+  // The badge stays short; the Features section spells out the grip.
+  "rubber-grip-sole": [SOLE, "Rubber sole", "Gummisåle", "Gummisohle", ["Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle"]],
+  "thick-cowhide": [LEATHER, "Thick cowhide", "Tykt kuskinn", "Dickes Rindsleder"],
   "natural-recycled-sole": [SOLE, "Natural and recycled rubber sole", "Såle av naturlig og resirkulert gummi", "Sohle aus Natur- und Recyclinggummi"],
   "light-anti-slip-sole": [SOLE, "Lightweight anti-slip sole", "Lett, sklisikker såle", "Leichte, rutschfeste Sohle"],
   "rubber-rand": [SOLE, "Rubber rand", "Gummirand", "Gummirand"],
@@ -112,10 +114,12 @@ export function productHighlights(product) {
   return keys.filter((key) => (BACKED_BY[key] || (() => true))(product));
 }
 
-const label = (key, t) => t(...BADGES[key].slice(1));
+const label = (key, t) => t(...BADGES[key].slice(1, 4));
+// The Features section uses a badge's longer wording when it has one.
+const longLabel = (key, t) => t(...(BADGES[key][4] || BADGES[key].slice(1, 4)));
 
 /** Badge labels, for the Features section on the product page. */
-export const productHighlightLabels = (product, t) => productHighlights(product).map((key) => label(key, t));
+export const productHighlightLabels = (product, t) => productHighlights(product).map((key) => longLabel(key, t));
 
 /** Badges under the product name on the product page. */
 export function renderProductHighlights(product, t, escapeHtml) {
