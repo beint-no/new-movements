@@ -744,6 +744,45 @@ document.querySelector('.product-thumbs')?.addEventListener('click', (event) => 
   document.querySelectorAll('[data-gallery-url]').forEach((item) => item.setAttribute('aria-current', String(item === button)));
 });
 
+// Swipe between product images on touch screens (Martin, 2026-12-09): a horizontal swipe on the
+// main image selects the next or previous thumbnail; a tap still opens the zoom.
+const galleryMain = document.querySelector('[data-gallery-main]');
+const galleryThumbs = [...document.querySelectorAll('[data-gallery-url]')];
+if (galleryMain && galleryThumbs.length > 1) {
+  let swipeStart = null;
+  let swiped = false;
+  const showImage = (step) => {
+    const current = galleryThumbs.findIndex((item) => item.getAttribute('aria-current') === 'true');
+    const next = galleryThumbs[(Math.max(current, 0) + step + galleryThumbs.length) % galleryThumbs.length];
+    next.click();
+    next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  };
+  galleryMain.addEventListener('touchstart', (event) => {
+    const touch = event.touches[0];
+    swipeStart = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+  }, { passive: true });
+  galleryMain.addEventListener('touchend', (event) => {
+    if (!swipeStart) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipeStart.x;
+    const dy = touch.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    swiped = true;
+    showImage(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  // A swipe must not also open the zoom dialog.
+  galleryMain.addEventListener('click', (event) => {
+    if (!swiped) return;
+    swiped = false;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }, true);
+  galleryMain.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); showImage(event.key === 'ArrowRight' ? 1 : -1); }
+  });
+}
+
 const cartRoot = document.querySelector('[data-cart-root]');
 const checkoutButtons = [...document.querySelectorAll('[data-checkout-start]')];
 let checkoutPending = false;

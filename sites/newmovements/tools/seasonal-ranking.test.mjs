@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MIN_PROVEN_SALES, isWinterSeason, rankForWinter } from "../seasonal-ranking.mjs";
+import { FEATURED_MODELS, MIN_PROVEN_SALES, isWinterSeason, rankForWinter } from "../seasonal-ranking.mjs";
 import { renderCollectionPage } from "../storefront.mjs";
 
 const at = (iso) => new Date(iso);
@@ -119,8 +119,9 @@ const store = {
 // Only the page body counts: the Men and Women menus link bestsellers too.
 const gridOrder = (html) => [...new Set([...html.slice(html.indexOf("<main"), html.indexOf("</main>")).matchAll(/href="\/products\/([a-z0-9-]+)/g)].map((match) => match[1]))];
 // The page test passes its own sales so a weekly refresh of winter-sales.mjs cannot change the outcome.
-const render = (handle, now, query = "", newArrivals = []) => renderCollectionPage(store, handle, {
-  now, winterSales: sales, newArrivals, url: new URL(`https://newmovements.com/collections/${handle}${query}`),
+// The rules below are tested without the fixed model order; it has its own test at the end.
+const render = (handle, now, query = "", newArrivals = [], featuredModels = []) => renderCollectionPage(store, handle, {
+  now, winterSales: sales, newArrivals, featuredModels, url: new URL(`https://newmovements.com/collections/${handle}${query}`),
 });
 
 test("the Men and Women pages show best sellers, then winter shoes, then the rest in winter", () => {
@@ -138,4 +139,14 @@ test("new arrivals lead the rendered Men and Women pages", () => {
 test("the pages keep the Featured order out of season and when another sort is chosen", () => {
   assert.deepEqual(gridOrder(render("men", at("2026-06-15T12:00:00Z"))), handlesInOrder);
   assert.deepEqual(gridOrder(render("men", winterNow, "?sort_by=title-ascending")), [...handlesInOrder].sort());
+});
+
+test("the featured models lead in their set order, ahead of new arrivals and best sellers", () => {
+  const list = ["zen-white", "allrounder-y-white", "cloud-boot-black", "norwegian-sneaker-dark-blue", "low-cloud-black", "space-boot-black", "low-cloud-boot-night-blue", "high-space-boot-black"].map((handle) => ({ handle }));
+  const ranked = handles(rankForWinter(list, "men", {
+    winterHandles: [], now: winterNow, sales: { men: { "zen-white": 40, "high-space-boot-black": 9 } },
+    newArrivals: fresh(["low-cloud-boot-night-blue", "2026-11-17"]), featuredModels: FEATURED_MODELS,
+  }));
+  assert.deepEqual(ranked, ["high-space-boot-black", "space-boot-black", "low-cloud-boot-night-blue", "low-cloud-black", "cloud-boot-black", "norwegian-sneaker-dark-blue", "allrounder-y-white", "zen-white"]);
+  assert.deepEqual(gridOrder(render("men", winterNow, "", [], FEATURED_MODELS)).slice(0, 2), ["cloud-boot-black", "allrounder-y-smooth-forest"]);
 });

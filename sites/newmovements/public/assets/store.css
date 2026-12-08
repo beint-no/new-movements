@@ -1279,3 +1279,25 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .footer-columns h2{max-width:100%;overflow-wrap:break-word}
 /* Mobile overflow fixes: long words in headings, wide buttons */
 @media(max-width:600px){main h1,main h2{overflow-wrap:break-word;hyphens:auto}.journal-article>footer{flex-wrap:wrap;gap:10px}.journal-article>footer a{flex:1 1 auto;justify-content:center;text-align:center}.outline-button{width:auto;max-width:100%;text-align:center;padding:12px 20px}}
+/* Homepage review teaser (slim trust strip) */
+.review-teaser{display:grid;justify-items:center;gap:22px;width:min(100% - 2*var(--pad),1100px);margin:0 auto;padding:56px 0;border-top:1px solid var(--line);text-align:center}
+.review-teaser-score{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:0;font-size:.95rem}
+.review-teaser-stars{letter-spacing:.12em}
+.review-teaser-quotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px)}
+.review-teaser figure{margin:0}
+.review-teaser blockquote{margin:0 0 10px;font-size:clamp(1.05rem,1.6vw,1.3rem);line-height:1.45}
+.review-teaser figcaption{color:#666;font-size:.85rem}
+.review-teaser>a{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:700px){.review-teaser{padding:44px 0}.review-teaser-quotes{grid-template-columns:1fr;gap:28px}}
+/* Product gallery: let horizontal swipes reach the gallery script */
+.product-main{touch-action:pan-y pinch-zoom}
+/* Mobile footer perks: more air between each promise, like the reference layout */
+@media(max-width:900px){.footer-perks{gap:44px;padding:56px 24px 64px}.footer-perks li{gap:10px}}
+/* Contact page: store intro, directions/contact links, company line */
+.contact-details h2{margin:0 0 14px;font-size:clamp(1.4rem,2.4vw,1.9rem);font-weight:400;letter-spacing:-.01em}
+.contact-details h2:not(:first-child){margin-top:40px}
+.contact-details .contact-actions{display:flex;flex-wrap:wrap;gap:12px 32px}
+.contact-details .contact-actions a{text-decoration:none;color:#555}
+.contact-details .contact-actions a:hover{color:#111;text-decoration:underline}
+.contact-details .contact-company{color:#666;font-size:.88rem}
+.contact-details address{margin:0 0 18px}
