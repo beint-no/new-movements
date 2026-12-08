@@ -233,67 +233,78 @@ menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('ari
 mobileNav?.addEventListener('click', (event) => { if (event.target.closest('a')) setMenu(false); });
 window.addEventListener('resize', () => { if (mobileNav?.classList.contains('is-open')) syncMobileNavTop(); });
 
-const megaToggle = document.querySelector('[data-mega-toggle]');
-const megaMenu = document.querySelector('[data-mega-menu]');
-const aboutToggle = document.querySelector('[data-about-toggle]');
-const aboutMenu = document.querySelector('[data-about-menu]');
+// Men, Women and About open wide panels on hover, focus or click; only one is open at a time.
+const navToggles = [...document.querySelectorAll('[data-nav-toggle]')];
 const megaBackdrop = document.querySelector('[data-mega-backdrop]');
-let navCloseTimer = 0;
-const setDropdownState = (toggle, menu, open) => {
-  if (!toggle || !menu) return;
-  toggle.setAttribute('aria-expanded', String(open));
-  menu.setAttribute('aria-hidden', String(!open));
-  menu.dataset.open = String(open);
-  menu.inert = !open;
-};
-const syncDropdownBackdrop = () => {
-  const open = megaToggle?.getAttribute('aria-expanded') === 'true' || aboutToggle?.getAttribute('aria-expanded') === 'true';
-  document.body.classList.toggle('mega-open', open);
-};
-const setMegaMenu = (open) => {
-  if (!megaToggle || !megaMenu) return;
-  clearTimeout(navCloseTimer);
-  if (open) setDropdownState(aboutToggle, aboutMenu, false);
-  setDropdownState(megaToggle, megaMenu, open);
-  syncDropdownBackdrop();
-};
-const setAboutMenu = (open) => {
-  if (!aboutToggle || !aboutMenu) return;
-  clearTimeout(navCloseTimer);
-  if (open) setDropdownState(megaToggle, megaMenu, false);
-  setDropdownState(aboutToggle, aboutMenu, open);
-  syncDropdownBackdrop();
-};
-megaToggle?.addEventListener('click', () => {
-  const supportsHover = window.matchMedia('(hover: hover)').matches;
-  setMegaMenu(supportsHover || megaToggle.getAttribute('aria-expanded') !== 'true');
+const navPanelFor = (toggle) => document.getElementById(toggle.getAttribute('aria-controls'));
+// Panel and mobile-menu images carry data-nav-src and load the first time they are shown.
+const loadNavImages = (root) => root?.querySelectorAll('img[data-nav-src]').forEach((image) => {
+  image.src = image.dataset.navSrc;
+  image.removeAttribute('data-nav-src');
 });
-const scheduleDropdownClose = (close) => {
+let navCloseTimer = 0;
+const setNavPanel = (toggle, open) => {
   clearTimeout(navCloseTimer);
-  navCloseTimer = setTimeout(close, 140);
+  for (const item of navToggles) {
+    const isOpen = open && item === toggle;
+    const panel = navPanelFor(item);
+    item.setAttribute('aria-expanded', String(isOpen));
+    if (!panel) continue;
+    panel.setAttribute('aria-hidden', String(!isOpen));
+    panel.dataset.open = String(isOpen);
+    panel.inert = !isOpen;
+    if (isOpen) loadNavImages(panel);
+  }
+  document.body.classList.toggle('mega-open', navToggles.some((item) => item.getAttribute('aria-expanded') === 'true'));
+};
+const closeNavPanels = () => setNavPanel(null, false);
+const scheduleDropdownClose = () => {
+  clearTimeout(navCloseTimer);
+  navCloseTimer = setTimeout(closeNavPanels, 140);
 };
 const cancelDropdownClose = () => clearTimeout(navCloseTimer);
-megaToggle?.addEventListener('mouseenter', () => setMegaMenu(true));
-megaToggle?.addEventListener('mouseleave', () => scheduleDropdownClose(() => setMegaMenu(false)));
-megaToggle?.addEventListener('focus', () => setMegaMenu(true));
-megaMenu?.addEventListener('mouseenter', cancelDropdownClose);
-megaMenu?.addEventListener('mouseleave', () => scheduleDropdownClose(() => setMegaMenu(false)));
-aboutToggle?.addEventListener('mouseenter', () => setAboutMenu(true));
-aboutToggle?.addEventListener('mouseleave', () => scheduleDropdownClose(() => setAboutMenu(false)));
-aboutToggle?.addEventListener('focus', () => setAboutMenu(true));
-aboutMenu?.addEventListener('mouseenter', cancelDropdownClose);
-aboutMenu?.addEventListener('mouseleave', () => scheduleDropdownClose(() => setAboutMenu(false)));
-megaBackdrop?.addEventListener('click', () => { setMegaMenu(false); setAboutMenu(false); });
-document.addEventListener('focusin', (event) => {
-  if (megaToggle?.getAttribute('aria-expanded') === 'true' && !megaToggle.contains(event.target) && !megaMenu?.contains(event.target)) setMegaMenu(false);
-  if (aboutToggle?.getAttribute('aria-expanded') === 'true' && !aboutToggle.contains(event.target) && !aboutMenu?.contains(event.target)) setAboutMenu(false);
+for (const toggle of navToggles) {
+  const panel = navPanelFor(toggle);
+  toggle.addEventListener('click', () => {
+    const supportsHover = window.matchMedia('(hover: hover)').matches;
+    setNavPanel(toggle, supportsHover || toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  toggle.addEventListener('mouseenter', () => setNavPanel(toggle, true));
+  toggle.addEventListener('mouseleave', scheduleDropdownClose);
+  toggle.addEventListener('focus', () => setNavPanel(toggle, true));
+  panel?.addEventListener('mouseenter', cancelDropdownClose);
+  panel?.addEventListener('mouseleave', scheduleDropdownClose);
+}
+megaBackdrop?.addEventListener('click', closeNavPanels);
+const insideNav = (target) => navToggles.some((toggle) => toggle.contains(target) || navPanelFor(toggle)?.contains(target));
+document.addEventListener('focusin', (event) => { if (!insideNav(event.target)) closeNavPanels(); });
+document.addEventListener('pointerdown', (event) => { if (!insideNav(event.target)) closeNavPanels(); });
+document.addEventListener('keydown', (event) => {
+  const open = navToggles.find((toggle) => toggle.getAttribute('aria-expanded') === 'true');
+  if (event.key === 'Escape' && open) { closeNavPanels(); open.focus(); }
 });
-document.addEventListener('pointerdown', (event) => {
-  if (megaToggle?.getAttribute('aria-expanded') === 'true' && !megaToggle.contains(event.target) && !megaMenu?.contains(event.target)) setMegaMenu(false);
-  if (aboutToggle?.getAttribute('aria-expanded') === 'true' && !aboutToggle.contains(event.target) && !aboutMenu?.contains(event.target)) setAboutMenu(false);
-});
-setMegaMenu(false);
-setAboutMenu(false);
+closeNavPanels();
+
+// Mobile menu tabs (Men, Women, About); Reviews is a plain link.
+const mobileTabs = [...document.querySelectorAll('[data-mnav-tab]')];
+const selectMobileTab = (tab) => {
+  for (const item of mobileTabs) {
+    const selected = item === tab;
+    item.setAttribute('aria-selected', String(selected));
+    const panel = document.getElementById(item.getAttribute('aria-controls'));
+    if (panel) panel.hidden = !selected;
+  }
+};
+mobileTabs.forEach((tab) => tab.addEventListener('click', () => selectMobileTab(tab)));
+menuButton?.addEventListener('click', () => loadNavImages(mobileNav));
+
+// "Ship to" in the mobile menu and the footer opens the header's country dialog.
+document.querySelectorAll('[data-country-proxy]').forEach((button) => button.addEventListener('click', () => {
+  setMenu(false);
+  const opener = document.querySelector('[data-country-open]');
+  if (opener && !opener.hidden) opener.click();
+  else document.querySelector('[data-market-select]')?.focus();
+}));
 
 const backdrop = document.querySelector('[data-drawer-backdrop]');
 const searchDrawer = document.querySelector('[data-search-drawer]');
@@ -343,7 +354,7 @@ document.querySelectorAll('[data-cart-open], .utility-nav a[href$="/cart"], .sit
 document.querySelectorAll('[data-drawer-close]').forEach((button) => button.addEventListener('click', closeDrawers));
 backdrop?.addEventListener('click', closeDrawers);
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') { setMenu(false); setMegaMenu(false); setAboutMenu(false); closeDrawers(); }
+  if (event.key === 'Escape') { setMenu(false); closeNavPanels(); closeDrawers(); }
 });
 
 function renderDrawerCart() {

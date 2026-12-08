@@ -644,6 +644,25 @@ export const EDITORIAL_IMAGES = {
     ],
     "sourceHash": "79c9e01b466e9c014edb4e602306432ae19a45d62e5b887e0210c2f54a536176"
   },
+  "/brand-assets/store-front.jpg": {
+    "width": 1234,
+    "height": 988,
+    "renditions": [
+      {
+        "width": 640,
+        "url": "/brand-assets/store-front.jpg.640.4e73e0c40190e4c7.avif"
+      },
+      {
+        "width": 960,
+        "url": "/brand-assets/store-front.jpg.960.53bf3fee9af0629f.avif"
+      },
+      {
+        "width": 1234,
+        "url": "/brand-assets/store-front.jpg.1234.36970aa401e2a0da.avif"
+      }
+    ],
+    "sourceHash": "d02669b8b66386fa0e76fc78945cb03bfc609b2f0aaa1ca32f8e3d70a46fcf2c"
+  },
   "/brand-assets/story-johnny.jpg": {
     "width": 1318,
     "height": 1785,

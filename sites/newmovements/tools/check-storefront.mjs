@@ -70,9 +70,28 @@ assert.match(home, /https:\/\/app\.reai\.no\/media\/product-images/);
 assert.doesNotMatch(home, /cdn\.shopify\.com|assets\/products|catalog\.json/);
 assert.match(home, new RegExp(STORE_SCRIPT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 assert.match(home, new RegExp(STORE_STYLE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-assert.match(home, /data-mega-menu data-open="false" aria-hidden="true"/);
+// Men, Women and About open panels with three lazily loaded image tiles; Join and Reviews are links.
+for (const key of ["men", "women", "about"]) {
+  assert.match(home, new RegExp(`data-nav-toggle aria-expanded="false" aria-controls="nav-${key}"`));
+  assert.match(home, new RegExp(`id="nav-${key}" data-nav-panel data-open="false" aria-hidden="true" inert>`));
+  assert.match(home, new RegExp(`id="mnav-${key}" role="tabpanel"`));
+}
+// Only About has image tiles (Martin, 2026-12-08); Men and Women are links only.
+assert.equal(home.match(/class="nav-panel-tiles">(?:<a class="nav-tile[^]*?<\/a>){3}<\/div>/g)?.length, 1);
+assert.match(home, /data-nav-src="\/brand-assets\/store-front\.jpg\.640\.[0-9a-f]+\.avif"/);
+assert.match(home, /<footer class="site-footer"><ul class="footer-perks">/);
+assert.doesNotMatch(home, /href="https:\/\/reai\.no"/);
+assert.match(home, /class="nav-tile nav-tile--top" href="\/pages\/evensen-story"/);
+assert.match(home, /<img alt="" data-nav-src="\/brand-assets\/story-johnny\.jpg\.640\.[0-9a-f]+\.avif"/);
+assert.match(home, /class="desktop-nav"[^]*?href="\/pages\/join">Join<\/a><a href="\/pages\/reviews">Reviews<\/a><\/nav>/);
 assert.match(home, /data-mega-backdrop aria-hidden="true"/);
-assert.doesNotMatch(home, /data-mega-menu hidden/);
+const reviewsPage = renderPage(store, "/pages/reviews");
+assert.match(reviewsPage, /<h1>What our customers say<\/h1>/);
+assert.match(reviewsPage, /class="reviews-stats"/);
+assert.doesNotMatch(reviewsPage, /1916<\/dd>/);
+// The shipping policy always names free DHL Express abroad in its lead.
+assert.match(renderPage(store, "/policies/shipping-policy"), /class="policy-lead">[^<]*DHL Express/);
+assert.equal(reviewsPage.match(/class="reviews-item"/g)?.length, 6);
 assert.match(home, /aria-label="Klarna"/);
 
 const productPage = renderProductPage(store, product, {
@@ -109,21 +128,21 @@ assert.match(story, /Johnny Evensen/);
 assert.match(story, /Rolf Johnny Evensen/);
 assert.match(story, /Knut Evensen/);
 assert.match(story, /Martin Evensen/);
-assert.match(story, /Fresh off the truck/);
+assert.match(story, /<h2 id="(?:story-products|materials-arrivals)-title">New arrivals<\/h2>/);
 assert.match(story, /<p>2(?:&nbsp;|\s)595<\/p>/);
-assert.match(story, /data-about-menu/);
+assert.match(story, /id="nav-about" data-nav-panel/);
 
 const journal = renderPage(store, "/blogs/news");
 assert.match(journal, /<h1>Stories<\/h1>/);
 assert.match(journal, /journal-card--1/);
 assert.match(journal, /brand-assets\/journal\/finansavisen-card\.webp/);
-assert.match(journal, /blogs\/news\/allrounder/);
-assert.match(journal, /blogs\/news\/circularity/);
 assert.match(journal, /Norway's leading financial newspaper ran a piece/);
-assert.match(journal, /Zen: Where Minimalism Meets Movement/);
-assert.match(journal, /Dear NM friends, here is an update/);
+// Archived 2026-12-08 (Martin): still reachable by URL, no longer listed; cards show no author.
+assert.doesNotMatch(journal, /blogs\/news\/(?:allrounder|circularity|product-story-zen-mindful-design-for-modern-movement|an-update-from-our-founder-and-designer)"/);
+assert.doesNotMatch(journal, /Steve Tolo|Anita Amnzadeh/);
+assert.match(renderPage(store, "/blogs/news/circularity"), /Thoughts on Circularity/);
 assert.doesNotMatch(journal, /cdn\.shopify\.com|new-movements-sneakers-and-fashion/);
-assert.match(journal, /data-about-toggle/);
+assert.match(journal, /aria-controls="nav-about"/);
 assert.match(journal, /class="site-footer"/);
 assert.match(journal, new RegExp(STORE_STYLE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
@@ -212,13 +231,14 @@ assert.match(materials, /Master Your Materials/);
 assert.match(materials, /materials-recycled-rubber\.webp/);
 assert.match(materials, /materials-craft\.webp/);
 assert.match(materials, /Shoe Care/);
-assert.match(materials, /Fresh off the truck/);
+assert.match(materials, /<h2 id="(?:story-products|materials-arrivals)-title">New arrivals<\/h2>/);
 assert.match(materials, /story-product-rail/);
-assert.match(materials, /data-mega-toggle/);
+assert.match(materials, /data-nav-toggle/);
 
 const recycle = renderPage(store, "/pages/recycle");
 assert.match(recycle, /static-page--recycle/);
-assert.match(recycle, /<h1>Why We Recycle<\/h1>/);
+assert.match(recycle, /<h1>Made to last, made to come back<\/h1>/);
+assert.match(recycle, /<ol><li>Bring your worn-out/);
 assert.doesNotMatch(recycle, /20% recycle/);
 assert.match(recycle, /maps\.app\.goo\.gl\/TheZsfUEc8qxNy2j8/);
 
@@ -259,7 +279,7 @@ assert.equal((home.match(/data-help-item/g) || []).length, (helpPage.match(/<det
 assert.match(cart, /data-cart-root/);
 assert.match(cart, /data-checkout-start/);
 assert.match(story, /story-product-rail/);
-assert.match(story, /data-mega-toggle/);
+assert.match(story, /data-nav-toggle/);
 
 const collection = renderCollectionPage(store, "sneakers");
 assert.match(collection, /data-filter-count>1<\/b> items/);
@@ -435,7 +455,7 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.doesNotMatch(renderSitemap(giftStore), /products\/gift-card/);
   // Without a published gift card the page stays customer care.
   assert.doesNotMatch(renderPage(store, "/pages/gift-cards"), /class="gift-card-page"/);
-  // The mobile menu and footer link the gift card page, like the desktop Shop menu.
+  // The mobile menu and footer link the gift card page, like the desktop Men and Women menus.
   const allCollectionHtml = renderCollectionPage(giftStore, "all");
   assert.match(allCollectionHtml, /<nav class="mobile-nav"[^]*?href="\/pages\/gift-cards">Gift card<\/a>[^]*?<\/nav>/);
   assert.match(allCollectionHtml, /<footer class="site-footer"[^]*?href="\/pages\/gift-cards">Gift card<\/a>[^]*?<\/footer>/);
