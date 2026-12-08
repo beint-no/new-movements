@@ -10,8 +10,9 @@ trackCheckout(state);
 void trackPurchase(state);
 const no = /^no|^nb|^nn/.test(state.locale);
 const de = /^de(?:-|$)/i.test(state.locale);
-const t = (en, nb, german) => de && german !== undefined ? german : no ? nb : en;
-const money = (v) => new Intl.NumberFormat(de ? 'de-DE' : no ? 'nb-NO' : 'en-GB', { style: 'currency', currency: state.currency }).format(Number(v));
+const fr = /^fr(?:-|$)/i.test(state.locale);
+const t = (en, nb, german, french) => fr && french !== undefined ? french : de && german !== undefined ? german : no ? nb : en;
+const money = (v) => new Intl.NumberFormat(fr ? 'fr-FR' : de ? 'de-DE' : no ? 'nb-NO' : 'en-GB', { style: 'currency', currency: state.currency }).format(Number(v));
 const form = document.querySelector('[data-details-form]');
 const errorBox = document.querySelector('[data-error]');
 const status = document.querySelector('[data-save-status]');
@@ -78,7 +79,7 @@ function markGiftLine() {
     if (active && state.lines[index]?.variantId === giftVariant) {
       const badge = document.createElement('span');
       badge.className = 'gift-badge';
-      badge.textContent = t('Gift', 'Gave', 'Geschenk');
+      badge.textContent = t('Gift', 'Gave', 'Geschenk', 'Cadeau');
       node.querySelector('strong')?.after(badge);
     }
   });
@@ -134,14 +135,14 @@ function refresh(next) {
   trackCheckout(state);
   rememberDraft();
   text('[data-subtotal]', money(state.subtotal)); text('[data-total]', money(state.total)); text('[data-mobile-total]', money(state.total));
-  text('[data-shipping-price]', state.shippingGross == null ? t('Choose delivery','Velg levering', "Lieferung wählen") : Number(state.shippingGross) === 0 ? t('Free','Gratis', "Kostenlos") : money(state.shippingGross));
-  text('[data-discount-name]',giftOffer && state.discountCode===giftOffer.code ? t('Free waterproofing spray','Gratis impregneringsspray','Gratis Imprägnierspray') : state.discountCode || ''); markGiftLine(); text('[data-discount-amount]',money(-(state.discountGross || 0)));
+  text('[data-shipping-price]', state.shippingGross == null ? t('Choose delivery','Velg levering', "Lieferung wählen", 'Choisir la livraison') : Number(state.shippingGross) === 0 ? t('Free','Gratis', "Kostenlos", 'Gratuit') : money(state.shippingGross));
+  text('[data-discount-name]',giftOffer && state.discountCode===giftOffer.code ? t('Free waterproofing spray','Gratis impregneringsspray','Gratis Imprägnierspray', 'Spray imperméabilisant offert') : state.discountCode || ''); markGiftLine(); text('[data-discount-amount]',money(-(state.discountGross || 0)));
   document.querySelector('[data-discount-row]').hidden = !state.discountCode;
   text('[data-gift-card-name]', state.giftCardCode ? '•••• ' + state.giftCardCode.slice(-4) : '');
   text('[data-gift-card-amount]', money(-(state.giftCardAmount || 0)));
   document.querySelector('[data-gift-card-row]').hidden = !state.giftCardCode;
-  text('[data-total-label]', state.giftCardCode ? t('Left to pay','Å betale','Noch zu zahlen') : t('Total','Totalt','Gesamt'));
-  if (state.currency === 'NOK') text('[data-tax]', t('Including VAT','Inkludert MVA', "Inklusive MwSt.") + ' ' + money(state.vat));
+  text('[data-total-label]', state.giftCardCode ? t('Left to pay','Å betale','Noch zu zahlen', 'Reste à payer') : t('Total','Totalt','Gesamt', 'Total'));
+  if (state.currency === 'NOK') text('[data-tax]', t('Including VAT','Inkludert MVA', "Inklusive MwSt.", 'TVA incluse') + ' ' + money(state.vat));
 }
 async function api(suffix = '', method = 'GET', body, idempotencyKey, signal) {
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 20000);
@@ -150,17 +151,17 @@ async function api(suffix = '', method = 'GET', body, idempotencyKey, signal) {
       ...(body ? { headers: { 'Content-Type': 'application/json', ...(suffix==='/change-country'?{'Idempotency-Key':idempotencyKey || crypto.randomUUID()}:{}) }, body: JSON.stringify(body) } : {}) });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      let detail = result.detail || result.error || t('We could not update checkout. Please try again.','Vi kunne ikke oppdatere kassen. Prøv igjen.', "Wir konnten den Checkout nicht aktualisieren. Bitte versuche es erneut.");
+      let detail = result.detail || result.error || t('We could not update checkout. Please try again.','Vi kunne ikke oppdatere kassen. Prøv igjen.', "Wir konnten den Checkout nicht aktualisieren. Bitte versuche es erneut.", 'Nous n’avons pas pu mettre à jour le paiement. Veuillez réessayer.');
       if (response.status === 409) {
         conflict = true;
-        detail = result.code === 'INSUFFICIENT_STOCK' ? (result.stockIssues || []).map(i=>`${i.title}: ${i.maximumQuantity === 0 ? t('sold out','utsolgt', "ausverkauft") : t('quantity unavailable','antallet er ikke tilgjengelig', "Menge nicht verfügbar")}`).join('. ') || detail : t('Checkout changed in another tab or payment has started. Refresh this page to continue.','Kassen er endret i en annen fane eller betalingen har startet. Last inn siden på nytt for å fortsette.', "Der Checkout wurde in einem anderen Tab geändert oder die Zahlung wurde gestartet. Aktualisiere diese Seite, um fortzufahren.");
+        detail = result.code === 'INSUFFICIENT_STOCK' ? (result.stockIssues || []).map(i=>`${i.title}: ${i.maximumQuantity === 0 ? t('sold out','utsolgt', "ausverkauft", 'épuisé') : t('quantity unavailable','antallet er ikke tilgjengelig', "Menge nicht verfügbar", 'quantité indisponible')}`).join('. ') || detail : t('Checkout changed in another tab or payment has started. Refresh this page to continue.','Kassen er endret i en annen fane eller betalingen har startet. Last inn siden på nytt for å fortsette.', "Der Checkout wurde in einem anderen Tab geändert oder die Zahlung wurde gestartet. Aktualisiere diese Seite, um fortzufahren.", 'La commande a été modifiée dans un autre onglet ou le paiement a commencé. Actualisez cette page pour continuer.');
       }
       throw new Error(detail);
     }
     return result;
   } catch (error) {
     if (signal?.aborted) throw error;
-    if (error.name === 'AbortError') throw new Error(t('This is taking longer than expected. Refresh to check the saved checkout before trying again.','Dette tar lengre tid enn forventet. Last inn siden på nytt for å sjekke lagrede detaljer før du prøver igjen.', "Das dauert länger als erwartet. Aktualisiere die Seite, um den gespeicherten Checkout zu prüfen, bevor du es erneut versuchst."));
+    if (error.name === 'AbortError') throw new Error(t('This is taking longer than expected. Refresh to check the saved checkout before trying again.','Dette tar lengre tid enn forventet. Last inn siden på nytt for å sjekke lagrede detaljer før du prøver igjen.', "Das dauert länger als erwartet. Aktualisiere die Seite, um den gespeicherten Checkout zu prüfen, bevor du es erneut versuchst.", 'Cela prend plus de temps que prévu. Actualisez la page pour vérifier la commande enregistrée avant de réessayer.'));
     throw error;
   } finally { clearTimeout(timeout); }
 }
@@ -170,17 +171,17 @@ function enqueue(task) {
   return operation;
 }
 async function save(extra = {}, complete = false) {
-  if (conflict) throw new Error(t('Refresh this page before continuing.','Last inn siden på nytt før du fortsetter.', "Aktualisiere diese Seite, bevor du fortfährst."));
+  if (conflict) throw new Error(t('Refresh this page before continuing.','Last inn siden på nytt før du fortsetter.', "Aktualisiere diese Seite, bevor du fortfährst.", 'Actualisez cette page avant de continuer.'));
   const c = customer();
   return enqueue(async () => {
-    if (conflict) throw new Error(t('Refresh this page before continuing.','Last inn siden på nytt før du fortsetter.', "Aktualisiere diese Seite, bevor du fortfährst."));
-    if (status) status.textContent = t('Saving…','Lagrer…', "Wird gespeichert…");
+    if (conflict) throw new Error(t('Refresh this page before continuing.','Last inn siden på nytt før du fortsetter.', "Aktualisiere diese Seite, bevor du fortfährst.", 'Actualisez cette page avant de continuer.'));
+    if (status) status.textContent = t('Saving…','Lagrer…', "Wird gespeichert…", 'Enregistrement…');
     // The server may accept this save even if navigation interrupts its reply.
     lastSentCustomer=c;rememberDraft();
     const next = await api('', 'PATCH', { revision:state.revision, customer:c, complete, marketingConsent:marketingAllowed(), ...extra });
     lastSentCustomer=null;
     refresh(next);
-    if (status) status.textContent = t('Saved','Lagret', "Gespeichert");
+    if (status) status.textContent = t('Saved','Lagret', "Gespeichert", 'Enregistré');
     return next;
   });
 }
@@ -200,9 +201,9 @@ function validateDetails() {
     const input=form.elements.namedItem(name);if(!input)continue;
     clearFieldError(input);
     let detail='';
-    if(input.required && !input.value.trim())detail=t('Please complete this required field.','Fyll ut dette obligatoriske feltet.', "Bitte fülle dieses Pflichtfeld aus.");
-    else if(name==='email' && (input.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim())))detail=t('Enter a valid email address.','Oppgi en gyldig e-postadresse.', "Gib eine gültige E-Mail-Adresse ein.");
-    else if(!input.validity.valid)detail=t('Check this field before continuing.','Sjekk dette feltet før du fortsetter.', "Prüfe dieses Feld, bevor du fortfährst.");
+    if(input.required && !input.value.trim())detail=t('Please complete this required field.','Fyll ut dette obligatoriske feltet.', "Bitte fülle dieses Pflichtfeld aus.", 'Veuillez remplir ce champ obligatoire.');
+    else if(name==='email' && (input.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim())))detail=t('Enter a valid email address.','Oppgi en gyldig e-postadresse.', "Gib eine gültige E-Mail-Adresse ein.", 'Saisissez une adresse e-mail valide.');
+    else if(!input.validity.valid)detail=t('Check this field before continuing.','Sjekk dette feltet før du fortsetter.', "Prüfe dieses Feld, bevor du fortfährst.", 'Vérifiez ce champ avant de continuer.');
     if(detail) {
       const hint=document.getElementById(`checkout-${name}-error`);
       if(hint){hint.textContent=detail;hint.hidden=false;input.setAttribute('aria-describedby',hint.id);}
@@ -257,7 +258,7 @@ function combobox(input, { search, choose, draw, empty, restore }) {
       });
       if(!items.length && empty && input.value.trim()) {const p=document.createElement('p');p.className='co-empty';p.textContent=empty;list.append(p);}
       list.hidden=!list.childElementCount;input.setAttribute('aria-expanded',String(!list.hidden));
-      announcement.textContent=items.length ? t(`${items.length} suggestions available. Use the arrow keys to choose.`,`${items.length} forslag. Bruk piltastene for å velge.`, "" + (items.length) + " Vorschläge verfügbar. Verwende die Pfeiltasten, um auszuwählen.") : '';
+      announcement.textContent=items.length ? t(`${items.length} suggestions available. Use the arrow keys to choose.`,`${items.length} forslag. Bruk piltastene for å velge.`, "" + (items.length) + " Vorschläge verfügbar. Verwende die Pfeiltasten, um auszuwählen.", `${items.length} suggestions disponibles. Utilisez les flèches du clavier pour choisir.`) : '';
     } catch { if(current===generation)close(); } // Lookup failure never prevents manual address entry.
   }
   input.addEventListener('input',()=> {if(selecting)return;generation++;controller?.abort();clearTimeout(pending);close();pending=setTimeout(update,180);});
@@ -276,7 +277,7 @@ function combobox(input, { search, choose, draw, empty, restore }) {
 }
 function distance(meters) {
   if(meters==null)return '';
-  return meters<1000 ? `${meters} m` : `${new Intl.NumberFormat(no?'nb-NO':'en-GB',{maximumFractionDigits:1}).format(meters/1000)} km`;
+  return meters<1000 ? `${meters} m` : `${new Intl.NumberFormat(fr?'fr-FR':de?'de-DE':no?'nb-NO':'en-GB',{maximumFractionDigits:1}).format(meters/1000)} km`;
 }
 function pickupDisplay(row,p) {
   const name=document.createElement('span');name.className='co-choice-name';name.textContent=p.name;
@@ -291,16 +292,16 @@ function renderFulfillment() {
   const pickups=state.shippingMethods.filter(m=>m.pickupDetails);
   if(storePickup() && !pickups.some(m=>m.id===fulfillment))fulfillment='delivery';
   target.replaceChildren();
-  const methods=[{id:'delivery',name:t('Deliver to my address','Send til min adresse','An meine Adresse liefern')},...pickups];
+  const methods=[{id:'delivery',name:t('Deliver to my address','Send til min adresse','An meine Adresse liefern', 'Livraison à mon adresse')},...pickups];
   methods.forEach(method=>{
     const card=document.createElement('div');card.className='co-delivery-card';card.classList.toggle('is-selected',fulfillment===method.id);
     const label=document.createElement('label');label.className='co-option';
     const input=document.createElement('input');input.type='radio';input.name='fulfillment';input.value=method.id;input.checked=fulfillment===method.id;
     const content=document.createElement('span');content.className='co-option-content';
-    const title=document.createElement('strong');title.textContent=method.pickupDetails?t('Pick up in store','Hent i butikk','Im Geschäft abholen'):method.name;content.append(title);
+    const title=document.createElement('strong');title.textContent=method.pickupDetails?t('Pick up in store','Hent i butikk','Im Geschäft abholen', 'Retrait en boutique'):method.name;content.append(title);
     if(method.pickupDetails){const details=document.createElement('small');details.textContent=method.pickupDetails;content.append(details);}
     label.append(input,content);
-    if(method.pickupDetails){const price=document.createElement('b');price.textContent=t('Free','Gratis','Kostenlos');label.append(price);}
+    if(method.pickupDetails){const price=document.createElement('b');price.textContent=t('Free','Gratis','Kostenlos', 'Gratuit');label.append(price);}
     card.append(label);target.append(card);
     input.addEventListener('change',async()=>{
       fulfillment=method.id;discovery++;choosingOption=null;clearTimeout(timer);message();renderFulfillment();
@@ -327,7 +328,7 @@ function renderDelivery() {
   delivery.replaceChildren();
   const methods = state.dynamicShipping ? options : state.shippingMethods.filter(m=>!m.pickupDetails);
   if (!methods.length) {
-    const p=document.createElement('p'); p.textContent = state.dynamicShipping && !addressComplete(customer()) ? t('Enter your address to see delivery options.','Oppgi adressen for å se leveringsalternativer.','Gib deine Adresse ein, um Lieferoptionen zu sehen.') : t('No delivery options are available for this address. Check your address or contact us.','Ingen leveringsalternativer for denne adressen. Sjekk adressen eller kontakt oss.', "Für diese Adresse sind keine Lieferoptionen verfügbar. Prüfe deine Adresse oder kontaktiere uns.");delivery.append(p);return;
+    const p=document.createElement('p'); p.textContent = state.dynamicShipping && !addressComplete(customer()) ? t('Enter your address to see delivery options.','Oppgi adressen for å se leveringsalternativer.','Gib deine Adresse ein, um Lieferoptionen zu sehen.', 'Saisissez votre adresse pour voir les options de livraison.') : t('No delivery options are available for this address. Check your address or contact us.','Ingen leveringsalternativer for denne adressen. Sjekk adressen eller kontakt oss.', "Für diese Adresse sind keine Lieferoptionen verfügbar. Prüfe deine Adresse oder kontaktiere uns.", 'Aucune option de livraison n’est disponible pour cette adresse. Vérifiez votre adresse ou contactez-nous.');delivery.append(p);return;
   }
   methods.forEach(o => {
     const dynamic = state.dynamicShipping;
@@ -340,7 +341,7 @@ function renderDelivery() {
     if(o.carrierLogoUrl) {const logo=document.createElement('img');logo.src=o.carrierLogoUrl;logo.alt=o.carrierName;logo.className='co-carrier';logo.width=84;logo.height=28;content.append(logo);}
     else if(o.carrierName){const carrier=document.createElement('small');carrier.textContent=o.carrierName;content.append(carrier);}
     if(o.description){const description=document.createElement('small');description.textContent=o.description;content.append(description);}
-    const price=document.createElement('b');price.textContent=Number(o.gross)===0?t('Free','Gratis', "Kostenlos"):money(o.gross);
+    const price=document.createElement('b');price.textContent=Number(o.gross)===0?t('Free','Gratis', "Kostenlos", 'Gratuit'):money(o.gross);
     label.append(input,content,price);card.append(label);delivery.append(card);
     input.addEventListener('change',async()=> {
       message();choosingOption=dynamic?o.token:null;
@@ -353,15 +354,15 @@ function renderDelivery() {
     });
     if (dynamic && o.pickupRequired && selected) {
       const box=document.createElement('div');box.className='co-pickup';card.append(box);
-      if(!o.pickups?.length){const p=document.createElement('p');p.textContent=o.pickupsLoaded?t('No pickup locations found. Check the address or choose another delivery method.','Fant ingen hentesteder. Sjekk adressen eller velg en annen leveringsmåte.', "Keine Abholstationen gefunden. Prüfe die Adresse oder wähle eine andere Liefermethode."):t('Finding pickup locations…','Henter hentesteder…', "Abholstationen werden gesucht…");box.append(p);if(o.pickupsLoaded){const retry=document.createElement('button');retry.type='button';retry.className='co-retry';retry.textContent=t('Try again','Prøv igjen', "Erneut versuchen");retry.addEventListener('click',()=>discover(o.token).catch(error));box.append(retry);}return;}
+      if(!o.pickups?.length){const p=document.createElement('p');p.textContent=o.pickupsLoaded?t('No pickup locations found. Check the address or choose another delivery method.','Fant ingen hentesteder. Sjekk adressen eller velg en annen leveringsmåte.', "Keine Abholstationen gefunden. Prüfe die Adresse oder wähle eine andere Liefermethode.", 'Aucun point de retrait trouvé. Vérifiez l’adresse ou choisissez un autre mode de livraison.'):t('Finding pickup locations…','Henter hentesteder…', "Abholstationen werden gesucht…", 'Recherche des points de retrait…');box.append(p);if(o.pickupsLoaded){const retry=document.createElement('button');retry.type='button';retry.className='co-retry';retry.textContent=t('Try again','Prøv igjen', "Erneut versuchen", 'Réessayer');retry.addEventListener('click',()=>discover(o.token).catch(error));box.append(retry);}return;}
       const selectedPickup=()=>state.selectedOptionToken===o.token?o.pickups.find(p=>p.token===state.selectedPickupToken):null;
-      const pickLabel=document.createElement('label');pickLabel.textContent=o.pickupLabel || t('Pickup point','Hentested', "Abholstation");
+      const pickLabel=document.createElement('label');pickLabel.textContent=o.pickupLabel || t('Pickup point','Hentested', "Abholstation", 'Point de retrait');
       const search=document.createElement('input');search.type='text';search.autocomplete='off';search.maxLength=254;search.dataset.pickupOption=o.token;
-      search.placeholder=t('Search name, street, postal code or city','Søk på navn, gate, postnummer eller sted', "Name, Straße, Postleitzahl oder Stadt suchen");search.value=selectedPickup()?.name || '';
+      search.placeholder=t('Search name, street, postal code or city','Søk på navn, gate, postnummer eller sted', "Name, Straße, Postleitzahl oder Stadt suchen", 'Rechercher par nom, rue, code postal ou ville');search.value=selectedPickup()?.name || '';
       pickLabel.append(search);box.append(pickLabel);
       combobox(search,{
         search:query=>{const q=query.trim().toLocaleLowerCase(no?'nb-NO':'en');return o.pickups.filter(p=>[p.name,p.address,p.postalCode,p.city].join(' ').toLocaleLowerCase(no?'nb-NO':'en').includes(q));},
-        draw:pickupDisplay,empty:t('No matching pickup locations. Try another street or name.','Ingen hentesteder matcher. Prøv en annen gate eller et annet navn.', "Keine passenden Abholstationen. Versuche eine andere Straße oder einen anderen Namen."),
+        draw:pickupDisplay,empty:t('No matching pickup locations. Try another street or name.','Ingen hentesteder matcher. Prøv en annen gate eller et annet navn.', "Keine passenden Abholstationen. Versuche eine andere Straße oder einen anderen Namen.", 'Aucun point de retrait correspondant. Essayez une autre rue ou un autre nom.'),
         restore:()=>selectedPickup()?.name || '',
         choose:async p=> {search.value=p.name;search.disabled=true;message();try{await save({optionToken:o.token,pickupToken:p.token});choosingOption=null;renderDelivery();const next=delivery.querySelector(`[data-pickup-option="${CSS.escape(o.token)}"]`);if(next){next.dataset.skipOpen='true';next.focus({preventScroll:true});}warmPayment();}catch(e){error(e,true);search.disabled=false;search.value=selectedPickup()?.name || '';}}
       });
@@ -381,18 +382,18 @@ async function discover(optionToken, includeOtherOptions = false) {
   if (noShipping()) return;
   const generation=++discovery,c=customer();
   if (storePickup() || !addressComplete(c)) return;
-  if (!optionToken) text('[data-delivery-options]', t('Finding delivery options…','Henter leveringsalternativer…', "Lieferoptionen werden gesucht…"));
+  if (!optionToken) text('[data-delivery-options]', t('Finding delivery options…','Henter leveringsalternativer…', "Lieferoptionen werden gesucht…", 'Recherche des options de livraison…'));
   const result = await api('/delivery-options','POST',{customer:c,includeOtherOptions,...(optionToken?{optionToken}:{})});
   if (generation !== discovery || storePickup() || !equal(c,customer())) return;
   if (result.error === 'OPTION_EXPIRED') {
     state.shippingMethodId=null;state.selectedOptionToken=null;state.selectedPickupToken=null;
-    message(t('Please choose delivery again; the previous quote expired.','Velg levering på nytt; forrige tilbud har utløpt.', "Bitte wähle die Lieferung erneut; das vorherige Angebot ist abgelaufen."));
+    message(t('Please choose delivery again; the previous quote expired.','Velg levering på nytt; forrige tilbud har utløpt.', "Bitte wähle die Lieferung erneut; das vorherige Angebot ist abgelaufen.", 'Veuillez choisir à nouveau la livraison ; le tarif précédent a expiré.'));
     return discover();
   }
   if(optionToken)result.options.forEach(o=>{if(o.token===optionToken)o.pickupsLoaded=true;});
   options=optionToken && options.length && !includeOtherOptions ? options.map(o => result.options.find(n => n.token===o.token) || o) : result.options;
-  if (result.error && !options.length) throw new Error(t('Delivery options are temporarily unavailable. Check your address and try again.','Leveringsalternativer er ikke tilgjengelige nå. Sjekk adressen og prøv igjen.', "Lieferoptionen sind vorübergehend nicht verfügbar. Prüfe deine Adresse und versuche es erneut."));
-  if(result.error && optionToken){renderDelivery();throw new Error(t('Pickup locations are temporarily unavailable. Select delivery again to retry.','Hentesteder er ikke tilgjengelige nå. Velg levering på nytt for å prøve igjen.', "Abholstationen sind vorübergehend nicht verfügbar. Wähle die Lieferung erneut, um es noch einmal zu versuchen."));}
+  if (result.error && !options.length) throw new Error(t('Delivery options are temporarily unavailable. Check your address and try again.','Leveringsalternativer er ikke tilgjengelige nå. Sjekk adressen og prøv igjen.', "Lieferoptionen sind vorübergehend nicht verfügbar. Prüfe deine Adresse und versuche es erneut.", 'Les options de livraison sont temporairement indisponibles. Vérifiez votre adresse et réessayez.'));
+  if(result.error && optionToken){renderDelivery();throw new Error(t('Pickup locations are temporarily unavailable. Select delivery again to retry.','Hentesteder er ikke tilgjengelige nå. Velg levering på nytt for å prøve igjen.', "Abholstationen sind vorübergehend nicht verfügbar. Wähle die Lieferung erneut, um es noch einmal zu versuchen.", 'Les points de retrait sont temporairement indisponibles. Sélectionnez à nouveau la livraison pour réessayer.'));}
   renderDelivery();
 }
 function warmPayment() {
@@ -441,12 +442,12 @@ form?.addEventListener('submit',async e=> {
   submitting=true;continueButton.disabled=true;clearTimeout(timer);message();
   const c=customer();
   try {
-    if (state.shippingRequired && !fulfillmentSaved()) throw new Error(t('Choose a delivery method before continuing.','Velg leveringsmåte før du fortsetter.','Wähle eine Liefermethode, bevor du fortfährst.'));
+    if (state.shippingRequired && !fulfillmentSaved()) throw new Error(t('Choose a delivery method before continuing.','Velg leveringsmåte før du fortsetter.','Wähle eine Liefermethode, bevor du fortfährst.', 'Choisissez un mode de livraison avant de continuer.'));
     await save({},true);
-    if (state.shippingRequired && !fulfillmentSaved()) throw new Error(t('Choose a delivery method before continuing.','Velg leveringsmåte før du fortsetter.', "Wähle eine Liefermethode, bevor du fortfährst."));
+    if (state.shippingRequired && !fulfillmentSaved()) throw new Error(t('Choose a delivery method before continuing.','Velg leveringsmåte før du fortsetter.', "Wähle eine Liefermethode, bevor du fortfährst.", 'Choisissez un mode de livraison avant de continuer.'));
     const revision=state.revision;
     const next=await enqueue(()=>api('/prepare-payment','POST',{revision}));refresh(next);
-    if(next.revision!==revision||!equal(c,customer()))throw new Error(t('Your details changed. Review them and continue again.','Detaljene er endret. Sjekk dem og fortsett igjen.', "Deine Angaben haben sich geändert. Prüfe sie und fahre dann erneut fort."));
+    if(next.revision!==revision||!equal(c,customer()))throw new Error(t('Your details changed. Review them and continue again.','Detaljene er endret. Sjekk dem og fortsett igjen.', "Deine Angaben haben sich geändert. Prüfe sie und fahre dann erneut fort.", 'Vos informations ont changé. Vérifiez-les, puis continuez.'));
     location.assign(state.paymentUrl);
   } catch(e){error(e,true);submitting=false;continueButton.disabled=false;}
 });
@@ -475,9 +476,9 @@ codeForm?.addEventListener('submit', async e => {
     const replacedGift = hadGift && next.discountCode !== giftOffer.code;
     if (replacedGift) {
       if (await restartWithoutAutoGift({ code: next.discountCode, giftCardCode: next.giftCardCode || null, replacedGift: true })) { redirecting = true; return; }
-      text('[data-code-status]', t('Code applied. Only one offer can be used per order, so the waterproofing spray is no longer free.', 'Koden er lagt til. Kun ett tilbud kan brukes per bestilling, så impregneringssprayen er ikke lenger gratis.', 'Code angewendet. Pro Bestellung kann nur ein Angebot genutzt werden, daher ist das Imprägnierspray nicht mehr kostenlos.'));
+      text('[data-code-status]', t('Code applied. Only one offer can be used per order, so the waterproofing spray is no longer free.', 'Koden er lagt til. Kun ett tilbud kan brukes per bestilling, så impregneringssprayen er ikke lenger gratis.', 'Code angewendet. Pro Bestellung kann nur ein Angebot genutzt werden, daher ist das Imprägnierspray nicht mehr kostenlos.', 'Code appliqué. Une seule offre est utilisable par commande : le spray imperméabilisant n’est donc plus offert.'));
     } else {
-      text('[data-code-status]', t('Code applied.','Koden er lagt til.','Code angewendet.'));
+      text('[data-code-status]', t('Code applied.','Koden er lagt til.','Code angewendet.', 'Code appliqué.'));
     }
     warmPayment();
   } catch(e) {text('[data-code-status]',e.message);}
@@ -499,7 +500,7 @@ for(const [selector,field] of [['[data-remove-discount]','discountCode'],['[data
   });
 }
 if (form) {
-  if (!state.editable) { form.hidden=true; const p=document.createElement('p');p.textContent=state.phase==='expired'?t('This checkout has expired. Your bag is still available.','Denne kassen har utløpt. Handlekurven din er bevart.', "Dieser Checkout ist abgelaufen. Deine Tasche ist weiterhin verfügbar."):t('Payment is in progress. Continue on the secure payment page.','Betalingen er i gang. Fortsett på den sikre betalingssiden.', "Die Zahlung läuft. Fahre auf der sicheren Zahlungsseite fort.");const link=document.createElement('a');link.className='co-button';link.href=state.phase==='expired'?sitePath('/cart'):state.paymentUrl;link.textContent=state.phase==='expired'?t('Return to bag','Tilbake til handlekurven', "Zurück zur Tasche"):t('Continue payment','Fortsett betaling', "Zahlung fortsetzen");form.before(p,link); }
+  if (!state.editable) { form.hidden=true; const p=document.createElement('p');p.textContent=state.phase==='expired'?t('This checkout has expired. Your bag is still available.','Denne kassen har utløpt. Handlekurven din er bevart.', "Dieser Checkout ist abgelaufen. Deine Tasche ist weiterhin verfügbar.", 'Cette session de paiement a expiré. Votre panier est toujours disponible.'):t('Payment is in progress. Continue on the secure payment page.','Betalingen er i gang. Fortsett på den sikre betalingssiden.', "Die Zahlung läuft. Fahre auf der sicheren Zahlungsseite fort.", 'Le paiement est en cours. Poursuivez sur la page de paiement sécurisé.');const link=document.createElement('a');link.className='co-button';link.href=state.phase==='expired'?sitePath('/cart'):state.paymentUrl;link.textContent=state.phase==='expired'?t('Return to bag','Tilbake til handlekurven', "Zurück zur Tasche", 'Retour au panier'):t('Continue payment','Fortsett betaling', "Zahlung fortsetzen", 'Poursuivre le paiement');form.before(p,link); }
   else {
     renderFulfillment();
     if(restoredDraft)save().then(()=>{if(state.dynamicShipping&&!storePickup()&&addressComplete(customer()))return discover(state.selectedOptionToken||undefined,true);}).then(warmPayment).catch(error);
@@ -530,14 +531,14 @@ if (root.dataset.cartReturn==='true') {
           localStorage.setItem(key,JSON.stringify(remaining));
           localStorage.setItem(clearedKey,JSON.stringify([...cleared.slice(-19),state.id]));
         }
-        text('.co-complete h1',t('Thank you for your order','Takk for bestillingen', "Danke für deine Bestellung"));
-        text('[data-result-message]',t('Your order is confirmed. We will send the details by email.','Bestillingen er bekreftet. Vi sender deg detaljene på e-post.', "Deine Bestellung ist bestätigt. Wir senden dir die Details per E-Mail."));
+        text('.co-complete h1',t('Thank you for your order','Takk for bestillingen', "Danke für deine Bestellung", 'Merci pour votre commande'));
+        text('[data-result-message]',t('Your order is confirmed. We will send the details by email.','Bestillingen er bekreftet. Vi sender deg detaljene på e-post.', "Deine Bestellung ist bestätigt. Wir senden dir die Details per E-Mail.", 'Votre commande est confirmée. Nous vous enverrons les détails par e-mail.'));
       } else if(state.phase==='failed'||state.phase==='expired'||state.phase==='details') {
-        text('.co-complete h1',t('Your payment is not complete','Betalingen er ikke fullført', "Deine Zahlung ist nicht abgeschlossen"));
-        text('[data-result-message]',t('Your bag has been kept. Return to checkout to try again.','Handlekurven er bevart. Gå tilbake til kassen for å prøve igjen.', "Deine Tasche wurde gespeichert. Kehre zum Checkout zurück, um es erneut zu versuchen."));
-        const link=document.querySelector('.co-complete .co-button');link.href=state.checkoutUrl;link.textContent=t('Return to checkout','Tilbake til kassen', "Zurück zum Checkout");
+        text('.co-complete h1',t('Your payment is not complete','Betalingen er ikke fullført', "Deine Zahlung ist nicht abgeschlossen", 'Votre paiement n’est pas finalisé'));
+        text('[data-result-message]',t('Your bag has been kept. Return to checkout to try again.','Handlekurven er bevart. Gå tilbake til kassen for å prøve igjen.', "Deine Tasche wurde gespeichert. Kehre zum Checkout zurück, um es erneut zu versuchen.", 'Votre panier a été conservé. Revenez au paiement pour réessayer.'));
+        const link=document.querySelector('.co-complete .co-button');link.href=state.checkoutUrl;link.textContent=t('Return to checkout','Tilbake til kassen', "Zurück zum Checkout", 'Revenir au paiement');
       } else if(++polls<30) setTimeout(verify,2000);
-      else text('[data-result-message]',t('Confirmation is taking longer than usual. We will email you when your order is confirmed. Please avoid placing a second order.','Bekreftelsen tar lengre tid enn vanlig. Vi sender e-post når bestillingen er bekreftet. Unngå å legge inn en ny bestilling.', "Die Bestätigung dauert länger als üblich. Wir senden dir eine E-Mail, sobald deine Bestellung bestätigt ist. Bitte vermeide eine zweite Bestellung."));
+      else text('[data-result-message]',t('Confirmation is taking longer than usual. We will email you when your order is confirmed. Please avoid placing a second order.','Bekreftelsen tar lengre tid enn vanlig. Vi sender e-post når bestillingen er bekreftet. Unngå å legge inn en ny bestilling.', "Die Bestätigung dauert länger als üblich. Wir senden dir eine E-Mail, sobald deine Bestellung bestätigt ist. Bitte vermeide eine zweite Bestellung.", 'La confirmation prend plus de temps que d’habitude. Nous vous enverrons un e-mail dès que votre commande sera confirmée. Merci de ne pas passer une deuxième commande.'));
     } catch { if(++polls<30)setTimeout(verify,3000); }
   };verify();
 }
@@ -574,10 +575,10 @@ if (pendingCode && form && state.editable && root.dataset.completed !== 'true') 
         text('[data-code-status]', t(
           `Code ${pendingCode.code} applied. Only one offer can be used per order, so the free waterproofing spray gift was removed.`,
           `Koden ${pendingCode.code} er lagt til. Kun ett tilbud kan brukes per bestilling, så den gratis impregneringssprayen ble fjernet.`,
-          `Code ${pendingCode.code} angewendet. Pro Bestellung kann nur ein Angebot genutzt werden, daher wurde das kostenlose Imprägnierspray entfernt.`,
+          `Code ${pendingCode.code} angewendet. Pro Bestellung kann nur ein Angebot genutzt werden, daher wurde das kostenlose Imprägnierspray entfernt.`, `Code ${pendingCode.code} appliqué. Une seule offre est utilisable par commande : le spray imperméabilisant offert a donc été retiré.`,
         ));
       } else if (pendingCode.removedGift) {
-        text('[data-code-status]', t('Free waterproofing spray gift removed.', 'Gratis impregneringsspray ble fjernet.', 'Kostenloses Imprägnierspray entfernt.'));
+        text('[data-code-status]', t('Free waterproofing spray gift removed.', 'Gratis impregneringsspray ble fjernet.', 'Kostenloses Imprägnierspray entfernt.', 'Spray imperméabilisant offert retiré.'));
       }
       warmPayment();
     } catch (e) { text('[data-code-status]', e.message); }
@@ -585,5 +586,5 @@ if (pendingCode && form && state.editable && root.dataset.completed !== 'true') 
 } else if (giftOffer && form && state.editable && root.dataset.completed !== 'true' && !state.discountCode && giftQualifies()) {
   let declined = false;
   try { declined = sessionStorage.getItem(giftDeclinedKey) === '1'; } catch {}
-  if (!declined) save({ code: giftOffer.code }).then(() => text('[data-code-status]', t('Your gift is included.', 'Gaven er lagt til.', 'Dein Geschenk ist enthalten.'))).catch(() => { /* The shopper can still check out without the gift. */ });
+  if (!declined) save({ code: giftOffer.code }).then(() => text('[data-code-status]', t('Your gift is included.', 'Gaven er lagt til.', 'Dein Geschenk ist enthalten.', 'Votre cadeau est inclus.'))).catch(() => { /* The shopper can still check out without the gift. */ });
 }

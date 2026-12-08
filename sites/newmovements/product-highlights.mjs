@@ -53,7 +53,7 @@ const BADGES = {
   "water-resistant": [DROP, "Water-resistant", "Vannavvisende", "Wasserabweisend"],
   "wool-lining": [WOOL, "100% wool lining", "100 % ullfôr", "100 % Wollfutter"],
   // The badge stays short; the Features section spells out the grip.
-  "rubber-grip-sole": [SOLE, "Rubber sole", "Gummisåle", "Gummisohle", ["Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle"]],
+  "rubber-grip-sole": [SOLE, "Rubber sole", "Gummisåle", "Gummisohle", ["Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle", "Semelle en caoutchouc adhérente"]],
   "cowhide": [LEATHER, "100% cowhide", "100 % kuskinn", "100 % Rindsleder"],
   "natural-recycled-sole": [SOLE, "Natural and recycled rubber sole", "Såle av naturlig og resirkulert gummi", "Sohle aus Natur- und Recyclinggummi"],
   "light-anti-slip-sole": [SOLE, "Lightweight anti-slip sole", "Lett, sklisikker såle", "Leichte, rutschfeste Sohle"],
@@ -112,9 +112,95 @@ export function productHighlights(product) {
   return keys.filter((key) => (BACKED_BY[key] || (() => true))(product));
 }
 
-const label = (key, t) => t(...BADGES[key].slice(1, 4));
+// French badge labels, kept beside BADGES so the [icon, en, nb, de] rows stay unchanged.
+const FRENCH_BADGES = {
+ "waterproof": {
+  "short": "Imperméable"
+ },
+ "water-repellent": {
+  "short": "Déperlant"
+ },
+ "water-resistant": {
+  "short": "Résistant à l’eau"
+ },
+ "wool-lining": {
+  "short": "Doublure 100 % laine"
+ },
+ "rubber-grip-sole": {
+  "short": "Semelle en caoutchouc",
+  "long": "Semelle en caoutchouc adhérente"
+ },
+ "cowhide": {
+  "short": "100 % cuir de vache"
+ },
+ "natural-recycled-sole": {
+  "short": "Semelle en caoutchouc naturel et recyclé"
+ },
+ "light-anti-slip-sole": {
+  "short": "Semelle légère antidérapante"
+ },
+ "rubber-rand": {
+  "short": "Bande de caoutchouc"
+ },
+ "memory-foam": {
+  "short": "Semelle intérieure à mémoire de forme"
+ },
+ "side-zipper": {
+  "short": "Zip latéral"
+ },
+ "easy-slip-on": {
+  "short": "Facile à enfiler"
+ },
+ "cow-suede": {
+  "short": "Daim de vache"
+ },
+ "cow-lining": {
+  "short": "Doublure en cuir de vache"
+ },
+ "gold-italian-leather": {
+  "short": "Cuir italien certifié Gold"
+ },
+ "gold-italian-suede": {
+  "short": "Daim italien certifié Gold"
+ },
+ "gold-italian-nubuck": {
+  "short": "Nubuck italien certifié Gold"
+ },
+ "gold-suede": {
+  "short": "Daim certifié Gold"
+ },
+ "running-shoe": {
+  "short": "Construction de chaussure de running"
+ },
+ "perforated": {
+  "short": "Perforé et respirant"
+ },
+ "wave-design": {
+  "short": "Motif vague emblématique"
+ },
+ "natural-recycled": {
+  "short": "Matériaux naturels et recyclés"
+ },
+ "vegan-textile": {
+  "short": "Textile technique vegan"
+ },
+ "vegan": {
+  "short": "Vegan"
+ },
+ "spanish-textile": {
+  "short": "Textile technique espagnol"
+ },
+ "breathable": {
+  "short": "Respirant"
+ },
+ "stitched-glued": {
+  "short": "Cousu et collé"
+ }
+};
+
+const label = (key, t) => t(...BADGES[key].slice(1, 4), FRENCH_BADGES[key]?.short);
 // The Features section uses a badge's longer wording when it has one.
-const longLabel = (key, t) => t(...(BADGES[key][4] || BADGES[key].slice(1, 4)));
+const longLabel = (key, t) => t(...(BADGES[key][4] || BADGES[key].slice(1, 4)), FRENCH_BADGES[key]?.long || FRENCH_BADGES[key]?.short);
 
 /** Badge labels, for the Features section on the product page. */
 export const productHighlightLabels = (product, t) => productHighlights(product).map((key) => longLabel(key, t));
@@ -123,7 +209,7 @@ export const productHighlightLabels = (product, t) => productHighlights(product)
 export function renderProductHighlights(product, t, escapeHtml) {
   const keys = productHighlights(product);
   if (!keys.length) return "";
-  return `<ul class="product-highlights" aria-label="${escapeHtml(t("Key features", "Viktige egenskaper", "Wichtige Eigenschaften"))}">${keys.map((key) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${BADGES[key][0]}</svg><span>${escapeHtml(label(key, t))}</span></li>`).join("")}</ul>`;
+  return `<ul class="product-highlights" aria-label="${escapeHtml(t("Key features", "Viktige egenskaper", "Wichtige Eigenschaften", "Caractéristiques principales"))}">${keys.map((key) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${BADGES[key][0]}</svg><span>${escapeHtml(label(key, t))}</span></li>`).join("")}</ul>`;
 }
 
 /** One quiet line on product cards: the first three badges keep cards to one or two lines. */

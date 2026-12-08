@@ -1,4 +1,4 @@
-import { isGerman, isNorwegian, translateProductTitle } from "./locales.mjs";
+import { isFrench, isGerman, isNorwegian, translateProductTitle } from "./locales.mjs";
 
 export const isFootwearProduct = (product) => (product.variants || []).some((variant) =>
   (variant.options || []).some((option) => /size/i.test(option.name) && /^\d+(?:\.\d+)?$/.test(option.value)));
@@ -29,6 +29,12 @@ export function productMetaTitle(product, view = "", locale = "en") {
     : !footwear ? " for Shoes"
     : /^(?:allrounder|classic|original|zen)\b/i.test(name) ? " Sneakers" : " Shoes";
   const audience = footwear && view === "women" ? (isNorwegian(locale) ? "Dame" : "Women's ") : footwear && view === "men" ? (isNorwegian(locale) ? "Herre" : "Men's ") : "";
+  if (isFrench(locale)) {
+    // French puts the category first: "Sneakers Allrounder Y Blanc femme".
+    const type = !category ? "" : !footwear ? "pour chaussures" : category === " Sneakers" ? "Sneakers" : "Chaussures";
+    const gender = footwear && view === "women" ? " femme" : footwear && view === "men" ? " homme" : "";
+    return !category ? `${name}${gender}`.trim() : !footwear ? `${name} ${type}` : `${type} ${name}${gender}`;
+  }
   if (isGerman(locale)) {
     const prefix = footwear && view === "women" ? "Damen " : footwear && view === "men" ? "Herren " : "";
     const suffix = !category ? "" : !footwear ? " für Schuhe" : category === " Sneakers" ? " Sneaker" : " Schuhe";
@@ -42,6 +48,12 @@ export function productMetaTitle(product, view = "", locale = "en") {
 }
 
 export function collectionMetaTitle(title, view = "", locale = "en") {
+  if (isFrench(locale)) {
+    const label = String(title || "").trim();
+    if (/^(women|femme)$/i.test(label)) return "Chaussures femme";
+    if (/^(men|homme)$/i.test(label)) return "Chaussures homme";
+    return label;
+  }
   if (isGerman(locale)) {
     const label = String(title || "").trim();
     if (/^(women|damen)$/i.test(label)) return "Damenschuhe";

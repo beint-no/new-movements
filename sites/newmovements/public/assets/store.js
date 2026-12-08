@@ -8,7 +8,8 @@ const pathPrefix = document.body.dataset.pathPrefix || '';
 // The document language decides the copy this script writes; the server renders the rest.
 const norwegian = /^(?:nb|no|nn)\b/i.test(document.documentElement.lang || '');
 const german = /^de(?:-|$)/i.test(document.documentElement.lang || "");
-const t = (en, nb, de) => (german && de !== undefined ? de : norwegian && nb !== undefined ? nb : en);
+const french = /^fr(?:-|$)/i.test(document.documentElement.lang || "");
+const t = (en, nb, de, fr) => (french && fr !== undefined ? fr : german && de !== undefined ? de : norwegian && nb !== undefined ? nb : en);
 const sitePath = (path) => `${pathPrefix}${path === '/' ? '/' : path}`;
 const localHref = (href) => typeof href === 'string' && href.startsWith('/') && !href.startsWith(`${pathPrefix}/`) ? sitePath(href) : href;
 const activeCurrency = document.body.dataset.currency || 'NOK';
@@ -61,7 +62,7 @@ const h = (tag, attrs, ...children) => {
   }
   return node;
 };
-const giftBadgeNodes = (item, items) => (isGiftLine(item, items) ? [' ', h('span', { class: 'gift-badge' }, t('Gift', 'Gave', 'Geschenk'))] : []);
+const giftBadgeNodes = (item, items) => (isGiftLine(item, items) ? [' ', h('span', { class: 'gift-badge' }, t('Gift', 'Gave', 'Geschenk', 'Cadeau'))] : []);
 // The gift line shows its normal price struck through and one unit at zero.
 const linePriceNodes = (item, items) => (isGiftLine(item, items)
   ? [item.quantity > 1 ? `${item.quantity} × ` : '', h('s', null, money(item.price, item.currency || 'NOK')), ` ${money(item.price * (item.quantity - 1), item.currency || 'NOK')}`]
@@ -123,22 +124,22 @@ const updateCount = () => {
     node.hidden = count === 0;
   });
 };
-const money = (value, currency = activeCurrency) => new Intl.NumberFormat(german ? 'de-DE' : norwegian ? 'nb-NO' : 'en-GB', {
+const money = (value, currency = activeCurrency) => new Intl.NumberFormat(french ? 'fr-FR' : german ? 'de-DE' : norwegian ? 'nb-NO' : 'en-GB', {
   style: 'currency', currency, currencyDisplay: 'code', maximumFractionDigits: Number(value) % 1 ? 2 : 0,
 }).format(Number(value));
 const plainMoney = (value) => new Intl.NumberFormat('nb-NO', { maximumFractionDigits: Number(value) % 1 ? 2 : 0 }).format(Number(value));
 const escapeHtml = (value) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 // Option names come from ReAI in English; the cart shows them in the page language.
-const OPTION_LABELS = { Size: ['Size', 'Størrelse', 'Größe'], Color: ['Color', 'Farge', 'Farbe'], Colour: ['Colour', 'Farge', 'Farbe'] };
+const OPTION_LABELS = { Size: ['Size', 'Størrelse', 'Größe', 'Pointure'], Color: ['Color', 'Farge', 'Farbe', 'Couleur'], Colour: ['Colour', 'Farge', 'Farbe', 'Couleur'] };
 const cartOptions = (item) => Array.isArray(item.options)
   ? item.options.filter((option) => option.name && option.value && option.value !== 'Default Title').map((option) => `${OPTION_LABELS[option.name] ? t(...OPTION_LABELS[option.name]) : option.name}: ${option.value}`).join(' · ')
-  : item.label ? t(`Size ${item.label}`, `Størrelse ${item.label}`, "Größe " + (item.label) + "") : '';
+  : item.label ? t(`Size ${item.label}`, `Størrelse ${item.label}`, "Größe " + (item.label) + "", `Pointure ${item.label}`) : '';
 const cartStockMessage = (issue) => issue.maximumQuantity === 0
-  ? t('Sold out — remove this item to continue.', 'Utsolgt – fjern varen for å gå videre.', "Ausverkauft — entferne diesen Artikel, um fortzufahren.")
-  : t(`Only ${issue.maximumQuantity} available for this bag. Reduce the quantity to continue.`, `Bare ${issue.maximumQuantity} på lager. Reduser antallet for å gå videre.`, "Nur " + (issue.maximumQuantity) + " für diesen Warenkorb verfügbar. Reduziere die Menge, um fortzufahren.");
+  ? t('Sold out — remove this item to continue.', 'Utsolgt – fjern varen for å gå videre.', "Ausverkauft — entferne diesen Artikel, um fortzufahren.", 'Épuisé — supprimez cet article pour continuer.')
+  : t(`Only ${issue.maximumQuantity} available for this bag. Reduce the quantity to continue.`, `Bare ${issue.maximumQuantity} på lager. Reduser antallet for å gå videre.`, "Nur " + (issue.maximumQuantity) + " für diesen Warenkorb verfügbar. Reduziere die Menge, um fortzufahren.", `Seulement ${issue.maximumQuantity} disponible(s) pour ce panier. Réduisez la quantité pour continuer.`);
 const cartStockNoticeNodes = (item) => {
   if (unavailableMarketVariants.has(item.variant)) {
-    return [h('p', { class: 'cart-stock-issue', role: 'alert' }, t('Unavailable for this delivery country — remove this item to continue.', 'Ikke tilgjengelig for dette leveringslandet – fjern varen for å gå videre.', "Für dieses Lieferland nicht verfügbar — entferne diesen Artikel, um fortzufahren."))];
+    return [h('p', { class: 'cart-stock-issue', role: 'alert' }, t('Unavailable for this delivery country — remove this item to continue.', 'Ikke tilgjengelig for dette leveringslandet – fjern varen for å gå videre.', "Für dieses Lieferland nicht verfügbar — entferne diesen Artikel, um fortzufahren.", 'Indisponible pour ce pays de livraison — supprimez cet article pour continuer.'))];
   }
   const issue = checkoutStockIssues.get(item.variant);
   if (!issue) return [];
@@ -146,35 +147,35 @@ const cartStockNoticeNodes = (item) => {
   return [
     h('p', { class: 'cart-stock-notice' }, cartStockMessage(issue)),
     issue.maximumQuantity > 0
-      ? h('button', { type: 'button', 'data-cart-stock-adjust': item.variant }, t(`Change quantity to ${issue.maximumQuantity}`, `Endre antallet til ${issue.maximumQuantity}`, "Menge auf " + (issue.maximumQuantity) + " ändern"))
-      : h('a', { class: 'cart-stock-action', href: localHref(item.url || `/products/${item.handle}`) }, hasSize ? t('Choose another size', 'Velg en annen størrelse', "Andere Größe wählen") : t('View product', 'Se produktet', "Produkt ansehen")),
+      ? h('button', { type: 'button', 'data-cart-stock-adjust': item.variant }, t(`Change quantity to ${issue.maximumQuantity}`, `Endre antallet til ${issue.maximumQuantity}`, "Menge auf " + (issue.maximumQuantity) + " ändern", `Passer la quantité à ${issue.maximumQuantity}`))
+      : h('a', { class: 'cart-stock-action', href: localHref(item.url || `/products/${item.handle}`) }, hasSize ? t('Choose another size', 'Velg en annen størrelse', "Andere Größe wählen", 'Choisir une autre pointure') : t('View product', 'Se produktet', "Produkt ansehen", 'Voir le produit')),
   ];
 };
 if (!document.querySelector('[data-drawer-backdrop]')) {
   document.querySelector('.site-header')?.after(
     h('div', { class: 'drawer-backdrop', 'data-drawer-backdrop': '', hidden: true }),
-    h('dialog', { class: 'store-drawer search-drawer', 'aria-label': t('Search', 'Søk', "Suche"), 'data-search-drawer': '' },
+    h('dialog', { class: 'store-drawer search-drawer', 'aria-label': t('Search', 'Søk', "Suche", 'Rechercher'), 'data-search-drawer': '' },
       h('header', null,
-        h('h2', null, t('Search', 'Søk', "Suche")),
-        h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen")),
+        h('h2', null, t('Search', 'Søk', "Suche", 'Rechercher')),
+        h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen", 'Fermer')),
       ),
       h('form', { role: 'search', 'data-predictive-search': '' },
-        h('label', { class: 'sr-only', for: 'predictive-query' }, t('Search products', 'Søk etter produkter', "Produkte suchen")),
-        h('input', { id: 'predictive-query', name: 'q', type: 'search', autocomplete: 'off', placeholder: t('Search shoes, styles, materials', 'Søk etter sko, stiler og materialer', "Schuhe, Styles, Materialien suchen") }),
-        h('button', { type: 'submit' }, t('View all', 'Se alle', "Alle ansehen")),
+        h('label', { class: 'sr-only', for: 'predictive-query' }, t('Search products', 'Søk etter produkter', "Produkte suchen", 'Rechercher des produits')),
+        h('input', { id: 'predictive-query', name: 'q', type: 'search', autocomplete: 'off', placeholder: t('Search shoes, styles, materials', 'Søk etter sko, stiler og materialer', "Schuhe, Styles, Materialien suchen", 'Rechercher chaussures, modèles, matériaux') }),
+        h('button', { type: 'submit' }, t('View all', 'Se alle', "Alle ansehen", 'Tout voir')),
       ),
-      h('p', { 'data-predictive-status': '', role: 'status', 'aria-live': 'polite' }, t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.")),
+      h('p', { 'data-predictive-status': '', role: 'status', 'aria-live': 'polite' }, t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.", 'Commencez à taper pour rechercher dans le catalogue en direct.')),
       h('div', { class: 'predictive-results', 'data-predictive-results': '' }),
     ),
-    h('dialog', { class: 'store-drawer cart-drawer', 'aria-label': t('Shopping bag', 'Handlekurv', "Warenkorb"), 'data-cart-drawer': '' },
+    h('dialog', { class: 'store-drawer cart-drawer', 'aria-label': t('Shopping bag', 'Handlekurv', "Warenkorb", 'Panier'), 'data-cart-drawer': '' },
       h('header', null,
-        h('h2', null, t('Your bag', 'Handlekurven din', "Dein Warenkorb")),
-        h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen")),
+        h('h2', null, t('Your bag', 'Handlekurven din', "Dein Warenkorb", 'Votre panier')),
+        h('button', { type: 'button', 'data-drawer-close': '' }, t('Close', 'Lukk', "Schließen", 'Fermer')),
       ),
       h('div', { 'data-drawer-cart-items': '' }),
       h('footer', null,
-        h('p', null, h('span', null, t('Subtotal', 'Delsum', "Zwischensumme")), h('strong', { 'data-drawer-subtotal': '' }, 'NOK 0')),
-        h('a', { href: sitePath('/cart') }, t('View bag', 'Se handlekurven', "Warenkorb ansehen")),
+        h('p', null, h('span', null, t('Subtotal', 'Delsum', "Zwischensumme", 'Sous-total')), h('strong', { 'data-drawer-subtotal': '' }, 'NOK 0')),
+        h('a', { href: sitePath('/cart') }, t('View bag', 'Se handlekurven', "Warenkorb ansehen", 'Voir le panier')),
       ),
     ),
   );
@@ -201,14 +202,14 @@ const addCartItem = (product, variant, quantity = 1) => {
     url: product.url || `/products/${product.handle}`,
     label: variant.label || '',
     image: product.image || '',
-    imageAlt: product.imageAlt || product.title || t('New Movements product image', 'Produktbilde fra New Movements', "New Movements Produktbild"),
+    imageAlt: product.imageAlt || product.title || t('New Movements product image', 'Produktbilde fra New Movements', "New Movements Produktbild", 'Image produit New Movements'),
     price: Number(variant.price),
     currency: activeCurrency,
     market: activeMarket,
     quantity: safeQuantity,
   });
   writeCart(items);
-  if (cartDrawer?.getAttribute('aria-hidden') !== 'false') showToast(t(`${safeQuantity} × ${product.title} added to your bag.`, `${safeQuantity} × ${product.title} lagt i handlekurven.`, `${safeQuantity} × ${product.title} wurde dem Warenkorb hinzugefügt.`));
+  if (cartDrawer?.getAttribute('aria-hidden') !== 'false') showToast(t(`${safeQuantity} × ${product.title} added to your bag.`, `${safeQuantity} × ${product.title} lagt i handlekurven.`, `${safeQuantity} × ${product.title} wurde dem Warenkorb hinzugefügt.`, `${safeQuantity} × ${product.title} ajouté à votre panier.`));
   return true;
 };
 
@@ -356,14 +357,14 @@ function renderDrawerCart() {
       'data-drawer-cart-index': index,
     },
       item.image
-        ? h('img', { src: item.image, alt: item.imageAlt || t(`${item.title} product image`, `Produktbilde av ${item.title}`, `${item.title} Produktbild`) })
+        ? h('img', { src: item.image, alt: item.imageAlt || t(`${item.title} product image`, `Produktbilde av ${item.title}`, `${item.title} Produktbild`, `Image du produit ${item.title}`) })
         : h('div', { class: 'drawer-cart-placeholder' }),
       h('div', null,
         h('a', { href: localHref(item.url || `/products/${item.handle}`) }, item.title),
         h('span', null, cartOptions(item) ? `${cartOptions(item)} · ` : '', ...linePriceNodes(item, items), ...giftBadgeNodes(item, items)),
         ...cartStockNoticeNodes(item),
         h('label', { class: 'drawer-quantity' },
-          t('Quantity', 'Antall', "Menge"),
+          t('Quantity', 'Antall', "Menge", 'Quantité'),
           h('input', {
             'data-drawer-quantity': '',
             type: 'number',
@@ -371,21 +372,21 @@ function renderDrawerCart() {
             max: 20,
             inputmode: 'numeric',
             value: item.quantity,
-            'aria-label': t(`Quantity for ${item.title}`, `Antall for ${item.title}`, `Menge für ${item.title}`),
+            'aria-label': t(`Quantity for ${item.title}`, `Antall for ${item.title}`, `Menge für ${item.title}`, `Quantité pour ${item.title}`),
           }),
         ),
-        h('button', { type: 'button', 'data-drawer-remove': '' }, t('Remove', 'Fjern', "Entfernen")),
+        h('button', { type: 'button', 'data-drawer-remove': '' }, t('Remove', 'Fjern', "Entfernen", 'Supprimer')),
       ),
     )));
   } else {
     list.replaceChildren(
       h('div', { class: 'drawer-empty' },
-        h('p', null, t('Your bag is empty.', 'Handlekurven din er tom.', "Dein Warenkorb ist leer.")),
-        h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen")),
+        h('p', null, t('Your bag is empty.', 'Handlekurven din er tom.', "Dein Warenkorb ist leer.", 'Votre panier est vide.')),
+        h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen", 'Continuer mes achats')),
       ),
     );
   }
-  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || hasUnavailableCartItems(items) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(cartTotal(items));
+  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…", 'Mise à jour des prix…') : cartPriceFailed || hasUnavailableCartItems(items) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar", 'Prix indisponible') : money(cartTotal(items));
   syncCartUpsells(items);
   cartDrawer.querySelectorAll('[data-checkout-start]').forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || hasUnavailableCartItems(items); });
 }
@@ -404,8 +405,8 @@ function syncCartUpsells(items = readCart()) {
   if (cartUpsells) cartUpsells.hidden = !items.length || !upsellChoices.some(({ row }) => !row.hidden);
   if (upsellStatus) {
     upsellStatus.textContent = checkingUpsellStock
-      ? t('Checking shoe-care availability…', 'Sjekker lagerstatus for skopleie …', "Verfügbarkeit der Schuhpflege wird geprüft…")
-      : upsellStockFailed ? t('We could not check shoe-care stock. Reopen your bag to try again.', 'Vi klarte ikke å sjekke lagerstatus for skopleie. Åpne handlekurven igjen for å prøve på nytt.', "Wir konnten den Bestand der Schuhpflege nicht prüfen. Öffne deinen Warenkorb erneut, um es noch einmal zu versuchen.") : '';
+      ? t('Checking shoe-care availability…', 'Sjekker lagerstatus for skopleie …', "Verfügbarkeit der Schuhpflege wird geprüft…", 'Vérification de la disponibilité des produits d’entretien…')
+      : upsellStockFailed ? t('We could not check shoe-care stock. Reopen your bag to try again.', 'Vi klarte ikke å sjekke lagerstatus for skopleie. Åpne handlekurven igjen for å prøve på nytt.', "Wir konnten den Bestand der Schuhpflege nicht prüfen. Öffne deinen Warenkorb erneut, um es noch einmal zu versuchen.", 'Nous n’avons pas pu vérifier le stock des produits d’entretien. Rouvrez votre panier pour réessayer.') : '';
     upsellStatus.hidden = !checkingUpsellStock && !upsellStockFailed;
   }
 }
@@ -501,12 +502,12 @@ const syncVariant = () => {
   add.disabled = option?.dataset.available !== 'true' || !UUID.test(add.dataset.variant);
   const unavailable = add.disabled;
   const unknown = option?.dataset.available === 'unknown';
-  add.textContent = !option?.value ? (add.dataset.chooseLabel || t('Select your size', 'Velg størrelse', "Wähle deine Größe")) : unknown ? t('Check availability', 'Sjekk tilgjengelighet', "Verfügbarkeit prüfen") : unavailable ? t('Notify me', 'Varsle meg', "Benachrichtige mich") : t('Add to cart', 'Legg i handlekurv', "In den Warenkorb");
+  add.textContent = !option?.value ? (add.dataset.chooseLabel || t('Select your size', 'Velg størrelse', "Wähle deine Größe", 'Choisissez votre pointure')) : unknown ? t('Check availability', 'Sjekk tilgjengelighet', "Verfügbarkeit prüfen", 'Vérifier la disponibilité') : unavailable ? t('Notify me', 'Varsle meg', "Benachrichtige mich", 'Me prévenir') : t('Add to cart', 'Legg i handlekurv', "In den Warenkorb", 'Ajouter au panier');
   add.dataset.checkStock = String(unknown);
   add.disabled = !option?.value;
   add.dataset.notify = String(unavailable && !!option?.value);
   const mobileAction = document.querySelector('[data-mobile-purchase-action]');
-  if (mobileAction) mobileAction.textContent = !option?.value ? t('Choose size', 'Velg størrelse', "Größe wählen") : unknown ? t('Check availability', 'Sjekk tilgjengelighet', "Verfügbarkeit prüfen") : unavailable ? t('Notify me', 'Varsle meg', "Benachrichtige mich") : t(`Add to bag · ${money(option.dataset.price)}`, `Legg i handlekurv · ${money(option.dataset.price)}`, "In den Warenkorb · " + (money(option.dataset.price)) + "");
+  if (mobileAction) mobileAction.textContent = !option?.value ? t('Choose size', 'Velg størrelse', "Größe wählen", 'Choisir la pointure') : unknown ? t('Check availability', 'Sjekk tilgjengelighet', "Verfügbarkeit prüfen", 'Vérifier la disponibilité') : unavailable ? t('Notify me', 'Varsle meg', "Benachrichtige mich", 'Me prévenir') : t(`Add to bag · ${money(option.dataset.price)}`, `Legg i handlekurv · ${money(option.dataset.price)}`, "In den Warenkorb · " + (money(option.dataset.price)) + "", `Ajouter au panier · ${money(option.dataset.price)}`);
   document.querySelectorAll('[data-color-link]').forEach((link) => {
     try {
       const choices = JSON.parse(link.dataset.colorVariants);
@@ -541,9 +542,9 @@ const syncVariant = () => {
   const notifySize = notify?.querySelector('select[name="variantId"]');
   const canNotify = notifySize && [...notifySize.options].some(item => item.value === add.dataset.variant);
   if (sizeStatus) sizeStatus.textContent = unknown
-    ? t('Live stock could not be checked. Please try again.', 'Vi klarte ikke å sjekke lagerstatus. Prøv igjen.', "Der Live-Bestand konnte nicht geprüft werden. Bitte versuche es erneut.")
+    ? t('Live stock could not be checked. Please try again.', 'Vi klarte ikke å sjekke lagerstatus. Prøv igjen.', "Der Live-Bestand konnte nicht geprüft werden. Bitte versuche es erneut.", 'Impossible de vérifier le stock en direct. Veuillez réessayer.')
     : option?.dataset.available === 'false'
-      ? canNotify ? t('This size is sold out. Request a one-time email below.', 'Denne størrelsen er utsolgt. Be om én e-postvarsling nedenfor.', "Diese Größe ist ausverkauft. Fordere unten eine einmalige E-Mail an.") : t('This option is currently unavailable.', 'Dette alternativet er ikke tilgjengelig nå.', "Diese Option ist derzeit nicht verfügbar.")
+      ? canNotify ? t('This size is sold out. Request a one-time email below.', 'Denne størrelsen er utsolgt. Be om én e-postvarsling nedenfor.', "Diese Größe ist ausverkauft. Fordere unten eine einmalige E-Mail an.", 'Cette pointure est épuisée. Demandez ci-dessous à être prévenu par un e-mail unique.') : t('This option is currently unavailable.', 'Dette alternativet er ikke tilgjengelig nå.', "Diese Option ist derzeit nicht verfügbar.", 'Cette option est actuellement indisponible.')
       : '';
   if (option?.dataset.available === 'false' && notifySize?.querySelector(`option[value="${add.dataset.variant}"]`)) {
     notify.open = true;
@@ -672,7 +673,7 @@ const openQuickAdd = async (button) => {
       quickAddSizes.append(size);
     });
   }
-  if (quickAddStatus) quickAddStatus.textContent = t('Checking available sizes…', 'Sjekker tilgjengelige størrelser …', "Verfügbare Größen werden geprüft…");
+  if (quickAddStatus) quickAddStatus.textContent = t('Checking available sizes…', 'Sjekker tilgjengelige størrelser …', "Verfügbare Größen werden geprüft…", 'Vérification des pointures disponibles…');
   if (quickAddSubmit) quickAddSubmit.disabled = true;
   quickAddDialog?.showModal();
   document.body.classList.add('quick-add-open');
@@ -693,9 +694,9 @@ const openQuickAdd = async (button) => {
       const selected = variants.find((variant) => variant.id === quickAddProduct.selectedVariantId);
       if (selected && !(selected.halfSize && soldOut.has(selected.id))) selectQuickAddVariant(selected, quickAddSizes?.querySelector(`[data-quick-variant="${selected.id}"]`));
     }
-    if (quickAddStatus && !quickAddVariant) quickAddStatus.textContent = available.size ? '' : t('These sizes are currently sold out.', 'Disse størrelsene er utsolgt nå.', "Diese Größen sind derzeit ausverkauft.");
+    if (quickAddStatus && !quickAddVariant) quickAddStatus.textContent = available.size ? '' : t('These sizes are currently sold out.', 'Disse størrelsene er utsolgt nå.', "Diese Größen sind derzeit ausverkauft.", 'Ces pointures sont actuellement épuisées.');
   } catch {
-    if (quickAddProduct === requestedProduct && quickAddStatus) quickAddStatus.textContent = t('We could not check stock. Open the product page to try again.', 'Vi klarte ikke å sjekke lagerstatus. Åpne produktsiden for å prøve på nytt.', "Wir konnten den Bestand nicht prüfen. Öffne die Produktseite, um es erneut zu versuchen.");
+    if (quickAddProduct === requestedProduct && quickAddStatus) quickAddStatus.textContent = t('We could not check stock. Open the product page to try again.', 'Vi klarte ikke å sjekke lagerstatus. Åpne produktsiden for å prøve på nytt.', "Wir konnten den Bestand nicht prüfen. Öffne die Produktseite, um es erneut zu versuchen.", 'Nous n’avons pas pu vérifier le stock. Ouvrez la page produit pour réessayer.');
   }
 
   quickAddSizes?.querySelector('button:not(:disabled)')?.focus();
@@ -743,8 +744,8 @@ const renderCart = () => {
   if (!items.length) {
     list.replaceChildren(
       h('div', { class: 'message-page' },
-        h('h2', null, t('Your bag is empty', 'Handlekurven er tom', "Dein Warenkorb ist leer")),
-        h('p', null, h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen"))),
+        h('h2', null, t('Your bag is empty', 'Handlekurven er tom', "Dein Warenkorb ist leer", 'Votre panier est vide')),
+        h('p', null, h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen", 'Continuer mes achats'))),
       ),
     );
   } else {
@@ -757,15 +758,15 @@ const renderCart = () => {
         h('h2', null, h('a', { href: localHref(item.url || `/products/${item.handle}`) }, item.title)),
         cartOptions(item) ? h('p', null, cartOptions(item)) : null,
         h('p', null, money(item.price, item.currency || 'NOK'), ...giftBadgeNodes(item, items)),
-        h('label', null, `${t('Qty', 'Antall', "Menge")} `, h('input', { type: 'number', min: 1, max: 20, value: item.quantity, 'data-cart-quantity': '' })),
+        h('label', null, `${t('Qty', 'Antall', "Menge", 'Qté')} `, h('input', { type: 'number', min: 1, max: 20, value: item.quantity, 'data-cart-quantity': '' })),
         ...cartStockNoticeNodes(item),
-        h('button', { type: 'button', 'data-cart-remove': '' }, t('Remove', 'Fjern', "Entfernen")),
+        h('button', { type: 'button', 'data-cart-remove': '' }, t('Remove', 'Fjern', "Entfernen", 'Supprimer')),
       ),
       h('strong', null, money(item.price * item.quantity - (giftItem(items)?.variant === item.variant ? giftValue(items) : 0), item.currency || 'NOK')),
     )));
   }
   const total = cartTotal(items);
-  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…") : cartPriceFailed || hasUnavailableCartItems(items) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar") : money(total);
+  if (subtotal) subtotal.textContent = cartRepricing ? t('Updating prices…', 'Oppdaterer priser …', "Preise werden aktualisiert…", 'Mise à jour des prix…') : cartPriceFailed || hasUnavailableCartItems(items) ? t('Price unavailable', 'Pris utilgjengelig', "Preis nicht verfügbar", 'Prix indisponible') : money(total);
   checkoutButtons.forEach((button) => { button.disabled = !items.length || checkoutPending || cartRepricing || cartPriceFailed || hasUnavailableCartItems(items); });
 };
 cartRoot?.addEventListener('change', (event) => {
@@ -806,12 +807,12 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
   checkoutPending = true;
   const label = checkout.textContent;
   checkoutButtons.forEach((button) => { button.disabled = true; });
-  checkout.textContent = t('Opening secure checkout…', 'Åpner sikker betaling …', "Sicherer Checkout wird geöffnet…");
+  checkout.textContent = t('Opening secure checkout…', 'Åpner sikker betaling …', "Sicherer Checkout wird geöffnet…", 'Ouverture du paiement sécurisé…');
   if (checkoutError) checkoutError.hidden = true;
   try {
     const response = await fetch(sitePath('/reai/checkout/start'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ lines, initialDiscountCode, ...await checkoutAnalytics() }) });
     const payload = await response.json().catch(() => ({}));
-    if (submittedRevision !== cartRevision) throw new Error(t('Your bag changed. Please check out again.', 'Handlekurven ble endret. Gå til kassen på nytt.', "Dein Warenkorb wurde geändert. Bitte gehe erneut zur Kasse."));
+    if (submittedRevision !== cartRevision) throw new Error(t('Your bag changed. Please check out again.', 'Handlekurven ble endret. Gå til kassen på nytt.', "Dein Warenkorb wurde geändert. Bitte gehe erneut zur Kasse.", 'Votre panier a changé. Veuillez relancer la commande.'));
     if (response.status === 409 && payload.code === 'INSUFFICIENT_STOCK' && Array.isArray(payload.stockIssues)) {
       checkoutStockIssues = new Map(payload.stockIssues.filter((issue) => lines.some((line) => line.variantId === issue.variantId && line.quantity === issue.requestedQuantity) && Number.isInteger(issue.maximumQuantity) && issue.maximumQuantity >= 0 && issue.maximumQuantity < issue.requestedQuantity).map((issue) => [issue.variantId, issue]));
       const items = storedCart().map((item) => {
@@ -824,10 +825,10 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
       const affected = items.filter((item) => checkoutStockIssues.has(item.variant));
       if (affected.length) {
         const names = affected.map((item) => `${item.title}${cartOptions(item) ? ` (${cartOptions(item)})` : ''}`).join('; ');
-        throw new Error(t(`Please update your bag: ${names}. See the highlighted items above.`, `Oppdater handlekurven: ${names}. Se de markerte varene over.`, "Bitte aktualisiere deinen Warenkorb: " + (names) + ". Sieh dir die hervorgehobenen Artikel oben an."));
+        throw new Error(t(`Please update your bag: ${names}. See the highlighted items above.`, `Oppdater handlekurven: ${names}. Se de markerte varene over.`, "Bitte aktualisiere deinen Warenkorb: " + (names) + ". Sieh dir die hervorgehobenen Artikel oben an.", `Veuillez mettre à jour votre panier : ${names}. Voir les articles signalés ci-dessus.`));
       }
     }
-    if (!response.ok || !payload.checkoutUrl) throw new Error(payload.detail || payload.error || t('Checkout could not be started.', 'Vi klarte ikke å starte betalingen.', "Der Checkout konnte nicht gestartet werden."));
+    if (!response.ok || !payload.checkoutUrl) throw new Error(payload.detail || payload.error || t('Checkout could not be started.', 'Vi klarte ikke å starte betalingen.', "Der Checkout konnte nicht gestartet werden.", 'Le paiement n’a pas pu être lancé.'));
     location.assign(payload.checkoutUrl);
   } catch (error) {
     if (checkoutError) { checkoutError.textContent = error.message; checkoutError.hidden = false; }
@@ -856,11 +857,11 @@ const renderPredictiveSearch = async () => {
   predictiveRequest = controller;
   const query = predictiveInput?.value.trim() || '';
   if (!query) {
-    if (predictiveStatus) predictiveStatus.textContent = t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.");
+    if (predictiveStatus) predictiveStatus.textContent = t('Start typing to search the live catalog.', 'Skriv for å søke i den oppdaterte katalogen.', "Beginne zu tippen, um den Live-Katalog zu durchsuchen.", 'Commencez à taper pour rechercher dans le catalogue en direct.');
     if (predictiveResults) predictiveResults.replaceChildren();
     return;
   }
-  if (predictiveStatus) predictiveStatus.textContent = t('Searching…', 'Søker …', "Suche läuft…");
+  if (predictiveStatus) predictiveStatus.textContent = t('Searching…', 'Søker …', "Suche läuft…", 'Recherche…');
   try {
     const response = await fetch(sitePath(`/reai/search?${new URLSearchParams({ q: query, ...(activeView ? { view: activeView } : {}) })}`), { signal: controller.signal });
     if (!response.ok) throw new Error('Search unavailable');
@@ -868,8 +869,8 @@ const renderPredictiveSearch = async () => {
     if (sequence !== predictiveSequence) return;
     const products = store.products;
     if (predictiveStatus) predictiveStatus.textContent = products.length
-      ? t(`${products.length} suggested product${products.length === 1 ? '' : 's'}`, `${products.length} ${products.length === 1 ? 'foreslått produkt' : 'foreslåtte produkter'}`, "" + products.length + " Produktvorschläge")
-      : t(`No results for “${query}”`, `Ingen treff for «${query}»`, "Keine Ergebnisse für „" + (query) + "“");
+      ? t(`${products.length} suggested product${products.length === 1 ? '' : 's'}`, `${products.length} ${products.length === 1 ? 'foreslått produkt' : 'foreslåtte produkter'}`, "" + products.length + " Produktvorschläge", `${products.length} produit${products.length === 1 ? '' : 's'} suggéré${products.length === 1 ? '' : 's'}`)
+      : t(`No results for “${query}”`, `Ingen treff for «${query}»`, "Keine Ergebnisse für „" + (query) + "“", `Aucun résultat pour « ${query} »`);
     if (predictiveResults) {
       predictiveResults.replaceChildren(...products.map((item) => h('a', {
         class: 'predictive-item',
@@ -882,7 +883,7 @@ const renderPredictiveSearch = async () => {
     }
   } catch {
     if (sequence !== predictiveSequence || controller.signal.aborted) return;
-    if (predictiveStatus) predictiveStatus.textContent = t('The live catalog is temporarily unavailable.', 'Katalogen er midlertidig utilgjengelig.', "Der Live-Katalog ist vorübergehend nicht verfügbar.");
+    if (predictiveStatus) predictiveStatus.textContent = t('The live catalog is temporarily unavailable.', 'Katalogen er midlertidig utilgjengelig.', "Der Live-Katalog ist vorübergehend nicht verfügbar.", 'Le catalogue en direct est temporairement indisponible.');
   }
 };
 predictiveInput?.addEventListener('input', () => {
@@ -944,7 +945,7 @@ const updateCollection = async (url, pushHistory = true) => {
   if (!section) { location.assign(url); return; }
   section.setAttribute('aria-busy', 'true');
   const status = document.querySelector('[data-filter-status]');
-  if (status) status.textContent = t('Updating products…', 'Oppdaterer produkter …', "Produkte werden aktualisiert…");
+  if (status) status.textContent = t('Updating products…', 'Oppdaterer produkter …', "Produkte werden aktualisiert…", 'Mise à jour des produits…');
   try {
     const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'text/html' } });
     if (!response.ok) throw new Error('Collection unavailable');
@@ -1045,7 +1046,7 @@ async function refreshCartPrices() {
   } catch {
     if (requestId !== cartPriceRequest) return;
     cartPriceFailed = true;
-    document.querySelectorAll('[data-checkout-error]').forEach((node) => { node.hidden = false; node.textContent = t('We could not update prices for your delivery country. Refresh the page to try again.', 'Vi klarte ikke å oppdatere prisene for leveringslandet ditt. Last siden på nytt for å prøve igjen.', "Wir konnten die Preise für dein Lieferland nicht aktualisieren. Aktualisiere die Seite, um es erneut zu versuchen."); });
+    document.querySelectorAll('[data-checkout-error]').forEach((node) => { node.hidden = false; node.textContent = t('We could not update prices for your delivery country. Refresh the page to try again.', 'Vi klarte ikke å oppdatere prisene for leveringslandet ditt. Last siden på nytt for å prøve igjen.', "Wir konnten die Preise für dein Lieferland nicht aktualisieren. Aktualisiere die Seite, um es erneut zu versuchen.", 'Nous n’avons pas pu mettre à jour les prix pour votre pays de livraison. Actualisez la page pour réessayer.'); });
   } finally { if (requestId === cartPriceRequest) { cartRepricing = false; renderCart(); renderDrawerCart(); } }
 }
 const updateCountryReturn = (form) => {
@@ -1125,7 +1126,7 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
         ? { lists: ['men', 'women'] }
         : {};
   button.disabled = true;
-  button.textContent = t('Signing up…', 'Melder deg på …', "Anmeldung läuft…");
+  button.textContent = t('Signing up…', 'Melder deg på …', "Anmeldung läuft…", 'Inscription…');
   status.hidden = true;
   try {
     const turnstileToken = await humanToken(newsletterForm);
@@ -1136,16 +1137,16 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
     spendHumanToken(newsletterForm);
     if (!response.ok) throw new Error('Signup unavailable');
     status.textContent = welcomeDiscount
-      ? t("You're on the list. Check your email for your 5% welcome discount. If you've already requested it, you can use the code in your earlier email.", 'Du er påmeldt. Sjekk e-posten din for velkomstrabatten på 5 %. Har du bedt om den før, kan du bruke koden fra den forrige e-posten.', 'Du bist dabei. In deinem Postfach wartet dein Willkommensrabatt von 5 %. Hast du ihn schon einmal angefordert, kannst du den Code aus der früheren E-Mail verwenden.')
-      : t("You're on the list. Thanks for joining the New Movements community.", 'Du er påmeldt. Takk for at du ble med i New Movements-fellesskapet.', 'Du bist dabei. Danke, dass du Teil der New Movements Community bist.');
+      ? t("You're on the list. Check your email for your 5% welcome discount. If you've already requested it, you can use the code in your earlier email.", 'Du er påmeldt. Sjekk e-posten din for velkomstrabatten på 5 %. Har du bedt om den før, kan du bruke koden fra den forrige e-posten.', 'Du bist dabei. In deinem Postfach wartet dein Willkommensrabatt von 5 %. Hast du ihn schon einmal angefordert, kannst du den Code aus der früheren E-Mail verwenden.', "Votre inscription est confirmée. Consultez vos e-mails pour recevoir votre réduction de bienvenue de 5 %. Si vous l'avez déjà demandée, vous pouvez utiliser le code reçu dans votre précédent e-mail.")
+      : t("You're on the list. Thanks for joining the New Movements community.", 'Du er påmeldt. Takk for at du ble med i New Movements-fellesskapet.', 'Du bist dabei. Danke, dass du Teil der New Movements Community bist.', "Votre inscription est confirmée. Merci d'avoir rejoint la communauté New Movements.");
     newsletterForm.reset();
     newsletterForm.dispatchEvent(new CustomEvent('nm:newsletter-subscribed', { bubbles: true }));
   } catch {
-    status.textContent = t('We could not save your signup. Please try again in a moment.', 'Vi klarte ikke å lagre påmeldingen. Prøv igjen om litt.', "Wir konnten deine Anmeldung nicht speichern. Bitte versuche es gleich noch einmal.");
+    status.textContent = t('We could not save your signup. Please try again in a moment.', 'Vi klarte ikke å lagre påmeldingen. Prøv igjen om litt.', "Wir konnten deine Anmeldung nicht speichern. Bitte versuche es gleich noch einmal.", 'Nous n’avons pas pu enregistrer votre inscription. Veuillez réessayer dans un instant.');
   } finally {
     status.hidden = false;
     button.disabled = false;
-    button.textContent = button.dataset.label || t('Sign up', 'Meld deg på', "Anmelden");
+    button.textContent = button.dataset.label || t('Sign up', 'Meld deg på', "Anmelden", 'S’inscrire');
   }
 }));
 
@@ -1211,15 +1212,15 @@ document.querySelectorAll('[data-stock-form]').forEach((form) => form.addEventLi
   const status = form.querySelector('[data-stock-status]');
   const data = new FormData(form);
   button.disabled = true;
-  status.textContent = t('Saving your request…', 'Lagrer forespørselen …', "Deine Anfrage wird gespeichert…");
+  status.textContent = t('Saving your request…', 'Lagrer forespørselen …', "Deine Anfrage wird gespeichert…", 'Enregistrement de votre demande…');
   try {
     const turnstileToken = await humanToken(form);
     const response = await fetch(sitePath('/reai/stock/subscribe'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ variantId: data.get('variantId'), email: data.get('email'), consent: data.get('consent') === 'true', ...(turnstileToken ? { turnstileToken } : {}) }) });
     spendHumanToken(form);
     if (!response.ok) throw new Error(response.status === 429
-      ? t('Please wait a minute before trying again.', 'Vent et minutt før du prøver igjen.', "Bitte warte eine Minute, bevor du es erneut versuchst.")
-      : t('We could not save your request. Refresh the page and try again.', 'Vi klarte ikke å lagre forespørselen. Last siden på nytt og prøv igjen.', "Wir konnten deine Anfrage nicht speichern. Aktualisiere die Seite und versuche es erneut."));
-    status.textContent = t('You’re on the list. We’ll email you once when this size is available.', 'Du står på listen. Vi sender deg én e-post når størrelsen er tilgjengelig.', "Du stehst auf der Liste. Wir senden dir einmalig eine E-Mail, sobald diese Größe verfügbar ist.");
+      ? t('Please wait a minute before trying again.', 'Vent et minutt før du prøver igjen.', "Bitte warte eine Minute, bevor du es erneut versuchst.", 'Veuillez patienter une minute avant de réessayer.')
+      : t('We could not save your request. Refresh the page and try again.', 'Vi klarte ikke å lagre forespørselen. Last siden på nytt og prøv igjen.', "Wir konnten deine Anfrage nicht speichern. Aktualisiere die Seite und versuche es erneut.", 'Nous n’avons pas pu enregistrer votre demande. Actualisez la page et réessayez.'));
+    status.textContent = t('You’re on the list. We’ll email you once when this size is available.', 'Du står på listen. Vi sender deg én e-post når størrelsen er tilgjengelig.', "Du stehst auf der Liste. Wir senden dir einmalig eine E-Mail, sobald diese Größe verfügbar ist.", 'C’est noté. Nous vous enverrons un seul e-mail dès que cette pointure sera disponible.');
     form.elements.email.value = '';
     form.elements.consent.checked = false;
   } catch (error) { status.textContent = error.message; }
@@ -1246,7 +1247,7 @@ if (sizeGuideDialog && typeof sizeGuideDialog.showModal === 'function') {
     const timeout = setTimeout(() => active.abort(), 8000);
     body.setAttribute('aria-busy', 'true');
     if (!body.querySelector('[data-size-guide-content]')) {
-      body.replaceChildren(h('p', { class: 'sg-loading', role: 'status' }, t('Opening your size guide…', 'Åpner størrelsesguiden …', "Dein Größenratgeber wird geöffnet…")));
+      body.replaceChildren(h('p', { class: 'sg-loading', role: 'status' }, t('Opening your size guide…', 'Åpner størrelsesguiden …', "Dein Größenratgeber wird geöffnet…", 'Ouverture du guide des tailles…')));
     }
     try {
       const response = await fetch(href, { signal: active.signal });
@@ -1372,6 +1373,6 @@ if (helpWidget && helpOpen) {
     if (!words.length) { popular(); return; }
     showTab('faq');
     topics.forEach((button) => button.setAttribute('aria-pressed', 'false'));
-    filter((item) => { const text = item.textContent.toLowerCase(); return words.every((word) => text.includes(word)); }, t('Search results', 'Søkeresultater', 'Suchergebnisse'), true);
+    filter((item) => { const text = item.textContent.toLowerCase(); return words.every((word) => text.includes(word)); }, t('Search results', 'Søkeresultater', 'Suchergebnisse', 'Résultats de recherche'), true);
   });
 }

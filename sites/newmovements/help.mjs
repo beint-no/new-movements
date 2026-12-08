@@ -6,176 +6,176 @@ import { translator } from "./locales.mjs";
 const SECTIONS = [
   {
     id: "sizing",
-    title: ["Sizing", "Størrelser", "Größen"],
+    title: ["Sizing", "Størrelser", "Größen", "Pointures"],
     items: [
       {
         popular: true,
-        q: ["How do I find my size?", "Hvordan finner jeg riktig størrelse?", "Wie finde ich meine Größe?"],
+        q: ["How do I find my size?", "Hvordan finner jeg riktig størrelse?", "Wie finde ich meine Größe?", "Comment trouver ma pointure ?"],
         a: [
           '<p>Use our <a href="/pages/size-guide">size guide</a>, with charts for sneakers, boots and loafers in EU, US and UK sizes, for women and men, and advice on how to measure your foot. On a product page, the size guide opens the chart for that style.</p>',
           '<p>Bruk <a href="/pages/size-guide">størrelsesguiden</a>. Den har tabeller for sneakers, boots og loafers i EU-, US- og UK-størrelser, for dame og herre, og råd om hvordan du måler foten. På en produktside åpner størrelsesguiden tabellen for akkurat den skotypen.</p>',
-          '<p>Nutze unseren <a href="/pages/size-guide">Größenratgeber</a> mit Tabellen für Sneaker, Boots und Loafer in EU-, US- und UK-Größen für Damen und Herren sowie Tipps zum Messen deines Fußes. Auf einer Produktseite öffnet der Größenratgeber die Tabelle für genau diesen Schuhtyp.</p>',
+          '<p>Nutze unseren <a href="/pages/size-guide">Größenratgeber</a> mit Tabellen für Sneaker, Boots und Loafer in EU-, US- und UK-Größen für Damen und Herren sowie Tipps zum Messen deines Fußes. Auf einer Produktseite öffnet der Größenratgeber die Tabelle für genau diesen Schuhtyp.</p>', '<p>Consultez notre <a href="/pages/size-guide">guide des tailles</a>, avec des tableaux pour les sneakers, boots et mocassins en pointures EU, US et UK, pour femme et homme, ainsi que des conseils pour mesurer votre pied. Sur une page produit, le guide des tailles ouvre le tableau du modèle concerné.</p>',
         ],
       },
       {
-        q: ["My size is sold out. When will it be back?", "Størrelsen min er utsolgt. Når kommer den tilbake?", "Meine Größe ist ausverkauft. Wann kommt sie wieder?"],
+        q: ["My size is sold out. When will it be back?", "Størrelsen min er utsolgt. Når kommer den tilbake?", "Meine Größe ist ausverkauft. Wann kommt sie wieder?", "Ma pointure est épuisée. Quand sera-t-elle de retour ?"],
         a: [
           "<p>Choose “Notify me when my size is back” on the product page. We send you one email when that size is in stock again. The request expires after 180 days and does not sign you up for the newsletter.</p>",
           "<p>Velg «Varsle meg når størrelsen er tilbake» på produktsiden. Da får du én e-post når størrelsen er på lager igjen. Varselet gjelder i 180 dager og melder deg ikke på nyhetsbrevet.</p>",
-          "<p>Wähle auf der Produktseite „Benachrichtige mich, wenn meine Größe wieder da ist“. Wir schicken dir eine E-Mail, sobald die Größe wieder verfügbar ist. Die Anfrage gilt 180 Tage und meldet dich nicht für den Newsletter an.</p>",
+          "<p>Wähle auf der Produktseite „Benachrichtige mich, wenn meine Größe wieder da ist“. Wir schicken dir eine E-Mail, sobald die Größe wieder verfügbar ist. Die Anfrage gilt 180 Tage und meldet dich nicht für den Newsletter an.</p>", "<p>Choisissez « Me prévenir quand ma pointure est de retour » sur la page produit. Nous vous envoyons un seul e-mail lorsque cette pointure est de nouveau en stock. La demande expire au bout de 180 jours et ne vous inscrit pas à la newsletter.</p>",
         ],
       },
       {
-        q: ["What if I am between sizes or unsure?", "Hva om jeg er mellom to størrelser eller usikker?", "Was, wenn ich zwischen zwei Größen liege oder unsicher bin?"],
+        q: ["What if I am between sizes or unsure?", "Hva om jeg er mellom to størrelser eller usikker?", "Was, wenn ich zwischen zwei Größen liege oder unsicher bin?", "Que faire si je suis entre deux pointures ou si j’hésite ?"],
         a: [
           '<p>Email <a href="mailto:store@newmovements.com">store@newmovements.com</a> or visit our store in Oslo, and we will help you find the right fit. If the size is wrong, exchanges are free.</p>',
           '<p>Send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> eller kom innom butikken vår i Oslo, så hjelper vi deg å finne riktig størrelse. Passer den ikke, er bytte gratis.</p>',
-          '<p>Schreib an <a href="mailto:store@newmovements.com">store@newmovements.com</a> oder besuche unseren Laden in Oslo, und wir helfen dir bei der richtigen Größe. Passt sie nicht, ist der Umtausch kostenlos.</p>',
+          '<p>Schreib an <a href="mailto:store@newmovements.com">store@newmovements.com</a> oder besuche unseren Laden in Oslo, und wir helfen dir bei der richtigen Größe. Passt sie nicht, ist der Umtausch kostenlos.</p>', '<p>Écrivez à <a href="mailto:store@newmovements.com">store@newmovements.com</a> ou passez dans notre boutique à Oslo : nous vous aiderons à trouver la bonne pointure. Si la pointure ne convient pas, l’échange est gratuit.</p>',
         ],
       },
     ],
   },
   {
     id: "order",
-    title: ["Order", "Bestilling", "Bestellung"],
+    title: ["Order", "Bestilling", "Bestellung", "Commande"],
     items: [
       {
         popular: true,
-        q: ["Where can I see my order?", "Hvor ser jeg bestillingen min?", "Wo sehe ich meine Bestellung?"],
+        q: ["Where can I see my order?", "Hvor ser jeg bestillingen min?", "Wo sehe ich meine Bestellung?", "Où puis-je voir ma commande ?"],
         a: [
           '<p>Sign in on <a href="/pages/returns">My orders</a> with your email address and order number. There you can see your orders, returns and gift cards.</p>',
           '<p>Logg inn på <a href="/pages/returns">Mine bestillinger</a> med e-postadressen og ordrenummeret ditt. Der ser du bestillinger, returer og gavekort.</p>',
-          '<p>Melde dich unter <a href="/pages/returns">Meine Bestellungen</a> mit deiner E-Mail-Adresse und Bestellnummer an. Dort siehst du deine Bestellungen, Rücksendungen und Geschenkkarten.</p>',
+          '<p>Melde dich unter <a href="/pages/returns">Meine Bestellungen</a> mit deiner E-Mail-Adresse und Bestellnummer an. Dort siehst du deine Bestellungen, Rücksendungen und Geschenkkarten.</p>', '<p>Connectez-vous sur <a href="/pages/returns">Mes commandes</a> avec votre adresse e-mail et votre numéro de commande. Vous y retrouverez vos commandes, vos retours et vos cartes cadeaux.</p>',
         ],
       },
       {
-        q: ["Can I change or cancel my order?", "Kan jeg endre eller kansellere bestillingen?", "Kann ich meine Bestellung ändern oder stornieren?"],
+        q: ["Can I change or cancel my order?", "Kan jeg endre eller kansellere bestillingen?", "Kann ich meine Bestellung ändern oder stornieren?", "Puis-je modifier ou annuler ma commande ?"],
         a: [
           '<p>Email <a href="mailto:store@newmovements.com">store@newmovements.com</a> with your order number as soon as possible, and we will see what we can do. Once the order has shipped, you can use our free returns and exchanges.</p>',
           '<p>Send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> med ordrenummeret så raskt som mulig, så ser vi hva vi kan gjøre. Er bestillingen sendt, kan du bruke gratis retur og bytte.</p>',
-          '<p>Schreib so schnell wie möglich an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, und wir sehen, was wir tun können. Ist die Bestellung schon versendet, kannst du die kostenlose Rückgabe und den Umtausch nutzen.</p>',
+          '<p>Schreib so schnell wie möglich an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, und wir sehen, was wir tun können. Ist die Bestellung schon versendet, kannst du die kostenlose Rückgabe und den Umtausch nutzen.</p>', '<p>Écrivez au plus vite à <a href="mailto:store@newmovements.com">store@newmovements.com</a> en indiquant votre numéro de commande, et nous verrons ce que nous pouvons faire. Une fois la commande expédiée, vous pouvez profiter de nos retours et échanges gratuits.</p>',
         ],
       },
       {
-        q: ["How do I pay?", "Hvordan betaler jeg?", "Wie bezahle ich?"],
+        q: ["How do I pay?", "Hvordan betaler jeg?", "Wie bezahle ich?", "Comment payer ?"],
         a: [
           "<p>Payment is completed on our secure payment page. The payment methods available for your delivery country are shown in checkout.</p>",
           "<p>Du betaler på vår sikre betalingsside. Betalingsmåtene som gjelder for ditt leveringsland, vises i kassen.</p>",
-          "<p>Die Zahlung erfolgt auf unserer sicheren Zahlungsseite. Die für dein Lieferland verfügbaren Zahlungsarten siehst du im Checkout.</p>",
+          "<p>Die Zahlung erfolgt auf unserer sicheren Zahlungsseite. Die für dein Lieferland verfügbaren Zahlungsarten siehst du im Checkout.</p>", "<p>Le paiement s’effectue sur notre page de paiement sécurisé. Les moyens de paiement disponibles pour votre pays de livraison s’affichent lors du paiement.</p>",
         ],
       },
       {
-        q: ["Do you sell gift cards?", "Selger dere gavekort?", "Gibt es Geschenkkarten?"],
+        q: ["Do you sell gift cards?", "Selger dere gavekort?", "Gibt es Geschenkkarten?", "Vendez-vous des cartes cadeaux ?"],
         a: [
           '<p>Yes. <a href="/pages/gift-cards">Buy a gift card</a> online and use it in our webshop.</p>',
           '<p>Ja. <a href="/pages/gift-cards">Kjøp gavekort</a> på nett og bruk det i nettbutikken.</p>',
-          '<p>Ja. <a href="/pages/gift-cards">Kaufe eine Geschenkkarte</a> online und löse sie in unserem Webshop ein.</p>',
+          '<p>Ja. <a href="/pages/gift-cards">Kaufe eine Geschenkkarte</a> online und löse sie in unserem Webshop ein.</p>', '<p>Oui. <a href="/pages/gift-cards">Achetez une carte cadeau</a> en ligne et utilisez-la sur notre boutique en ligne.</p>',
         ],
       },
     ],
   },
   {
     id: "shipping",
-    title: ["Shipping", "Frakt", "Versand"],
+    title: ["Shipping", "Frakt", "Versand", "Livraison"],
     items: [
       {
-        q: ["How is my order delivered?", "Hvordan blir bestillingen levert?", "Wie wird meine Bestellung geliefert?"],
+        q: ["How is my order delivered?", "Hvordan blir bestillingen levert?", "Wie wird meine Bestellung geliefert?", "Comment ma commande est-elle livrée ?"],
         a: [
           "<p>In Norway we deliver with PostNord or Bring. PostNord delivery is free; Bring has a delivery charge. Other destinations are delivered with DHL Express. The delivery estimate is shown in checkout.</p>",
           "<p>I Norge leverer vi med PostNord eller Bring. Levering med PostNord er gratis, mens Bring har et fraktgebyr. Til andre land sender vi med DHL Express. Forventet leveringstid vises i kassen.</p>",
-          "<p>In Norwegen liefern wir mit PostNord oder Bring. Die Lieferung mit PostNord ist kostenlos, Bring ist kostenpflichtig. In andere Länder versenden wir mit DHL Express. Die voraussichtliche Lieferzeit siehst du im Checkout.</p>",
+          "<p>In Norwegen liefern wir mit PostNord oder Bring. Die Lieferung mit PostNord ist kostenlos, Bring ist kostenpflichtig. In andere Länder versenden wir mit DHL Express. Die voraussichtliche Lieferzeit siehst du im Checkout.</p>", "<p>En Norvège, nous livrons avec PostNord ou Bring. La livraison PostNord est gratuite ; la livraison Bring est payante. Les autres destinations sont livrées par DHL Express. Le délai de livraison estimé s’affiche lors du paiement.</p>",
         ],
       },
       {
-        q: ["Which countries do you ship to?", "Hvilke land sender dere til?", "In welche Länder liefert ihr?"],
+        q: ["Which countries do you ship to?", "Hvilke land sender dere til?", "In welche Länder liefert ihr?", "Dans quels pays livrez-vous ?"],
         a: [
           "<p>Choose your delivery country at the top of the page to see the prices, currency and free-delivery threshold that apply there.</p>",
           "<p>Velg leveringsland øverst på siden for å se priser, valuta og grensen for gratis frakt som gjelder der.</p>",
-          "<p>Wähle oben auf der Seite dein Lieferland, um die dort geltenden Preise, die Währung und die Grenze für kostenlosen Versand zu sehen.</p>",
+          "<p>Wähle oben auf der Seite dein Lieferland, um die dort geltenden Preise, die Währung und die Grenze für kostenlosen Versand zu sehen.</p>", "<p>Choisissez votre pays de livraison en haut de la page pour voir les prix, la devise et le seuil de livraison gratuite qui s’y appliquent.</p>",
         ],
       },
       {
         popular: true,
-        q: ["Will I pay taxes or duties on delivery?", "Må jeg betale toll eller avgifter ved levering?", "Muss ich bei der Lieferung Steuern oder Zoll zahlen?"],
+        q: ["Will I pay taxes or duties on delivery?", "Må jeg betale toll eller avgifter ved levering?", "Muss ich bei der Lieferung Steuern oder Zoll zahlen?", "Vais-je payer des taxes ou des droits de douane à la livraison ?"],
         a: [
           '<p>No. Taxes and duties are included in the price for every destination we ship to. Read our <a href="/policies/shipping-policy">shipping policy</a>.</p>',
           '<p>Nei. Avgifter og toll er inkludert i prisen til alle land vi sender til. Les <a href="/policies/shipping-policy">fraktvilkårene</a>.</p>',
-          '<p>Nein. Steuern und Zölle sind für jedes Lieferland im Preis enthalten. Lies unsere <a href="/policies/shipping-policy">Versandbedingungen</a>.</p>',
+          '<p>Nein. Steuern und Zölle sind für jedes Lieferland im Preis enthalten. Lies unsere <a href="/policies/shipping-policy">Versandbedingungen</a>.</p>', '<p>Non. Les taxes et droits de douane sont inclus dans le prix pour toutes les destinations que nous desservons. Consultez notre <a href="/policies/shipping-policy">politique de livraison</a>.</p>',
         ],
       },
     ],
   },
   {
     id: "returns",
-    title: ["Returns & exchanges", "Retur og bytte", "Rückgabe & Umtausch"],
+    title: ["Returns & exchanges", "Retur og bytte", "Rückgabe & Umtausch", "Retours et échanges"],
     items: [
       {
-        q: ["What is your return policy?", "Hva er returvilkårene?", "Wie lauten die Rückgabebedingungen?"],
+        q: ["What is your return policy?", "Hva er returvilkårene?", "Wie lauten die Rückgabebedingungen?", "Quelle est votre politique de retour ?"],
         a: [
           "<p>You have 30 days from delivery to return or exchange an online purchase, and return shipping is free. The shoes must be in new condition, with the original packaging and labels, so try them on indoors first.</p>",
           "<p>Du har 30 dager fra levering til å returnere eller bytte et kjøp på nett, og returfrakten er gratis. Skoene må være i ny stand, med originalemballasje og merkelapper, så prøv dem innendørs først.</p>",
-          "<p>Du hast ab Lieferung 30 Tage Zeit, einen Online-Kauf zurückzugeben oder umzutauschen, und die Rücksendung ist kostenlos. Die Schuhe müssen neuwertig sein, mit Originalverpackung und Etiketten. Probiere sie deshalb zuerst drinnen an.</p>",
+          "<p>Du hast ab Lieferung 30 Tage Zeit, einen Online-Kauf zurückzugeben oder umzutauschen, und die Rücksendung ist kostenlos. Die Schuhe müssen neuwertig sein, mit Originalverpackung und Etiketten. Probiere sie deshalb zuerst drinnen an.</p>", "<p>Vous disposez de 30 jours à compter de la livraison pour retourner ou échanger un achat en ligne, et le retour est gratuit. Les chaussures doivent être à l’état neuf, avec leur emballage et leurs étiquettes d’origine : essayez-les donc d’abord à l’intérieur.</p>",
         ],
       },
       {
         popular: true,
-        q: ["How do I return or exchange?", "Hvordan returnerer eller bytter jeg?", "Wie funktioniert Rückgabe oder Umtausch?"],
+        q: ["How do I return or exchange?", "Hvordan returnerer eller bytter jeg?", "Wie funktioniert Rückgabe oder Umtausch?", "Comment effectuer un retour ou un échange ?"],
         a: [
           '<p>Register your return or exchange on <a href="/pages/returns">Returns &amp; exchanges</a> with your email address and order number. Norwegian orders get a PostNord QR code right away, with no printer needed; for other countries we email you the instructions. Put the shoe box inside an outer bag or box, and never stick the label on the shoe box itself.</p>',
           '<p>Meld retur eller bytte på <a href="/pages/returns">Retur og bytte</a> med e-postadressen og ordrenummeret ditt. Norske bestillinger får en QR-kode fra PostNord med en gang, uten skriver. Til andre land sender vi instruksjoner på e-post. Legg skoesken i en ytre pose eller eske, og fest aldri etiketten direkte på skoesken.</p>',
-          '<p>Melde deine Rückgabe oder deinen Umtausch unter <a href="/pages/returns">Rückgabe &amp; Umtausch</a> mit deiner E-Mail-Adresse und Bestellnummer an. Bestellungen aus Norwegen erhalten sofort einen PostNord-QR-Code, ganz ohne Drucker; für andere Länder schicken wir dir die Anleitung per E-Mail. Verpacke den Schuhkarton in einer äußeren Tüte oder Schachtel und klebe das Etikett nie direkt auf den Schuhkarton.</p>',
+          '<p>Melde deine Rückgabe oder deinen Umtausch unter <a href="/pages/returns">Rückgabe &amp; Umtausch</a> mit deiner E-Mail-Adresse und Bestellnummer an. Bestellungen aus Norwegen erhalten sofort einen PostNord-QR-Code, ganz ohne Drucker; für andere Länder schicken wir dir die Anleitung per E-Mail. Verpacke den Schuhkarton in einer äußeren Tüte oder Schachtel und klebe das Etikett nie direkt auf den Schuhkarton.</p>', '<p>Enregistrez votre retour ou échange sur <a href="/pages/returns">Retours et échanges</a> avec votre adresse e-mail et votre numéro de commande. Les commandes norvégiennes reçoivent immédiatement un code QR PostNord, sans imprimante ; pour les autres pays, nous vous envoyons les instructions par e-mail. Placez la boîte à chaussures dans un sac ou un carton d’expédition, et ne collez jamais l’étiquette directement sur la boîte à chaussures.</p>',
         ],
       },
       {
-        q: ["When will I get my refund?", "Når får jeg pengene tilbake?", "Wann erhalte ich meine Erstattung?"],
+        q: ["When will I get my refund?", "Når får jeg pengene tilbake?", "Wann erhalte ich meine Erstattung?", "Quand vais-je recevoir mon remboursement ?"],
         a: [
           '<p>Once we have received and approved the return, allow up to 14 business days for the refund. Read our <a href="/policies/refund-policy">refund policy</a>.</p>',
           '<p>Når vi har mottatt og godkjent returen, kan det ta opptil 14 virkedager før pengene er tilbake. Les <a href="/policies/refund-policy">returvilkårene</a>.</p>',
-          '<p>Sobald wir die Rücksendung erhalten und geprüft haben, dauert die Erstattung bis zu 14 Werktage. Lies unsere <a href="/policies/refund-policy">Erstattungsrichtlinie</a>.</p>',
+          '<p>Sobald wir die Rücksendung erhalten und geprüft haben, dauert die Erstattung bis zu 14 Werktage. Lies unsere <a href="/policies/refund-policy">Erstattungsrichtlinie</a>.</p>', '<p>Une fois le retour reçu et validé, comptez jusqu’à 14 jours ouvrés pour le remboursement. Consultez notre <a href="/policies/refund-policy">politique de remboursement</a>.</p>',
         ],
       },
     ],
   },
   {
     id: "care",
-    title: ["Care", "Skopleie", "Pflege"],
+    title: ["Care", "Skopleie", "Pflege", "Entretien"],
     items: [
       {
-        q: ["How do I care for my shoes?", "Hvordan steller jeg skoene mine?", "Wie pflege ich meine Schuhe?"],
+        q: ["How do I care for my shoes?", "Hvordan steller jeg skoene mine?", "Wie pflege ich meine Schuhe?", "Comment entretenir mes chaussures ?"],
         a: [
           '<p>Brush off dirt first and let shoes dry naturally, never on a radiator. Leather likes a little neutral cream or wax; suede and nubuck need a suede brush and a protector spray; textile and vegan uppers can be spot-cleaned with a damp cloth and mild soap. Read the full <a href="/pages/shoe-care">care guide</a>.</p>',
           '<p>Børst av skitt først, og la skoene tørke av seg selv, aldri på en radiator. Skinn har godt av litt nøytral krem eller voks. Semsket skinn og nubuk trenger en semskbørste og impregnering. Tekstil og veganske materialer kan flekkrenses med en fuktig klut og mild såpe. Les hele <a href="/pages/shoe-care">pleieguiden</a>.</p>',
-          '<p>Bürste zuerst den Schmutz ab und lass die Schuhe natürlich trocknen, nie auf der Heizung. Glattleder freut sich über etwas neutrale Creme oder Wachs; Velours und Nubuk brauchen eine Velourbürste und ein Imprägnierspray; Textil und vegane Materialien kannst du mit einem feuchten Tuch und milder Seife punktuell reinigen. Lies den ganzen <a href="/pages/shoe-care">Pflegeratgeber</a>.</p>',
+          '<p>Bürste zuerst den Schmutz ab und lass die Schuhe natürlich trocknen, nie auf der Heizung. Glattleder freut sich über etwas neutrale Creme oder Wachs; Velours und Nubuk brauchen eine Velourbürste und ein Imprägnierspray; Textil und vegane Materialien kannst du mit einem feuchten Tuch und milder Seife punktuell reinigen. Lies den ganzen <a href="/pages/shoe-care">Pflegeratgeber</a>.</p>', '<p>Brossez d’abord la saleté et laissez sécher les chaussures naturellement, jamais sur un radiateur. Le cuir apprécie un peu de crème ou de cire neutre ; le daim et le nubuck demandent une brosse à daim et un spray imperméabilisant ; les tiges en textile ou vegan se nettoient localement avec un chiffon humide et un savon doux. Consultez le <a href="/pages/shoe-care">guide d’entretien</a> complet.</p>',
         ],
       },
       {
-        q: ["Can I get help with care in the store?", "Kan jeg få hjelp med skopleie i butikken?", "Bekomme ich im Laden Hilfe bei der Pflege?"],
+        q: ["Can I get help with care in the store?", "Kan jeg få hjelp med skopleie i butikken?", "Bekomme ich im Laden Hilfe bei der Pflege?", "Puis-je obtenir des conseils d’entretien en boutique ?"],
         a: [
           '<p>Yes. Visit our <a href="/pages/contact-us">Oslo store</a> for advice and a complimentary shoeshine.</p>',
           '<p>Ja. Kom innom <a href="/pages/contact-us">butikken vår i Oslo</a> for råd og gratis skopuss.</p>',
-          '<p>Ja. Besuche unseren <a href="/pages/contact-us">Laden in Oslo</a> für Beratung und eine kostenlose Schuhpflege.</p>',
+          '<p>Ja. Besuche unseren <a href="/pages/contact-us">Laden in Oslo</a> für Beratung und eine kostenlose Schuhpflege.</p>', '<p>Oui. Rendez-vous dans notre <a href="/pages/contact-us">boutique d’Oslo</a> pour des conseils et un cirage offert.</p>',
         ],
       },
     ],
   },
   {
     id: "claim",
-    title: ["Claims & warranty", "Reklamasjon og garanti", "Reklamation & Garantie"],
+    title: ["Claims & warranty", "Reklamasjon og garanti", "Reklamation & Garantie", "Réclamations et garantie"],
     items: [
       {
-        q: ["Something is wrong with my shoes. What do I do?", "Noe er galt med skoene mine. Hva gjør jeg?", "Mit meinen Schuhen stimmt etwas nicht. Was tun?"],
+        q: ["Something is wrong with my shoes. What do I do?", "Noe er galt med skoene mine. Hva gjør jeg?", "Mit meinen Schuhen stimmt etwas nicht. Was tun?", "Mes chaussures présentent un problème. Que faire ?"],
         a: [
           '<p>Stop using them and email <a href="mailto:store@newmovements.com">store@newmovements.com</a> with your order number, a short description and clear photos. Normal wear, accidents and incorrect care are assessed differently from manufacturing faults. Our policies never limit your statutory consumer rights. Read our <a href="/pages/warranty-policy">warranty policy</a>.</p>',
           '<p>Slutt å bruke dem, og send en e-post til <a href="mailto:store@newmovements.com">store@newmovements.com</a> med ordrenummer, en kort beskrivelse og tydelige bilder. Vanlig slitasje, uhell og feil stell vurderes annerledes enn produksjonsfeil. Vilkårene våre begrenser aldri dine rettigheter etter forbrukerkjøpsloven. Les <a href="/pages/warranty-policy">garantivilkårene</a>.</p>',
-          '<p>Trage sie nicht weiter und schreib an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, einer kurzen Beschreibung und deutlichen Fotos. Normale Abnutzung, Unfälle und falsche Pflege werden anders beurteilt als Herstellungsfehler. Unsere Bedingungen schränken deine gesetzlichen Verbraucherrechte nie ein. Lies unsere <a href="/pages/warranty-policy">Garantiebedingungen</a>.</p>',
+          '<p>Trage sie nicht weiter und schreib an <a href="mailto:store@newmovements.com">store@newmovements.com</a> mit deiner Bestellnummer, einer kurzen Beschreibung und deutlichen Fotos. Normale Abnutzung, Unfälle und falsche Pflege werden anders beurteilt als Herstellungsfehler. Unsere Bedingungen schränken deine gesetzlichen Verbraucherrechte nie ein. Lies unsere <a href="/pages/warranty-policy">Garantiebedingungen</a>.</p>', '<p>Cessez de les porter et écrivez à <a href="mailto:store@newmovements.com">store@newmovements.com</a> en indiquant votre numéro de commande, une brève description et des photos nettes. L’usure normale, les accidents et un entretien inadapté sont évalués différemment des défauts de fabrication. Nos politiques ne limitent jamais vos droits légaux de consommateur. Consultez notre <a href="/pages/warranty-policy">politique de garantie</a>.</p>',
         ],
       },
       {
-        q: ["What happens to worn-out shoes?", "Hva gjør jeg med utslitte sko?", "Was passiert mit abgetragenen Schuhen?"],
+        q: ["What happens to worn-out shoes?", "Hva gjør jeg med utslitte sko?", "Was passiert mit abgetragenen Schuhen?", "Que deviennent les chaussures usées ?"],
         a: [
           '<p>Send them back through the <a href="/pages/recycle">NM Recycling Program</a>. Each returned pair goes back to our manufacturers, where the materials are separated and reused.</p>',
           '<p>Send dem tilbake gjennom <a href="/pages/recycle">NM Recycling Program</a>. Hvert par går tilbake til produsentene våre, der materialene skilles og brukes på nytt.</p>',
-          '<p>Schick sie über das <a href="/pages/recycle">NM Recycling Program</a> zurück. Jedes Paar geht zurück zu unseren Herstellern, wo die Materialien getrennt und wiederverwendet werden.</p>',
+          '<p>Schick sie über das <a href="/pages/recycle">NM Recycling Program</a> zurück. Jedes Paar geht zurück zu unseren Herstellern, wo die Materialien getrennt und wiederverwendet werden.</p>', '<p>Renvoyez-les via le <a href="/pages/recycle">programme de recyclage NM</a>. Chaque paire retournée repart chez nos fabricants, où les matériaux sont séparés et réutilisés.</p>',
         ],
       },
     ],
@@ -195,7 +195,7 @@ const icon = (id) => `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id] ||
 
 const pick = (list, locale) => {
   const t = translator(locale);
-  return t(list[0], list[1], list[2]);
+  return t(list[0], list[1], list[2], list[3]);
 };
 
 const CONTACT_EMAIL = "store@newmovements.com";
@@ -204,8 +204,8 @@ export function renderHelp(locale) {
   const t = translator(locale);
   const nav = SECTIONS.map((section) => `<a href="#${section.id}">${pick(section.title, locale)}</a>`).join("");
   const sections = SECTIONS.map((section) => `<section id="${section.id}" class="help-section"><h2>${icon(section.id)}${pick(section.title, locale)}</h2>${section.items.map((item) => `<details><summary>${pick(item.q, locale)}</summary><div class="help-answer">${pick(item.a, locale)}</div></details>`).join("")}</section>`).join("");
-  const contact = `<section id="contact" class="help-contact"><h2>${t("Can’t find what you are looking for?", "Fant du ikke det du lette etter?", "Nicht gefunden, wonach du suchst?")}</h2><p><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p><p>${t("Or visit our store at", "Eller besøk butikken vår i", "Oder besuche unseren Laden in der")} <a href="/pages/contact-us">Nedre Slottsgate 8, 0157 Oslo</a></p></section>`;
-  return `<div class="help-page"><header class="help-header"><h1>${t("Help", "Hjelp", "Hilfe")}</h1><p>${t("Answers about sizing, orders, delivery and returns.", "Svar om størrelser, bestilling, levering og retur.", "Antworten zu Größen, Bestellung, Lieferung und Rückgabe.")}</p></header><div class="help-layout"><nav class="help-nav" aria-label="${t("Help topics", "Hjelpeemner", "Hilfethemen")}">${nav}<a href="#contact">${t("Contact", "Kontakt", "Kontakt")}</a></nav><div class="help-content">${sections}${contact}</div></div></div>`;
+  const contact = `<section id="contact" class="help-contact"><h2>${t("Can’t find what you are looking for?", "Fant du ikke det du lette etter?", "Nicht gefunden, wonach du suchst?", "Vous ne trouvez pas ce que vous cherchez ?")}</h2><p><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p><p>${t("Or visit our store at", "Eller besøk butikken vår i", "Oder besuche unseren Laden in der", "Ou venez nous voir en boutique :")} <a href="/pages/contact-us">Nedre Slottsgate 8, 0157 Oslo</a></p></section>`;
+  return `<div class="help-page"><header class="help-header"><h1>${t("Help", "Hjelp", "Hilfe", "Aide")}</h1><p>${t("Answers about sizing, orders, delivery and returns.", "Svar om størrelser, bestilling, levering og retur.", "Antworten zu Größen, Bestellung, Lieferung und Rückgabe.", "Réponses sur les pointures, les commandes, la livraison et les retours.")}</p></header><div class="help-layout"><nav class="help-nav" aria-label="${t("Help topics", "Hjelpeemner", "Hilfethemen", "Rubriques d’aide")}">${nav}<a href="#contact">${t("Contact", "Kontakt", "Kontakt", "Contact")}</a></nav><div class="help-content">${sections}${contact}</div></div></div>`;
 }
 
 // "Need help?" launcher and panel, shown on every page except checkout steps.
@@ -216,8 +216,8 @@ export function renderHelpWidget(locale) {
   const questions = SECTIONS.flatMap((section) => section.items.map((item) => `<details data-help-item data-topic="${section.id}"${item.popular ? " data-popular" : ""}${item.popular ? "" : " hidden"}><summary>${pick(item.q, locale)}</summary><div class="help-answer">${pick(item.a, locale)}</div></details>`)).join("");
   const faqIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6"/></svg>';
   const mailIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>';
-  const popularTitle = t("Popular questions", "Populære spørsmål", "Häufige Fragen");
-  return `<button type="button" class="help-launcher" data-help-open aria-expanded="false" aria-controls="help-widget">${t("Need help?", "Trenger du hjelp?", "Brauchst du Hilfe?")}</button><aside class="help-widget" id="help-widget" data-help-widget role="dialog" aria-modal="false" aria-label="${t("Help", "Hjelp", "Hilfe")}" hidden><header><label class="sr-only" for="help-search">${t("Search help", "Søk i hjelp", "Hilfe durchsuchen")}</label><div class="help-search"><input id="help-search" type="search" autocomplete="off" placeholder="${t("Type your question", "Skriv spørsmålet ditt", "Gib deine Frage ein")}" data-help-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><button type="button" class="help-close" data-help-close aria-label="${t("Close help", "Lukk hjelp", "Hilfe schließen")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></header><div class="help-widget-body"><div data-help-panel="faq"><div class="help-topics">${tiles}</div><div class="help-list-heading"><h3 data-help-list-title data-default-title="${popularTitle}">${popularTitle}</h3><button type="button" data-help-reset hidden>${t("Show popular", "Vis populære", "Häufige anzeigen")}</button></div><div class="help-questions">${questions}</div><p class="help-empty" data-help-empty hidden>${t("No answers matched. Try other words, or contact us.", "Fant ingen svar. Prøv andre ord, eller kontakt oss.", "Keine passenden Antworten. Versuche andere Wörter oder kontaktiere uns.")}</p><a class="help-all-link" href="/pages/help">${t("All help topics →", "Alle hjelpeemner →", "Alle Hilfethemen →")}</a></div><div class="help-contact-panel" data-help-panel="contact" hidden><h3>${t("Get in touch", "Kontakt oss", "Kontakt")}</h3><p>${t("Didn’t find the answer? Email us and include your order number if you have one. We reply as soon as we can.", "Fant du ikke svaret? Send oss en e-post, og ta med ordrenummeret hvis du har et. Vi svarer så raskt vi kan.", "Keine Antwort gefunden? Schreib uns eine E-Mail und gib deine Bestellnummer an, falls vorhanden. Wir antworten so schnell wie möglich.")}</p><a class="help-mail-button" href="mailto:${CONTACT_EMAIL}">${mailIcon}${CONTACT_EMAIL}</a><h3>${t("Visit the store", "Besøk butikken", "Besuche den Laden")}</h3><p>New Movements, Nedre Slottsgate 8, 0157 Oslo. ${t("Come by for sizing advice and a complimentary shoeshine.", "Kom innom for hjelp med størrelse og gratis skopuss.", "Komm vorbei für Größenberatung und eine kostenlose Schuhpflege.")}</p><a href="/pages/contact-us">${t("Directions and contact →", "Veibeskrivelse og kontakt →", "Anfahrt und Kontakt →")}</a><h3>${t("Orders and returns", "Bestillinger og retur", "Bestellungen und Rückgaben")}</h3><p>${t("See your orders or register a return with your email address and order number.", "Se bestillingene dine eller meld retur med e-postadresse og ordrenummer.", "Sieh deine Bestellungen ein oder melde eine Rückgabe mit E-Mail-Adresse und Bestellnummer an.")}</p><a href="/pages/returns">${t("My orders →", "Mine bestillinger →", "Meine Bestellungen →")}</a></div></div><nav class="help-tabs" aria-label="${t("Help", "Hjelp", "Hilfe")}"><button type="button" data-help-tab="faq" aria-pressed="true">${faqIcon}<span>FAQ</span></button><button type="button" data-help-tab="contact" aria-pressed="false">${mailIcon}<span>${t("Contact us", "Kontakt oss", "Kontakt")}</span></button></nav></aside>`;
+  const popularTitle = t("Popular questions", "Populære spørsmål", "Häufige Fragen", "Questions fréquentes");
+  return `<button type="button" class="help-launcher" data-help-open aria-expanded="false" aria-controls="help-widget">${t("Need help?", "Trenger du hjelp?", "Brauchst du Hilfe?", "Besoin d’aide ?")}</button><aside class="help-widget" id="help-widget" data-help-widget role="dialog" aria-modal="false" aria-label="${t("Help", "Hjelp", "Hilfe", "Aide")}" hidden><header><label class="sr-only" for="help-search">${t("Search help", "Søk i hjelp", "Hilfe durchsuchen", "Rechercher dans l’aide")}</label><div class="help-search"><input id="help-search" type="search" autocomplete="off" placeholder="${t("Type your question", "Skriv spørsmålet ditt", "Gib deine Frage ein", "Saisissez votre question")}" data-help-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div><button type="button" class="help-close" data-help-close aria-label="${t("Close help", "Lukk hjelp", "Hilfe schließen", "Fermer l’aide")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></header><div class="help-widget-body"><div data-help-panel="faq"><div class="help-topics">${tiles}</div><div class="help-list-heading"><h3 data-help-list-title data-default-title="${popularTitle}">${popularTitle}</h3><button type="button" data-help-reset hidden>${t("Show popular", "Vis populære", "Häufige anzeigen", "Afficher les questions fréquentes")}</button></div><div class="help-questions">${questions}</div><p class="help-empty" data-help-empty hidden>${t("No answers matched. Try other words, or contact us.", "Fant ingen svar. Prøv andre ord, eller kontakt oss.", "Keine passenden Antworten. Versuche andere Wörter oder kontaktiere uns.", "Aucune réponse trouvée. Essayez d’autres mots ou contactez-nous.")}</p><a class="help-all-link" href="/pages/help">${t("All help topics →", "Alle hjelpeemner →", "Alle Hilfethemen →", "Toutes les rubriques d’aide →")}</a></div><div class="help-contact-panel" data-help-panel="contact" hidden><h3>${t("Get in touch", "Kontakt oss", "Kontakt", "Nous contacter")}</h3><p>${t("Didn’t find the answer? Email us and include your order number if you have one. We reply as soon as we can.", "Fant du ikke svaret? Send oss en e-post, og ta med ordrenummeret hvis du har et. Vi svarer så raskt vi kan.", "Keine Antwort gefunden? Schreib uns eine E-Mail und gib deine Bestellnummer an, falls vorhanden. Wir antworten so schnell wie möglich.", "Vous n’avez pas trouvé la réponse ? Écrivez-nous en indiquant votre numéro de commande si vous en avez un. Nous vous répondons dès que possible.")}</p><a class="help-mail-button" href="mailto:${CONTACT_EMAIL}">${mailIcon}${CONTACT_EMAIL}</a><h3>${t("Visit the store", "Besøk butikken", "Besuche den Laden", "Venir en boutique")}</h3><p>New Movements, Nedre Slottsgate 8, 0157 Oslo. ${t("Come by for sizing advice and a complimentary shoeshine.", "Kom innom for hjelp med størrelse og gratis skopuss.", "Komm vorbei für Größenberatung und eine kostenlose Schuhpflege.", "Passez nous voir pour des conseils de pointure et un cirage offert.")}</p><a href="/pages/contact-us">${t("Directions and contact →", "Veibeskrivelse og kontakt →", "Anfahrt und Kontakt →", "Itinéraire et contact →")}</a><h3>${t("Orders and returns", "Bestillinger og retur", "Bestellungen und Rückgaben", "Commandes et retours")}</h3><p>${t("See your orders or register a return with your email address and order number.", "Se bestillingene dine eller meld retur med e-postadresse og ordrenummer.", "Sieh deine Bestellungen ein oder melde eine Rückgabe mit E-Mail-Adresse und Bestellnummer an.", "Consultez vos commandes ou enregistrez un retour avec votre adresse e-mail et votre numéro de commande.")}</p><a href="/pages/returns">${t("My orders →", "Mine bestillinger →", "Meine Bestellungen →", "Mes commandes →")}</a></div></div><nav class="help-tabs" aria-label="${t("Help", "Hjelp", "Hilfe", "Aide")}"><button type="button" data-help-tab="faq" aria-pressed="true">${faqIcon}<span>FAQ</span></button><button type="button" data-help-tab="contact" aria-pressed="false">${mailIcon}<span>${t("Contact us", "Kontakt oss", "Kontakt", "Nous contacter")}</span></button></nav></aside>`;
 }
 
 export const HELP_TOPICS = SECTIONS.map((section) => section.id);

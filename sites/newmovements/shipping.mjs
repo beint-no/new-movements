@@ -1,4 +1,4 @@
-import { translator, isNorwegian, isGerman } from './locales.mjs';
+import { translator, intlLocale } from './locales.mjs';
 
 // Presentation of the existing ReAI configuration; checkout owns eligibility and charging.
 export function shippingCopy(store = {}) {
@@ -6,7 +6,7 @@ export function shippingCopy(store = {}) {
   const market = store.markets?.find(m => m.handle === store.marketHandle);
   const country = store.customer?.countryCode || store.countryCode;
   const methods = (market?.shippingMethods || []).filter(m => !m.countries.length || m.countries.includes(country));
-  const money = amount => new Intl.NumberFormat(isGerman(store.locale) ? 'de-DE' : isNorwegian(store.locale) ? 'nb-NO' : 'en-GB', {
+  const money = amount => new Intl.NumberFormat(intlLocale(store.locale), {
     style: 'currency', currency: market.currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
   }).format(amount);
   const carrierNames = { bring: 'Bring', postnord: 'PostNord', dhl: 'DHL Express' };
@@ -25,24 +25,24 @@ export function shippingCopy(store = {}) {
   const leadTime = days.length === 1 && days[0] ? days[0] : null;
   const summary = free || threshold === 0
     ? freeCarrier
-      ? t(`Free delivery with ${freeCarrier}`, `Gratis levering med ${freeCarrier}`, `Kostenlose Lieferung mit ${freeCarrier}`)
-      : t('Free delivery', 'Gratis levering', 'Kostenlose Lieferung')
+      ? t(`Free delivery with ${freeCarrier}`, `Gratis levering med ${freeCarrier}`, `Kostenlose Lieferung mit ${freeCarrier}`, `Livraison gratuite avec ${freeCarrier}`)
+      : t('Free delivery', 'Gratis levering', 'Kostenlose Lieferung', 'Livraison gratuite')
     : threshold != null
-      ? t(`Free delivery from ${money(threshold)}`, `Gratis levering fra ${money(threshold)}`, `Kostenlose Lieferung ab ${money(threshold)}`)
+      ? t(`Free delivery from ${money(threshold)}`, `Gratis levering fra ${money(threshold)}`, `Kostenlose Lieferung ab ${money(threshold)}`, `Livraison gratuite dès ${money(threshold)}`)
       : dhlOnly
         ? [
-          samePrice ? `DHL Express ${money(cheapest)}` : t(`DHL Express from ${money(cheapest)}`, `DHL Express fra ${money(cheapest)}`, `DHL Express ab ${money(cheapest)}`),
-          leadTime && t(`${leadTime} business days`, `${leadTime} virkedager`, `${leadTime} Werktage`),
+          samePrice ? `DHL Express ${money(cheapest)}` : t(`DHL Express from ${money(cheapest)}`, `DHL Express fra ${money(cheapest)}`, `DHL Express ab ${money(cheapest)}`, `DHL Express dès ${money(cheapest)}`),
+          leadTime && t(`${leadTime} business days`, `${leadTime} virkedager`, `${leadTime} Werktage`, `${leadTime} jours ouvrés`),
         ].filter(Boolean).join(' · ')
-        : t('Shipping calculated at checkout', 'Frakt beregnes i kassen', 'Versandkosten werden im Checkout berechnet');
+        : t('Shipping calculated at checkout', 'Frakt beregnes i kassen', 'Versandkosten werden im Checkout berechnet', 'Frais de livraison calculés au paiement');
   const fixed = methods.length === 1 && methods[0].weightThresholdGrams == null;
   const carrierRates = methods.length > 1 && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
-    ? [...new Set(methods.map(m => `${carrierNames[m.carrier]}: ${Number(m.amount) === 0 ? t('free delivery', 'gratis levering', 'kostenlose Lieferung') : money(m.amount)}.`))].join(' ')
+    ? [...new Set(methods.map(m => `${carrierNames[m.carrier]}: ${Number(m.amount) === 0 ? t('free delivery', 'gratis levering', 'kostenlose Lieferung', 'livraison gratuite') : money(m.amount)}.`))].join(' ')
     : null;
   const detail = carrierRates || (threshold > 0 && fixed
     ? t(`Delivery costs ${money(methods[0].amount)} for orders below ${money(threshold)}. Free delivery from ${money(threshold)} after discounts.`,
         `Frakten koster ${money(methods[0].amount)} for bestillinger under ${money(threshold)}. Gratis levering fra ${money(threshold)} etter rabatter.`,
-        `Die Lieferung kostet ${money(methods[0].amount)} bei Bestellungen unter ${money(threshold)}. Kostenlose Lieferung ab ${money(threshold)} nach Rabatten.`)
+        `Die Lieferung kostet ${money(methods[0].amount)} bei Bestellungen unter ${money(threshold)}. Kostenlose Lieferung ab ${money(threshold)} nach Rabatten.`, `La livraison coûte ${money(methods[0].amount)} pour les commandes inférieures à ${money(threshold)}. Livraison gratuite dès ${money(threshold)} après réductions.`)
     : summary + '.');
   return { summary, detail };
 }

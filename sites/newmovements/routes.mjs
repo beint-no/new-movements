@@ -46,7 +46,7 @@ export function canonicalPath(pathname) {
 
 export function redirectStorefrontRequest({ request, url }) {
   if (!["GET", "HEAD"].includes(request.method) || url.pathname.startsWith("/reai/")) return null;
-  const localePrefix = /^\/(?:nb|de)(?:\/|$)/.exec(url.pathname)?.[0].replace(/\/$/, "") || "";
+  const localePrefix = /^\/(?:nb|de|fr)(?:\/|$)/.exec(url.pathname)?.[0].replace(/\/$/, "") || "";
   const localePath = localePrefix ? (url.pathname.slice(localePrefix.length) || "/") : url.pathname;
   const pathname = canonicalPath(localePath);
   const hostname = url.hostname === "www.newmovements.com" ? "newmovements.com" : url.hostname;
