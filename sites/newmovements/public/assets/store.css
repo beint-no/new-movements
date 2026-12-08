@@ -1042,11 +1042,15 @@ dialog.store-drawer::backdrop{background:#0005}
 .announcement .country-switcher [data-country-open],.announcement .country-switcher select{color:#fff;background:transparent;font-size:.72rem}
 .announcement .country-switcher select{border:0}
 .announcement .country-switcher svg{stroke:#fff}
+.announcement .country-switcher span{display:inline;opacity:1}
+.announcement .country-switcher .country-code{display:none}
+@media(max-width:760px){.announcement .country-switcher .country-name,.announcement .country-switcher .country-currency{display:none}.announcement .country-switcher .country-code{display:inline}}
+body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobile-purchase{display:none}
 .utility-nav{gap:26px}
 .utility-nav .utility-text{font-size:.95rem;white-space:nowrap}
 .utility-nav .utility-text:hover{text-decoration:underline;text-underline-offset:4px}
 .utility-nav svg{width:24px;height:24px;stroke-width:1.2}
-.utility-nav .account-link{display:block}
+.utility-nav .account-link{display:grid;width:44px;height:44px;place-items:center}
 @media(max-width:1100px){.utility-nav{gap:18px}.utility-nav .utility-text{font-size:.85rem}}
 @media(max-width:900px){
  .announcement{grid-template-columns:1fr auto;gap:12px}
