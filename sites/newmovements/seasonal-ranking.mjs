@@ -14,6 +14,18 @@ import { WINTER_SALES } from "./winter-sales.mjs";
 // "autumn-winter" collection, so adding a shoe there in ReAI is enough to include it.
 
 export const WINTER_COLLECTION_HANDLE = "autumn-winter";
+
+// Models that lead the Men and Women pages, in this order, all year (Martin, 2026-12-09). A model
+// matches every handle that starts with one of its prefixes; colours of the same model keep the
+// ranking below (new arrivals, then sales). Shoes outside these models follow after them. The
+// collection pages pass this list in; rankForWinter applies no model order by default.
+export const FEATURED_MODELS = [
+  ["space-boot-", "high-space-boot-"],
+  ["low-cloud-"],
+  ["cloud-boot-"],
+  ["norwegian-sneaker-"],
+  ["allrounder-y-"],
+];
 export const MIN_PROVEN_SALES = 3;
 
 const osloDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -40,7 +52,7 @@ export const daysSince = (since, now = new Date()) => dayNumber(osloDay(now)) - 
  */
 export function rankForWinter(products, view, {
   winterHandles = [], now = new Date(), sales = WINTER_SALES, minProvenSales = MIN_PROVEN_SALES,
-  newArrivals = NEW_ARRIVALS, newArrivalDays = NEW_ARRIVAL_DAYS,
+  newArrivals = NEW_ARRIVALS, newArrivalDays = NEW_ARRIVAL_DAYS, featuredModels = [],
 } = {}) {
   if (!Object.hasOwn(sales, view)) return products;
   const winterNow = isWinterSeason(now);
@@ -49,7 +61,11 @@ export function rankForWinter(products, view, {
     const age = daysSince(entry.since, now);
     return age >= 0 && age < newArrivalDays ? [[entry.handle, { age, order }]] : [];
   }));
-  if (!winterNow && !fresh.size) return products;
+  const model = (product) => {
+    const index = featuredModels.findIndex((prefixes) => prefixes.some((prefix) => product.handle.startsWith(prefix)));
+    return index < 0 ? featuredModels.length : index;
+  };
+  if (!winterNow && !fresh.size && !featuredModels.length) return products;
 
   const winter = new Set(winterNow ? winterHandles : []);
   const units = winterNow ? sales[view] : {};
@@ -59,7 +75,8 @@ export function rankForWinter(products, view, {
     .map((product, index) => ({ product, index }))
     .sort((left, right) => {
       const a = left.product, b = right.product;
-      return step(a) - step(b)
+      return model(a) - model(b)
+        || step(a) - step(b)
         || (fresh.has(a.handle) ? fresh.get(a.handle).age - fresh.get(b.handle).age || fresh.get(a.handle).order - fresh.get(b.handle).order : 0)
         || sold(b) - sold(a)
         || Number(winter.has(b.handle)) - Number(winter.has(a.handle))

@@ -70,7 +70,7 @@ const norwegianText = (html) => html
   .replace(/<script[\s\S]*?<\/script>/gi, " ")
   .replace(/<style[\s\S]*?<\/style>/gi, " ")
   // Customer reviews and brand model names stay in the language they were written in.
-  .replace(/<blockquote>[\s\S]*?<\/blockquote>/gi, " ")
+  .replace(/<blockquote\b[^>]*>[\s\S]*?<\/blockquote>/gi, " ")
   .replace(/<p class="sg-models">[\s\S]*?<\/p>/gi, " ")
   .replace(/(?:href|src|datetime|content)="[^"]*"/g, " ")
   .replace(/<(?:link|meta)[^>]*>/gi, " ");
