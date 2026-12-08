@@ -149,11 +149,11 @@ function currentPage() {
   }
 }
 
-export function trackCartAddition(item, quantity, eventId) {
+export function trackCartAddition(item, quantity, eventId, paidQuantity = quantity) {
   try {
     if (!uuid.test(item.variant || '') || !(quantity > 0)) return;
     const data = {content_ids: [item.variant], content_type: 'product', contents: [{id: item.variant, quantity}]};
-    if (Number.isFinite(item.price) && item.price >= 0 && /^[A-Z]{3}$/.test(item.currency || '')) Object.assign(data, {value: item.price * quantity, currency: item.currency});
+    if (Number.isFinite(item.price) && item.price >= 0 && /^[A-Z]{3}$/.test(item.currency || '')) Object.assign(data, {value: item.price * paidQuantity, currency: item.currency});
     send('AddToCart', data, eventId);
   } catch { /* Marketing must never interrupt cart updates. */ }
 }
