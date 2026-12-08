@@ -246,6 +246,14 @@ const eurGerman = renderPage({ ...store, locale: "de", localeRoutes: eurRoutes, 
 assert.match(eurGerman, /<a href='\/' hreflang="en"/, "German page links English without the /de prefix");
 assert.match(eurGerman, /<a href='\/de\/' hreflang="de"[^>]*aria-current="true"/);
 assert.match(eurGerman, /<html lang="de">/);
+// French: every interface text has a French version, and the switch lists EN | FR | DE | NO.
+const allRoutes = [{ pathPrefix: "", locale: "en" }, { pathPrefix: "/nb", locale: "nb-NO" }, { pathPrefix: "/de", locale: "de" }, { pathPrefix: "/fr", locale: "fr" }];
+const frenchHelp = renderPage({ ...store, locale: "fr", localeRoutes: allRoutes, pathPrefix: "/fr", marketReturnTo: "/fr/pages/help" }, "/pages/help");
+assert.match(frenchHelp, /<html lang="fr">/);
+assert.match(frenchHelp, /<h1>Aide<\/h1>/, "help page in French");
+assert.match(frenchHelp, /Guide des tailles/, "header in French");
+assert.deepEqual([...frenchHelp.matchAll(/<nav class="language-switch"[\s\S]*?<\/nav>/g)][0][0].match(/data-language-choice="[^"]*"/g), ['data-language-choice=""', 'data-language-choice="/fr"', 'data-language-choice="/de"', 'data-language-choice="/nb"'], "language order EN | FR | DE | NO");
+assert.match(frenchHelp, /<a href='\/de\/pages\/help' hreflang="de"/, "French page links German without the /fr prefix");
 assert.doesNotMatch(cart, /data-help-widget/, "the cart keeps its checkout button clear");
 assert.equal((home.match(/data-help-item/g) || []).length, (helpPage.match(/<details>/g) || []).length, "panel and page share the same questions");
 assert.match(cart, /data-cart-root/);

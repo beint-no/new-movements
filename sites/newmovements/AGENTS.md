@@ -3,7 +3,7 @@
 ## Public business context
 
 - New Movements is an Oslo footwear brand focused on unisex, repairable and recyclable shoes.
-- The public storefront defaults to English. Norwegian is available under `/nb` with `nb-NO` catalog/checkout delivery. German is available under `/de` (`de`) only in markets whose ReAI locales include `de` (EUR and CHF, where English stays the default); elsewhere the shared router sends `/de` to the market's default language. A language switch is shown only when the market offers more than one language, and the browser remembers the choice. Norway uses NOK, Germany EUR, Switzerland CHF and the United Kingdom GBP; the server selects the configured ReAI market.
+- The public storefront defaults to English. Norwegian is available under `/nb` with `nb-NO` catalog/checkout delivery. German is available under `/de` (`de`) and French under `/fr` (`fr`). Every ReAI market lists `en`, `nb-NO`, `de` and `fr`, with its own default (Norway `nb-NO`, all others `en`); a language a market does not list is sent to the market's default by the shared router. Interface copy is written per call as `t(en, nb, de, fr)`; long-form pages live in `content.mjs`, `content.nb.mjs`, `content.de.mjs` and `content.fr.mjs`. A language switch is shown only when the market offers more than one language, and the browser remembers the choice. Norway uses NOK, Germany EUR, Switzerland CHF and the United Kingdom GBP; the server selects the configured ReAI market.
 - The reference domain is `https://newmovements.com`.
 
 ## Site constraints
