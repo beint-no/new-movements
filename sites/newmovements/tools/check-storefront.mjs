@@ -469,7 +469,7 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.deepEqual(productHighlights({ productType: "Allrounder Y", attributes: [wool] }), ["water-repellent", "wool-lining", "memory-foam", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Norwegian Sneaker", attributes: [] }), ["water-repellent", "memory-foam", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Space Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "side-zipper", "rubber-grip-sole"]);
-  assert.deepEqual(productHighlights({ productType: "Cloud Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "thick-cowhide", "rubber-grip-sole"]);
+  assert.deepEqual(productHighlights({ productType: "Cloud Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "cowhide", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Moss", attributes: [] }), ["cow-suede", "cow-lining", "easy-slip-on", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Loafer", title: "Loafer Raw Suede (Black)" }), ["easy-slip-on", "natural-recycled-sole", "gold-italian-suede"]);
   assert.deepEqual(productHighlights({ productType: "Loafer", title: "Loafer Polido Leather (Black)" }), ["easy-slip-on", "natural-recycled-sole"]);

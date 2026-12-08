@@ -13,8 +13,8 @@ const ALLROUNDER = ["gold-italian-leather", "running-shoe", "perforated"];
 const ORIGINAL = ["wave-design", "natural-recycled"];
 
 export const HIGHLIGHT_MODELS = Object.freeze({
-  "Cloud Boot": [...WINTER_BOOT, "thick-cowhide", "rubber-grip-sole"],
-  "Low Cloud": [...WINTER_BOOT, "thick-cowhide", "rubber-grip-sole"],
+  "Cloud Boot": [...WINTER_BOOT, "cowhide", "rubber-grip-sole"],
+  "Low Cloud": [...WINTER_BOOT, "cowhide", "rubber-grip-sole"],
   "Space Boot": SIDE_ZIP_BOOT,
   "High Space Boot": SIDE_ZIP_BOOT,
   "Zipper Boot": SIDE_ZIP_BOOT,
@@ -54,7 +54,7 @@ const BADGES = {
   "wool-lining": [WOOL, "100% wool lining", "100 % ullfôr", "100 % Wollfutter"],
   // The badge stays short; the Features section spells out the grip.
   "rubber-grip-sole": [SOLE, "Rubber sole", "Gummisåle", "Gummisohle", ["Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle"]],
-  "thick-cowhide": [LEATHER, "Thick cowhide", "Tykt kuskinn", "Dickes Rindsleder"],
+  "cowhide": [LEATHER, "100% cowhide", "100 % kuskinn", "100 % Rindsleder"],
   "natural-recycled-sole": [SOLE, "Natural and recycled rubber sole", "Såle av naturlig og resirkulert gummi", "Sohle aus Natur- und Recyclinggummi"],
   "light-anti-slip-sole": [SOLE, "Lightweight anti-slip sole", "Lett, sklisikker såle", "Leichte, rutschfeste Sohle"],
   "rubber-rand": [SOLE, "Rubber rand", "Gummirand", "Gummirand"],
