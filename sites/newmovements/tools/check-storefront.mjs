@@ -384,7 +384,11 @@ assert.match(unknownStockPage, /data-available="unknown"/);
 assert.doesNotMatch(unknownStockPage, /Sold out\. Get notified/);
 // Classic uses the Sneakers chart (merchant-approved 2026-11-25); Allrounder S still has none.
 assert.equal(sizeChartForProduct({ handle: "classic-vegan-black-white" }), "sneakers");
-assert.equal(sizeChartForProduct({ handle: "allrounder-s-beige-black" }), "");
+assert.equal(sizeChartForProduct({ handle: "allrounder-s-beige-black" }), "sneakers");
+assert.equal(sizeChartForProduct({ handle: "high-flow-boot-black" }), "boots");
+assert.equal(sizeChartForProduct({ handle: "zipper-boot-black" }), "boots");
+assert.equal(sizeChartForProduct({ handle: "raw-loafer-full-grain-brown" }), "loafers");
+assert.equal(sizeChartForProduct({ handle: "organotex-leather-wax" }), "");
 // The Price filter offers one-click price sorting through the same sort_by parameter.
 assert.match(renderCollectionPage(store, "sneakers"), /<button type="submit" name="sort_by" value="price-ascending" aria-pressed="false">Lowest price first<\/button><button type="submit" name="sort_by" value="price-descending" aria-pressed="false">Highest price first<\/button>/);
 assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://newmovements.com/collections/sneakers?sort_by=price-descending") }), /value="price-descending" aria-pressed="true"/);
