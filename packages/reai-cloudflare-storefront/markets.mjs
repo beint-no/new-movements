@@ -1,6 +1,15 @@
 // @ts-check
 import { ReaiSiteClient } from '../../reai/client/index.mjs';
+import {
+  normalizePathPrefix,
+  selectDestination,
+  selectMarket,
+  stripPathPrefix,
+} from '../../reai/sdk/worker/markets.mjs';
+import { withHsts } from '../../reai/sdk/worker/security.mjs';
 import { createReaiStorefrontWorker } from './worker.mjs';
+
+export { selectDestination, selectMarket };
 
 /** @typedef {import('../../reai/client/site-api.d.ts').components['schemas']['SiteDeliveryMarketRes']} Market */
 const COOKIE = 'reai-market';
@@ -9,29 +18,6 @@ const cookieValue = (request) => {
   try { return decodeURIComponent(raw || '').split(':'); } catch { return []; }
 };
 const choiceCookie = (handle, country) => `${COOKIE}=${encodeURIComponent(`${handle}:${country}`)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
-
-function withHsts(response, url) {
-  if (url.protocol !== 'https:' || response.headers.has('Strict-Transport-Security')) return response;
-  const headers = new Headers(response.headers);
-  headers.set('Strict-Transport-Security', 'max-age=31536000');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
-
-function normalizePathPrefix(pathPrefix = "") {
-  const value = String(pathPrefix).trim();
-  if (!value || value === "/") return "";
-  if (!value.startsWith("/") || value.endsWith("/") || value.includes("//") || value.includes("?") || value.includes("#")) {
-    throw new TypeError(`Invalid locale pathPrefix: ${pathPrefix}`);
-  }
-  return value;
-}
-
-function stripPathPrefix(pathname, pathPrefix) {
-  if (!pathPrefix) return pathname;
-  if (pathname === pathPrefix) return "/";
-  if (!pathname.startsWith(`${pathPrefix}/`)) return null;
-  return pathname.slice(pathPrefix.length);
-}
 
 function localeRoutes(options) {
   const configured = Array.isArray(options.locales) && options.locales.length
@@ -51,27 +37,6 @@ function localeRoutes(options) {
 
 function localeRouteFor(routes, pathname) {
   return routes.find((entry) => stripPathPrefix(pathname, entry.pathPrefix) !== null) || null;
-}
-
-/** Country selects an enabled market; currency alone cannot identify a destination or price list. */
-/** @param {Market[]} markets @param {{ requested?: string | null | undefined, saved?: string | undefined, country?: string | null | undefined }} context */
-export function selectMarket(markets, { requested, saved, country } = {}) {
-  return markets.find((market) => market.handle === requested)
-    || markets.find((market) => market.handle === saved)
-    || markets.find((market) => country && market.countries?.includes(country))
-    || markets.find((market) => market.default)
-    || markets[0];
-}
-
-/** @param {Market[]} markets @param {{ requested?: string | null | undefined, saved?: string | undefined, savedCountry?: string | undefined, country?: string | null | undefined }} context */
-export function selectDestination(markets, { requested, saved, savedCountry, country } = {}) {
-  const market = selectMarket(markets, { requested, saved, country });
-  if (!market) return undefined;
-  const countries = market.countries?.length ? market.countries : ['NO'];
-  const selectedCountry = (market.handle === saved && countries.includes(savedCountry || '') && savedCountry)
-    || (countries.includes(country || '') && country)
-    || countries[0] || 'NO';
-  return { market, country: selectedCountry };
 }
 
 /** Wrap the static worker with Site API market discovery and server-side preference handling. */
@@ -116,7 +81,7 @@ export function createReaiMarketStorefrontWorker(options) {
     const routedPath = localeRoute ? stripPathPrefix(url.pathname, localeRoute.pathPrefix) : null;
     const localeOptions = localeRoute ? { ...options, ...localeRoute, pathPrefix: localeRoute.pathPrefix } : options;
     // Assets need neither market discovery nor personalized response headers.
-    if (!localeRoute || (!options.storefront.matchRoute(routedPath) && !routedPath.startsWith('/reai/'))) {
+    if (!localeRoute || routedPath === null || (!options.storefront.matchRoute(routedPath) && !routedPath.startsWith('/reai/'))) {
       return createReaiStorefrontWorker(localeOptions).fetch(request, env, executionContext);
     }
     let markets;

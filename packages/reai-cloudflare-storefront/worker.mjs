@@ -2,7 +2,9 @@ import { searchProducts } from "./search.mjs";
 // @ts-check
 
 import { ReaiSiteClient } from "../../reai/client/index.mjs";
-import { extractAttribution } from "../../reai/sdk/worker/storefront.mjs";
+import { normalizePathPrefix, stripPathPrefix } from "../../reai/sdk/worker/markets.mjs";
+import { withHsts } from "../../reai/sdk/worker/security.mjs";
+import { extractAttribution, sanitizeAnalyticsBatch } from "../../reai/sdk/worker/storefront.mjs";
 import { verifyTurnstileToken } from "../../reai/sdk/worker/turnstile.mjs";
 
 /** @typedef {import("../../reai/client/site-api.d.ts").components["schemas"]["SiteCheckoutSessionReq"]} SiteCheckoutSessionRequest */
@@ -92,31 +94,8 @@ async function humanCheckFailed(request, env, url, token, action) {
   return !result.ok;
 }
 
-function withHsts(response, url) {
-  if (url.protocol !== "https:" || response.headers.has("Strict-Transport-Security")) return response;
-  const headers = new Headers(response.headers);
-  headers.set("Strict-Transport-Security", "max-age=31536000");
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
-
 function cacheRequest(cacheKey) {
   return new Request(`https://reai-storefront-cache.invalid/${encodeURIComponent(cacheKey)}`);
-}
-
-function normalizePathPrefix(pathPrefix = "") {
-  const value = String(pathPrefix).trim();
-  if (!value || value === "/") return "";
-  if (!value.startsWith("/") || value.endsWith("/") || value.includes("//") || value.includes("?") || value.includes("#")) {
-    throw new TypeError(`Invalid pathPrefix: ${pathPrefix}`);
-  }
-  return value;
-}
-
-function stripPathPrefix(pathname, pathPrefix) {
-  if (!pathPrefix) return pathname;
-  if (pathname === pathPrefix) return "/";
-  if (!pathname.startsWith(`${pathPrefix}/`)) return null;
-  return pathname.slice(pathPrefix.length);
 }
 
 /**
@@ -282,10 +261,6 @@ export function createReaiStorefrontWorker({
       ...(merchantCheckoutPath ? { merchantCheckoutUrl: new URL(publicPath(merchantCheckoutPath), url.origin).href } : {}),
     };
     return { body: checkoutBody };
-  }
-
-  function validOptionalString(value, maxLen) {
-    return value == null || (typeof value === "string" && value.length <= maxLen);
   }
 
   function siteClient(env) {
@@ -619,24 +594,16 @@ export function createReaiStorefrontWorker({
       if (text.length>16000) return jsonResponse({ error: "Batch too large" }, 413, env);
       let batch;
       try { batch=JSON.parse(text); } catch { return jsonResponse({ error: "Invalid events" }, 400, env); }
-      const kinds=new Set(["page_view","product_view","add_to_cart","remove_from_cart","checkout_view"]);
-      if (!batch || !Array.isArray(batch.events) || batch.events.length<1 || batch.events.length>25 || batch.events.some((event) =>
-          !event || typeof event!=="object" || !VARIANT_ID.test(event.id) || !VARIANT_ID.test(event.sessionId) || !kinds.has(event.kind) || typeof event.path!=="string" || event.path.length>500 || !/^\/[^?#\s]*$/.test(event.path) ||
-          (event.productId!=null && !VARIANT_ID.test(event.productId)) || (event.variantId!=null && !VARIANT_ID.test(event.variantId)) ||
-          (event.campaignRecipient!=null && !VARIANT_ID.test(event.campaignRecipient)) ||
-          !validOptionalString(event.utmSource, 100) || !validOptionalString(event.utmMedium, 100) ||
-          !validOptionalString(event.utmCampaign, 150) || !validOptionalString(event.utmContent, 150) ||
-          !validOptionalString(event.utmTerm, 150) || !validOptionalString(event.referrerHost, 253) ||
-          (event.quantity!=null && (!Number.isInteger(event.quantity) || event.quantity<1 || event.quantity>100)))) return jsonResponse({ error: "Invalid events" }, 400, env);
-      const marketing = batch.marketingConsent === true && batch.events.some(event => event.kind === "add_to_cart")
+      const sanitized = sanitizeAnalyticsBatch(batch);
+      if (!sanitized) return jsonResponse({ error: "Invalid events" }, 400, env);
+      const marketing = batch.marketingConsent === true && sanitized.events.some(event => event.kind === "add_to_cart")
         ? marketingContext(request, url, true)
         : undefined;
       // Forward allowlisted event fields and derive marketing context from the request headers.
       upstreamResult = client.analyticsEvents({
         origin: url.origin,
-        emailVisitTracking: batch.emailVisitTracking === true,
-        events: batch.events.map(({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient, utmSource, utmMedium, utmCampaign, utmContent, utmTerm, referrerHost }) =>
-          ({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient, ...extractAttribution({ utmSource, utmMedium, utmCampaign, utmContent, utmTerm, referrerHost }) })),
+        emailVisitTracking: sanitized.emailVisitTracking === true,
+        events: /** @type {any} */ (sanitized.events),
         ...(marketing ? { marketingContext: marketing } : {}),
       });
       cacheControl="no-store";
