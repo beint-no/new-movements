@@ -477,6 +477,7 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.deepEqual(productHighlights({ productType: "Zen", title: "Zen (Black)" }), ["running-shoe", "light-anti-slip-sole", "water-resistant"]);
   assert.deepEqual(productHighlights({ productType: "Original", title: "Original Technical Textile (White)" }), ["wave-design", "natural-recycled", "vegan-textile"]);
   assert.deepEqual(productHighlights({ productType: "Original", title: "Original Leather (White)" }), ["wave-design", "natural-recycled", "gold-italian-leather"]);
-  assert.deepEqual(productHighlights({ productType: "Classic", title: "Classic Leather (White)" }), ["minimalist"]);
+  assert.deepEqual(productHighlights({ productType: "Classic", title: "Classic Leather (White)" }), ["gold-leather", "minimalist"]);
+  assert.deepEqual(productHighlights({ productType: "Classic", title: "Classic Low Technical Textile (Nobuck Blue)" }), ["spanish-textile", "breathable", "water-resistant", "vegan"]);
   assert.deepEqual(productHighlights({ productType: "Shoe Care", title: "Leather wax" }), []);
 }

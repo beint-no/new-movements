@@ -29,7 +29,9 @@ export const HIGHLIGHT_MODELS = Object.freeze({
   "Zen": ["running-shoe", "light-anti-slip-sole", "water-resistant", "gold-suede"],
   "Original": [...ORIGINAL, "gold-italian-leather", "vegan-textile"],
   "Original Nubuck": [...ORIGINAL, "gold-italian-nubuck"],
-  "Classic": ["vegan", "washable", "minimalist"],
+  // Classic Leather is Gold-certified leather; Classic Technical Textile is a Spanish
+  // polyester technical textile, breathable and water-resistant (Martin, 2026-12-08).
+  "Classic": ["gold-leather", "minimalist", "spanish-textile", "breathable", "water-resistant", "vegan"],
 });
 
 const WAVE = '<path d="M3 14c3-4 6-4 9 0s6 4 9 0"/><path d="M3 9c3-4 6-4 9 0s6 4 9 0"/>';
@@ -49,7 +51,7 @@ const BADGES = {
   "waterproof": [DROP, "Waterproof", "Vanntett", "Wasserdicht"],
   "water-repellent": [DROP, "Water-repellent", "Vannavvisende", "Wasserabweisend"],
   "water-resistant": [DROP, "Water-resistant", "Vannavvisende", "Wasserabweisend"],
-  "wool-lining": [WOOL, "Wool lining", "Ullfôr", "Wollfutter"],
+  "wool-lining": [WOOL, "100% wool lining", "100 % ullfôr", "100 % Wollfutter"],
   "rubber-grip-sole": [SOLE, "Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle"],
   "natural-recycled-sole": [SOLE, "Natural and recycled rubber sole", "Såle av naturlig og resirkulert gummi", "Sohle aus Natur- und Recyclinggummi"],
   "light-anti-slip-sole": [SOLE, "Lightweight anti-slip sole", "Lett, sklisikker såle", "Leichte, rutschfeste Sohle"],
@@ -69,8 +71,10 @@ const BADGES = {
   "natural-recycled": [LEAF, "Natural and recycled materials", "Naturlige og resirkulerte materialer", "Natürliche und recycelte Materialien"],
   "vegan-textile": [LEAF, "Vegan technical textile", "Vegansk teknisk tekstil", "Veganes Technik-Textil"],
   "vegan": [LEAF, "Vegan", "Vegansk", "Vegan"],
-  "washable": [DROP, "Washable", "Vaskbar", "Waschbar"],
-  "minimalist": [DOT, "Minimalist design", "Minimalistisk design", "Minimalistisches Design"],
+  "gold-leather": [SEAL, "Gold-certified leather", "Gullsertifisert skinn", "Gold-zertifiziertes Leder"],
+  "spanish-textile": [LEAF, "Spanish technical textile", "Spansk teknisk tekstil", "Spanisches Technik-Textil"],
+  "breathable": [AIR, "Breathable", "Pustende", "Atmungsaktiv"],
+    "minimalist": [DOT, "Minimalist design", "Minimalistisk design", "Minimalistisches Design"],
 };
 
 // Taxonomy value ids stay the same in every language; labels are localized.
@@ -89,11 +93,16 @@ const BACKED_BY = {
   "gold-italian-leather": (product) => product.productType !== "Original" || titled(product, /\bLeather\b/i),
   "vegan-textile": (product) => titled(product, /\bTechnical Textile\b/i),
   // Zen: plain and Technical Nubuck are water-resistant; Suede and Air are Gold-certified suede.
-  "water-resistant": (product) => !titled(product, /\bZen (Suede|Air)\b/i),
+  // Classic: only the technical textile is water-resistant.
+  "water-resistant": (product) => product.productType === "Classic" ? titled(product, /\bTechnical Textile\b/i) : !titled(product, /\bZen (Suede|Air)\b/i),
   "gold-suede": (product) => titled(product, /\bZen (Suede|Air)\b/i),
-  // Classic Leather is not vegan, and only the vegan Classic is described as washable.
-  "vegan": (product) => !titled(product, /\bLeather\b/i),
-  "washable": (product) => !titled(product, /\bLeather\b/i),
+  // Classic: leather colours get Gold-certified leather and minimalist design; technical
+  // textile colours get the textile, breathable, water-resistant and vegan.
+  "gold-leather": (product) => titled(product, /\bLeather\b/i),
+  "minimalist": (product) => titled(product, /\bLeather\b/i),
+  "spanish-textile": (product) => titled(product, /\bTechnical Textile\b/i),
+  "breathable": (product) => titled(product, /\bTechnical Textile\b/i),
+  "vegan": (product) => titled(product, /\bTechnical Textile\b/i),
 };
 
 /** Returns the badge keys this product earns, in display order. */
