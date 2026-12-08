@@ -1232,3 +1232,9 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .reviews-item blockquote{margin:10px 0;font-size:1.1rem;line-height:1.55}
 .reviews-item time{color:#777;font-size:.85rem}
 @media(max-width:700px){.reviews-stats{grid-template-columns:1fr}.reviews-stats>div+div{border-top:1px solid var(--line);border-left:0}.reviews-layout{grid-template-columns:1fr}.reviews-score{position:static}}
+.mnav-tiles{scroll-padding-inline:18px}
+.mnav-locale .language-switch,.footer-locale .language-switch{margin:0;padding:0;border:0}
+.mnav-locale .language-switch a,.footer-locale .language-switch a,.mobile-nav .mnav-locale .language-switch a{padding:4px 2px;color:#666}
+.mnav-locale .language-switch a[aria-current],.footer-locale .language-switch a[aria-current]{color:#111}
+.mnav-locale .language-sep,.footer-locale .language-sep{margin:0 8px;color:#aaa}
+.site-footer .footer-newsletter .newsletter-interest{justify-content:flex-start}
