@@ -31,7 +31,7 @@ export const HIGHLIGHT_MODELS = Object.freeze({
   "Original Nubuck": [...ORIGINAL, "gold-italian-nubuck"],
   // Classic Leather is Gold-certified leather; Classic Technical Textile is a Spanish
   // polyester technical textile, breathable and water-resistant (Martin, 2026-12-08).
-  "Classic": ["gold-leather", "minimalist", "spanish-textile", "breathable", "water-resistant", "vegan"],
+  "Classic": ["gold-leather", "stitched-glued", "running-shoe", "spanish-textile", "breathable", "water-resistant", "vegan"],
 });
 
 const WAVE = '<path d="M3 14c3-4 6-4 9 0s6 4 9 0"/><path d="M3 9c3-4 6-4 9 0s6 4 9 0"/>';
@@ -74,7 +74,7 @@ const BADGES = {
   "gold-leather": [SEAL, "Gold-certified leather", "Gullsertifisert skinn", "Gold-zertifiziertes Leder"],
   "spanish-textile": [LEAF, "Spanish technical textile", "Spansk teknisk tekstil", "Spanisches Technik-Textil"],
   "breathable": [AIR, "Breathable", "Pustende", "Atmungsaktiv"],
-    "minimalist": [DOT, "Minimalist design", "Minimalistisk design", "Minimalistisches Design"],
+    "stitched-glued": [DOT, "Stitched and glued", "Sydd og limt", "Genäht und geklebt"],
 };
 
 // Taxonomy value ids stay the same in every language; labels are localized.
@@ -96,10 +96,11 @@ const BACKED_BY = {
   // Classic: only the technical textile is water-resistant.
   "water-resistant": (product) => product.productType === "Classic" ? titled(product, /\bTechnical Textile\b/i) : !titled(product, /\bZen (Suede|Air)\b/i),
   "gold-suede": (product) => titled(product, /\bZen (Suede|Air)\b/i),
-  // Classic: leather colours get Gold-certified leather and minimalist design; technical
-  // textile colours get the textile, breathable, water-resistant and vegan.
+  // Classic: leather colours get Gold-certified leather, stitched and glued and running-shoe
+  // construction; technical textile colours get the textile, breathable, water-resistant and vegan.
   "gold-leather": (product) => titled(product, /\bLeather\b/i),
-  "minimalist": (product) => titled(product, /\bLeather\b/i),
+  "stitched-glued": (product) => titled(product, /\bLeather\b/i),
+  "running-shoe": (product) => product.productType !== "Classic" || titled(product, /\bLeather\b/i),
   "spanish-textile": (product) => titled(product, /\bTechnical Textile\b/i),
   "breathable": (product) => titled(product, /\bTechnical Textile\b/i),
   "vegan": (product) => titled(product, /\bTechnical Textile\b/i),
@@ -112,6 +113,9 @@ export function productHighlights(product) {
 }
 
 const label = (key, t) => t(...BADGES[key].slice(1));
+
+/** Badge labels, for the Features section on the product page. */
+export const productHighlightLabels = (product, t) => productHighlights(product).map((key) => label(key, t));
 
 /** Badges under the product name on the product page. */
 export function renderProductHighlights(product, t, escapeHtml) {
