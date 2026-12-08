@@ -1269,3 +1269,4 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .footer-perks li{display:grid;gap:6px}
 .footer-perks strong{font-size:1.05rem;font-weight:500}
 .footer-perks span{color:#555;font-size:.88rem}
+.policy-lead{color:#111;font-size:1.15rem;font-weight:500}

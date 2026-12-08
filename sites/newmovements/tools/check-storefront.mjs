@@ -89,6 +89,8 @@ const reviewsPage = renderPage(store, "/pages/reviews");
 assert.match(reviewsPage, /<h1>What our customers say<\/h1>/);
 assert.match(reviewsPage, /class="reviews-stats"/);
 assert.doesNotMatch(reviewsPage, /1916<\/dd>/);
+// The shipping policy always names free DHL Express abroad in its lead.
+assert.match(renderPage(store, "/policies/shipping-policy"), /class="policy-lead">[^<]*DHL Express/);
 assert.equal(reviewsPage.match(/class="reviews-item"/g)?.length, 6);
 assert.match(home, /aria-label="Klarna"/);
 

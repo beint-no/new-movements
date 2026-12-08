@@ -565,7 +565,14 @@ const newsletterPopup = (t) => `<aside class="nm-popup" data-newsletter-popup ro
 const joinSignup = (t) => `<section class="newsletter join-signup" aria-labelledby="join-signup-heading"><h2 id="join-signup-heading">${t("Get 5% off your first purchase", "Få 5 % rabatt på ditt første kjøp", "5 % Rabatt auf deinen ersten Einkauf", "Profitez de 5 % de réduction sur votre premier achat")}</h2><p>${t("Sign up for our newsletter and get news about drops, products, our recycling programme and events.", "Meld deg på nyhetsbrevet vårt og få nyheter om slipp, produkter, resirkuleringsprogrammet og arrangementer.", "Melde dich für unseren Newsletter an und erhalte Neuigkeiten zu Drops, Produkten, unserem Recyclingprogramm und Events.", "Inscrivez-vous à notre newsletter pour suivre nos sorties, nos produits, notre programme de recyclage et nos événements.")}</p>${newsletterForm(t, "join-newsletter-email")}</section>`;
 
 function renderContentPage(store, handle, page) {
-  if (handle === '/policies/shipping-policy') page = { ...page, copy: `<p>${escapeHtml(shippingCopy(store).detail)}</p>${page.copy}` };
+  // The lead names the delivery offer for the selected country; in Norway it also names free DHL
+  // Express abroad, so the worldwide offer is always stated first (Martin, 2026-12-08).
+  if (handle === '/policies/shipping-policy') {
+    const lead = shippingCopy(store).detail;
+    const t = translator(store?.locale);
+    const abroad = /DHL/.test(lead) ? "" : ` ${t("Free DHL Express to every other country.", "Gratis DHL Express til alle andre land.", "Kostenloser DHL Express in alle anderen Länder.", "DHL Express gratuit vers tous les autres pays.")}`;
+    page = { ...page, copy: `<p class="policy-lead">${escapeHtml(lead)}${abroad}</p>${page.copy}` };
+  }
   const t = translator(store?.locale);
   const philosophy = handle === "/pages/our-philosophy";
   const recycle = handle === "/pages/recycle";

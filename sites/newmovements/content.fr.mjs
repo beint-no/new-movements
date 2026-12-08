@@ -76,7 +76,7 @@ export const CONTENT_PAGES = {
     title: "Politique de livraison et d’expédition",
     eyebrow: "Politique",
     heading: "Politique de livraison.",
-    copy: `<p>Les services de livraison disponibles, les restrictions par destination et le délai de livraison confirmé sont indiqués lors du paiement sécurisé. Toutes les commandes sont expédiées en Delivery Duty Paid (DDP) : l’ensemble des droits et frais applicables est inclus dans le prix. Aucun frais supplémentaire ne vous sera demandé à la réception du colis. La livraison est assurée par PostNord ou Bring en Norvège, et gratuitement par DHL Express vers toutes les autres destinations desservies. La livraison PostNord en Norvège est gratuite ; Bring est payant. La livraison par DHL Express est gratuite vers toutes les autres destinations. Sélectionnez votre pays de livraison dans l’en-tête de la boutique pour voir les options de livraison. Aucuns frais d’importation ne vous seront demandés à la livraison.</p>`,
+    copy: `<p>Toutes les commandes vers un pays hors de Norvège sont expédiées gratuitement avec DHL Express. En Norvège, la livraison avec PostNord est gratuite et Bring est payant. Choisissez votre pays de livraison en haut de la boutique pour voir les options ; le mode et le délai de livraison pour votre adresse sont confirmés lors du paiement.</p><h2>Taxes et droits de douane</h2><p>Toutes les commandes sont expédiées en Delivery Duty Paid (DDP). Les droits et taxes sont inclus dans le prix : vous ne payez jamais rien de plus à la réception du colis.</p>`,
   },
 };
 
