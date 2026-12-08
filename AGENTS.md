@@ -68,12 +68,12 @@ npm run deploy
 Only run `npm run secret` when initially configuring or intentionally rotating the
 Site credential; normal deployments retain the existing secret.
 
-Production deployment runs automatically on pushes to `main` through
-`.github/workflows/deploy.yml`. Build/check jobs receive no deployment credentials;
+Production deployment runs via manual `workflow_dispatch` on `main` through
+`.github/workflows/deploy.yml` or locally via `npm run deploy` (see Manual GitHub Actions
+and Direct Cloudflare commands below). Build/check jobs receive no deployment credentials;
 only the deployment job reads the `production` environment's scoped Cloudflare
 token. That environment permits only `main`. `npm run build:production` prepares a
 compiled bundle, static assets and configuration without build hooks for that job.
-`npm run deploy` remains the local fallback and should publish only reviewed main.
 Product data continues to be managed and published through ReAI; this repository
 does not contain a second catalog or Shopify runtime client.
 
