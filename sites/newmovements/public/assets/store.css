@@ -1276,6 +1276,6 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 
 /* Round separator dot (the font draws • as a square) */
 .dot-sep{display:inline-block;width:.2em;height:.2em;border-radius:50%;background:currentColor;vertical-align:.3em;margin:0 .28em}
-.footer-columns h2{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.footer-columns h2{max-width:100%;overflow-wrap:break-word}
 /* Mobile overflow fixes: long words in headings, wide buttons */
 @media(max-width:600px){main h1,main h2{overflow-wrap:break-word;hyphens:auto}.journal-article>footer{flex-wrap:wrap;gap:10px}.journal-article>footer a{flex:1 1 auto;justify-content:center;text-align:center}.outline-button{width:auto;max-width:100%;text-align:center;padding:12px 20px}}
