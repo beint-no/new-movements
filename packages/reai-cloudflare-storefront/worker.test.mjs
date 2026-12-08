@@ -562,7 +562,14 @@ test("newsletter requests explicitly select the offer and preserve the storefron
   assert.equal(calls[1].body.locale, "nb-NO");
   assert.equal((await signup({ email: "member@example.com", consent: false, welcomeDiscount: true })).status, 400);
   assert.equal((await signup({ email: "member@example.com", consent: true, welcomeDiscount: "true" })).status, 400);
-  assert.equal(calls.length, 2);
+  assert.equal((await signup({ email: "member@example.com", consent: true, lists: ["men"], removeLists: ["women"] })).status, 200);
+  assert.deepEqual(calls[2].body, { email: "member@example.com", consent: true, locale: "nb-NO", lists: ["men"], removeLists: ["women"] });
+  assert.equal((await signup({ email: "member@example.com", consent: true, lists: ["men", "women"] })).status, 200);
+  assert.deepEqual(calls[3].body, { email: "member@example.com", consent: true, locale: "nb-NO", lists: ["men", "women"] });
+  assert.equal((await signup({ email: "member@example.com", consent: true, lists: ["men"], removeLists: ["men"] })).status, 400);
+  assert.equal((await signup({ email: "member@example.com", consent: true, lists: ["bad handle!"] })).status, 400);
+  assert.equal((await signup({ email: "member@example.com", consent: true, lists: "men" })).status, 400);
+  assert.equal(calls.length, 4);
 });
 
 test("newsletter forms work without JavaScript and never claim success for a disabled offer", async (context) => {
@@ -577,14 +584,15 @@ test("newsletter forms work without JavaScript and never claim success for a dis
   const worker = createReaiStorefrontWorker({ cacheKey: "newsletter-form", storefront: {
     ...storefront, renderMessagePage: (store, message) => `<h1>${message.heading}</h1><p>${message.text}</p>`,
   }, market: "default", locale: "en" });
-  const signup = () => worker.fetch(new Request("https://shop.example/reai/newsletter/subscribe", {
+  const signup = (extra = {}) => worker.fetch(new Request("https://shop.example/reai/newsletter/subscribe", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: "https://shop.example" },
-    body: new URLSearchParams({ email: "member@example.com", consent: "true", welcomeDiscount: "true" }),
+    body: new URLSearchParams({ email: "member@example.com", consent: "true", welcomeDiscount: "true", ...extra }),
   }), { REAI_SITE_TOKEN: "test-token" });
-  let response = await signup();
+  let response = await signup({ lists: "men,women" });
   assert.equal(response.status, 200);
   assert.match(await response.text(), /Check your email/);
   assert.equal(payload.welcomeDiscount, true);
+  assert.deepEqual(payload.lists, ["men", "women"]);
   status = 400;
   response = await signup();
   assert.equal(response.status, 400);

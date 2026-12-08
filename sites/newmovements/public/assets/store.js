@@ -1073,6 +1073,14 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
   const data = new FormData(newsletterForm);
   const name = String(data.get('name') || '').trim();
   const welcomeDiscount = data.get('welcomeDiscount') === 'true';
+  const listValue = String(data.get('lists') || '').trim();
+  const listUpdate = listValue === 'men'
+    ? { lists: ['men'], removeLists: ['women'] }
+    : listValue === 'women'
+      ? { lists: ['women'], removeLists: ['men'] }
+      : listValue === 'men,women'
+        ? { lists: ['men', 'women'] }
+        : {};
   button.disabled = true;
   button.textContent = t('Signing up…', 'Melder deg på …', "Anmeldung läuft…");
   status.hidden = true;
@@ -1080,16 +1088,13 @@ document.querySelectorAll('[data-newsletter-form]').forEach((newsletterForm) => 
     const turnstileToken = await humanToken(newsletterForm);
     const response = await fetch(sitePath('/reai/newsletter/subscribe'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: String(data.get('email') || '').trim(), ...(name ? { name } : {}), consent: true, ...(welcomeDiscount ? { welcomeDiscount: true } : {}), ...(turnstileToken ? { turnstileToken } : {}) }),
+      body: JSON.stringify({ email: String(data.get('email') || '').trim(), ...(name ? { name } : {}), consent: true, ...(welcomeDiscount ? { welcomeDiscount: true } : {}), ...listUpdate, ...(turnstileToken ? { turnstileToken } : {}) }),
     });
     spendHumanToken(newsletterForm);
     if (!response.ok) throw new Error('Signup unavailable');
     status.textContent = welcomeDiscount
       ? t("You're on the list. Check your email for your 5% welcome discount. If you've already requested it, you can use the code in your earlier email.", 'Du er påmeldt. Sjekk e-posten din for velkomstrabatten på 5 %. Har du bedt om den før, kan du bruke koden fra den forrige e-posten.', 'Du bist dabei. In deinem Postfach wartet dein Willkommensrabatt von 5 %. Hast du ihn schon einmal angefordert, kannst du den Code aus der früheren E-Mail verwenden.')
       : t("You're on the list. Thanks for joining the New Movements community.", 'Du er påmeldt. Takk for at du ble med i New Movements-fellesskapet.', 'Du bist dabei. Danke, dass du Teil der New Movements Community bist.');
-    // The Men's/Women's/Both choice is kept in this browser until the ReAI newsletter API can store it.
-    const interest = data.get('interest');
-    if (interest) { try { localStorage.setItem('nm-newsletter-interest', String(interest)); } catch { /* Storage is optional. */ } }
     newsletterForm.reset();
     newsletterForm.dispatchEvent(new CustomEvent('nm:newsletter-subscribed', { bubbles: true }));
   } catch {
