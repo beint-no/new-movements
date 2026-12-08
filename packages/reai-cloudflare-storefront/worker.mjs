@@ -5,6 +5,12 @@ import { ReaiSiteClient } from "../../reai/client/index.mjs";
 import { normalizePathPrefix, stripPathPrefix } from "../../reai/sdk/worker/markets.mjs";
 import { withHsts } from "../../reai/sdk/worker/security.mjs";
 import { extractAttribution, sanitizeAnalyticsBatch } from "../../reai/sdk/worker/storefront.mjs";
+import {
+  parseSubscribeBody,
+  validateNewsletterPayload,
+  validateStockSubscribePayload,
+  validateSubscribeIdentity,
+} from "../../reai/sdk/worker/subscribe.mjs";
 import { verifyTurnstileToken } from "../../reai/sdk/worker/turnstile.mjs";
 
 /** @typedef {import("../../reai/client/site-api.d.ts").components["schemas"]["SiteCheckoutSessionReq"]} SiteCheckoutSessionRequest */
@@ -614,77 +620,41 @@ export function createReaiStorefrontWorker({
         const { success } = await env.NEWSLETTER_RATE_LIMIT.limit({ key: `newsletter:${url.host}:${request.headers.get("CF-Connecting-IP") || "local"}` });
         if (!success) return jsonResponse({ error: messages.signupRateLimited }, 429, env);
       }
-      let body;
-      try {
-        const text = await request.text();
-        if (text.length > 4096) return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
-        if (request.headers.get("Content-Type")?.includes("application/x-www-form-urlencoded")) {
-          const form = new URLSearchParams(text);
-          body = Object.fromEntries(form);
-          body.consent = body.consent === "true";
-          if (body.welcomeDiscount != null) {
-            if (!["true", "false"].includes(body.welcomeDiscount)) return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
-            body.welcomeDiscount = body.welcomeDiscount === "true";
-          }
-          const formLists = form.getAll("lists").flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
-          const formRemoveLists = form.getAll("removeLists").flatMap((value) => value.split(",")).map((value) => value.trim()).filter(Boolean);
-          body.lists = formLists.length ? formLists : undefined;
-          body.removeLists = formRemoveLists.length ? formRemoveLists : undefined;
-        } else body = JSON.parse(text);
-      } catch { return jsonResponse({ error: messages.invalidJson }, 400, env); }
-      const email = typeof body?.email === "string" ? body.email.trim() : "";
-      const name = typeof body?.name === "string" ? body.name.trim() : body?.name;
-      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || body.consent !== true || (name != null && (typeof name !== "string" || name.length > 75))) {
+      const parsed = await parseSubscribeBody(request, 4096);
+      if (!parsed.ok) {
+        return jsonResponse({ error: parsed.error === "invalid_json" ? messages.invalidJson : messages.invalidNewsletter }, 400, env);
+      }
+      const { body, formPost, turnstileToken } = parsed;
+      if (!validateSubscribeIdentity(body)) {
         return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
       }
-      const formPost = request.headers.get("Content-Type")?.includes("application/x-www-form-urlencoded");
       const action = route === "/reai/stock/subscribe" ? "stock" : "newsletter";
-      if (await humanCheckFailed(request, env, url, formPost ? body["cf-turnstile-response"] : body.turnstileToken, action)) {
+      if (await humanCheckFailed(request, env, url, turnstileToken, action)) {
         return formPost
           ? htmlResponse(storefront.renderMessagePage(null, { title: "Signup", heading: "Please try again", text: "We could not verify your request. Make sure JavaScript is enabled, refresh the page and try again." }), env, 403, "no-store")
           : jsonResponse({ error: messages.humanCheckFailed }, 403, env);
       }
       if (route === "/reai/stock/subscribe") {
-        if (!VARIANT_ID.test(body.variantId)) return jsonResponse({ error: messages.invalidVariantId }, 400, env);
-        upstreamResult = client.subscribeStock({ variantId: body.variantId, email, consent: true, locale: canonicalLocale, ...(name ? { name } : {}) });
-        if (request.headers.get("Content-Type")?.includes("application/x-www-form-urlencoded")) {
+        const stockPayload = validateStockSubscribePayload(body);
+        if (!stockPayload) return jsonResponse({ error: messages.invalidVariantId }, 400, env);
+        upstreamResult = client.subscribeStock({ ...stockPayload, locale: canonicalLocale });
+        if (formPost) {
           const upstream = (await upstreamResult).response;
           if (!upstream.ok) return htmlResponse(storefront.renderMessagePage(null, { title: "Stock notification", heading: "Please try again", text: "We could not save your request. Go back, refresh the product page and try again." }), env, upstream.status);
           const returnTo = typeof body.returnTo === "string" && /^\/products\/[a-z0-9-]+(?:\?view=(?:men|women))?$/.test(body.returnTo) ? body.returnTo : "/collections/all";
           return Response.redirect(new URL(`${returnTo}${returnTo.includes("?") ? "&" : "?"}notification=requested`,url.origin).href,303);
         }
       } else {
-        if (body.welcomeDiscount != null && typeof body.welcomeDiscount !== "boolean") return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
-        const parseListHandles = (raw) => {
-          if (raw == null) return [];
-          if (!Array.isArray(raw) || raw.length > 50) return null;
-          const seen = new Set();
-          for (const entry of raw) {
-            if (typeof entry !== "string") return null;
-            const handle = entry.trim().toLowerCase();
-            if (!handle || handle.length > 64 || !/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(handle)) return null;
-            seen.add(handle);
-          }
-          return [...seen];
-        };
-        const lists = parseListHandles(body.lists);
-        const removeLists = parseListHandles(body.removeLists);
-        if (!lists || !removeLists || lists.some((handle) => removeLists.includes(handle))) {
-          return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
-        }
+        const newsletterPayload = validateNewsletterPayload(body);
+        if (!newsletterPayload) return jsonResponse({ error: messages.invalidNewsletter }, 400, env);
         // Only a Turnstile check this Worker actually passed vouches for a person; without it ReAI asks the address to confirm.
         const humanVerified = Boolean(env.TURNSTILE_SECRET_KEY);
         upstreamResult = client.subscribeNewsletter({
-          email,
-          consent: true,
+          ...newsletterPayload,
           locale: canonicalLocale,
-          ...(body.welcomeDiscount === true ? { welcomeDiscount: true } : {}),
-          ...(name ? { name } : {}),
-          ...(lists.length ? { lists } : {}),
-          ...(removeLists.length ? { removeLists } : {}),
           ...(humanVerified ? { humanVerified: true } : {}),
         });
-        if (request.headers.get("Content-Type")?.includes("application/x-www-form-urlencoded")) {
+        if (formPost) {
           const upstream = (await upstreamResult.catch(() => ({ response: new Response(null, { status: 503 }) }))).response;
           return htmlResponse(storefront.renderMessagePage(null, upstream.ok
             ? { title: "Newsletter signup", heading: "Thanks for joining", text: body.welcomeDiscount === true ? "Check your email for your welcome discount. If you have already requested it, use the code in your earlier email." : "You're on the list. Thanks for joining our community." }
