@@ -469,7 +469,7 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.deepEqual(productHighlights({ productType: "Allrounder Y", attributes: [wool] }), ["water-repellent", "wool-lining", "memory-foam", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Norwegian Sneaker", attributes: [] }), ["water-repellent", "memory-foam", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Space Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "side-zipper", "rubber-grip-sole"]);
-  assert.deepEqual(productHighlights({ productType: "Cloud Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "thick-cowhide", "rubber-grip-sole"]);
+  assert.deepEqual(productHighlights({ productType: "Cloud Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "cowhide", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Moss", attributes: [] }), ["cow-suede", "cow-lining", "easy-slip-on", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Loafer", title: "Loafer Raw Suede (Black)" }), ["easy-slip-on", "natural-recycled-sole", "gold-italian-suede"]);
   assert.deepEqual(productHighlights({ productType: "Loafer", title: "Loafer Polido Leather (Black)" }), ["easy-slip-on", "natural-recycled-sole"]);
@@ -477,7 +477,7 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.deepEqual(productHighlights({ productType: "Zen", title: "Zen (Black)" }), ["running-shoe", "light-anti-slip-sole", "water-resistant"]);
   assert.deepEqual(productHighlights({ productType: "Original", title: "Original Technical Textile (White)" }), ["wave-design", "natural-recycled", "vegan-textile"]);
   assert.deepEqual(productHighlights({ productType: "Original", title: "Original Leather (White)" }), ["wave-design", "natural-recycled", "gold-italian-leather"]);
-  assert.deepEqual(productHighlights({ productType: "Classic", title: "Classic Leather (White)" }), ["gold-leather", "stitched-glued", "running-shoe"]);
+  assert.deepEqual(productHighlights({ productType: "Classic", title: "Classic Leather (White)" }), ["gold-italian-leather", "stitched-glued", "running-shoe"]);
   assert.deepEqual(productHighlights({ productType: "Classic", title: "Classic Low Technical Textile (Nobuck Blue)" }), ["spanish-textile", "breathable", "water-resistant", "vegan"]);
   assert.deepEqual(productHighlights({ productType: "Shoe Care", title: "Leather wax" }), []);
   const { productHighlightLabels } = await import("../product-highlights.mjs");

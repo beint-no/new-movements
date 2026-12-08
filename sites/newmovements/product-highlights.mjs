@@ -13,8 +13,8 @@ const ALLROUNDER = ["gold-italian-leather", "running-shoe", "perforated"];
 const ORIGINAL = ["wave-design", "natural-recycled"];
 
 export const HIGHLIGHT_MODELS = Object.freeze({
-  "Cloud Boot": [...WINTER_BOOT, "thick-cowhide", "rubber-grip-sole"],
-  "Low Cloud": [...WINTER_BOOT, "thick-cowhide", "rubber-grip-sole"],
+  "Cloud Boot": [...WINTER_BOOT, "cowhide", "rubber-grip-sole"],
+  "Low Cloud": [...WINTER_BOOT, "cowhide", "rubber-grip-sole"],
   "Space Boot": SIDE_ZIP_BOOT,
   "High Space Boot": SIDE_ZIP_BOOT,
   "Zipper Boot": SIDE_ZIP_BOOT,
@@ -29,9 +29,9 @@ export const HIGHLIGHT_MODELS = Object.freeze({
   "Zen": ["running-shoe", "light-anti-slip-sole", "water-resistant", "gold-suede"],
   "Original": [...ORIGINAL, "gold-italian-leather", "vegan-textile"],
   "Original Nubuck": [...ORIGINAL, "gold-italian-nubuck"],
-  // Classic Leather is Gold-certified leather; Classic Technical Textile is a Spanish
+  // Classic Leather is Gold-certified Italian leather; Classic Technical Textile is a Spanish
   // polyester technical textile, breathable and water-resistant (Martin, 2026-12-08).
-  "Classic": ["gold-leather", "stitched-glued", "running-shoe", "spanish-textile", "breathable", "water-resistant", "vegan"],
+  "Classic": ["gold-italian-leather", "stitched-glued", "running-shoe", "spanish-textile", "breathable", "water-resistant", "vegan"],
 });
 
 const WAVE = '<path d="M3 14c3-4 6-4 9 0s6 4 9 0"/><path d="M3 9c3-4 6-4 9 0s6 4 9 0"/>';
@@ -54,7 +54,7 @@ const BADGES = {
   "wool-lining": [WOOL, "100% wool lining", "100 % ullfôr", "100 % Wollfutter"],
   // The badge stays short; the Features section spells out the grip.
   "rubber-grip-sole": [SOLE, "Rubber sole", "Gummisåle", "Gummisohle", ["Rubber grip sole", "Gummisåle med godt grep", "Griffige Gummisohle"]],
-  "thick-cowhide": [LEATHER, "Thick cowhide", "Tykt kuskinn", "Dickes Rindsleder"],
+  "cowhide": [LEATHER, "100% cowhide", "100 % kuskinn", "100 % Rindsleder"],
   "natural-recycled-sole": [SOLE, "Natural and recycled rubber sole", "Såle av naturlig og resirkulert gummi", "Sohle aus Natur- und Recyclinggummi"],
   "light-anti-slip-sole": [SOLE, "Lightweight anti-slip sole", "Lett, sklisikker såle", "Leichte, rutschfeste Sohle"],
   "rubber-rand": [SOLE, "Rubber rand", "Gummirand", "Gummirand"],
@@ -73,7 +73,6 @@ const BADGES = {
   "natural-recycled": [LEAF, "Natural and recycled materials", "Naturlige og resirkulerte materialer", "Natürliche und recycelte Materialien"],
   "vegan-textile": [LEAF, "Vegan technical textile", "Vegansk teknisk tekstil", "Veganes Technik-Textil"],
   "vegan": [LEAF, "Vegan", "Vegansk", "Vegan"],
-  "gold-leather": [SEAL, "Gold-certified leather", "Gullsertifisert skinn", "Gold-zertifiziertes Leder"],
   "spanish-textile": [LEAF, "Spanish technical textile", "Spansk teknisk tekstil", "Spanisches Technik-Textil"],
   "breathable": [AIR, "Breathable", "Pustende", "Atmungsaktiv"],
     "stitched-glued": [DOT, "Stitched and glued", "Sydd og limt", "Genäht und geklebt"],
@@ -91,16 +90,15 @@ const BACKED_BY = {
   // Wool lining needs Wool in ReAI: some Norwegian Sneaker Technical Textile variants have none.
   "wool-lining": (product) => hasTaxonomyValue(product, "footwear-material", "gid://shopify/TaxonomyValue/17020"),
   "gold-italian-suede": (product) => titled(product, /\bRaw Suede\b/i),
-  // Original: the leather colours are Gold-certified leather, the textile colours vegan.
-  "gold-italian-leather": (product) => product.productType !== "Original" || titled(product, /\bLeather\b/i),
+  // Original and Classic: only the leather colours are Gold-certified Italian leather.
+  "gold-italian-leather": (product) => !["Original", "Classic"].includes(product.productType) || titled(product, /\bLeather\b/i),
   "vegan-textile": (product) => titled(product, /\bTechnical Textile\b/i),
   // Zen: plain and Technical Nubuck are water-resistant; Suede and Air are Gold-certified suede.
   // Classic: only the technical textile is water-resistant.
   "water-resistant": (product) => product.productType === "Classic" ? titled(product, /\bTechnical Textile\b/i) : !titled(product, /\bZen (Suede|Air)\b/i),
   "gold-suede": (product) => titled(product, /\bZen (Suede|Air)\b/i),
-  // Classic: leather colours get Gold-certified leather, stitched and glued and running-shoe
+  // Classic: leather colours get Gold-certified Italian leather, stitched and glued and running-shoe
   // construction; technical textile colours get the textile, breathable, water-resistant and vegan.
-  "gold-leather": (product) => titled(product, /\bLeather\b/i),
   "stitched-glued": (product) => titled(product, /\bLeather\b/i),
   "running-shoe": (product) => product.productType !== "Classic" || titled(product, /\bLeather\b/i),
   "spanish-textile": (product) => titled(product, /\bTechnical Textile\b/i),
