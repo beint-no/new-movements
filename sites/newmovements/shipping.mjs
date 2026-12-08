@@ -1,4 +1,4 @@
-import { translator, intlLocale, isNorwegian } from './locales.mjs';
+import { translator, intlLocale } from './locales.mjs';
 
 // Presentation of the existing ReAI configuration; checkout owns eligibility and charging.
 export function shippingCopy(store = {}) {
@@ -44,9 +44,10 @@ export function shippingCopy(store = {}) {
         `Frakten koster ${money(methods[0].amount)} for bestillinger under ${money(threshold)}. Gratis levering fra ${money(threshold)} etter rabatter.`,
         `Die Lieferung kostet ${money(methods[0].amount)} bei Bestellungen unter ${money(threshold)}. Kostenlose Lieferung ab ${money(threshold)} nach Rabatten.`, `La livraison coûte ${money(methods[0].amount)} pour les commandes inférieures à ${money(threshold)}. Livraison gratuite dès ${money(threshold)} après réductions.`)
     : summary + '.');
-  // Free delivery is a Norwegian offer: the English, German and French store copy leads with
-  // taxes and duties instead, even when a Norwegian address is selected.
-  const freeOffer = free || threshold != null;
-  const promo = freeOffer && !isNorwegian(store.locale) ? '' : summary;
-  return { summary, detail, promo };
+  // Every destination outside Norway ships free with DHL Express.
+  const worldwide = dhlOnly && free && t('We offer free worldwide shipping on all orders, delivered by DHL Express.',
+    'Vi tilbyr gratis frakt over hele verden på alle bestillinger, levert av DHL Express.',
+    'Wir bieten kostenlosen weltweiten Versand für alle Bestellungen, geliefert von DHL Express.',
+    'Nous offrons la livraison gratuite dans le monde entier sur toutes les commandes, assurée par DHL Express.');
+  return { summary, detail: worldwide || detail };
 }
