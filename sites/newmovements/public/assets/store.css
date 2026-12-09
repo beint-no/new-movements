@@ -1307,8 +1307,12 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .help-answer li+li{margin-top:4px}
 
 /* More air between the review strip, the perks and the brand story (Martin, 2026-12-09). */
-.review-teaser{padding:80px 0 96px}
-.footer-perks{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.footer-brand-story{padding-top:80px;padding-bottom:96px}
+.review-teaser{padding:80px 0 72px}
+.footer-brand-story{padding-top:40px;padding-bottom:96px}
 @media(min-width:901px){.footer-perks{padding:56px 24px}}
 @media(max-width:900px){.review-teaser{padding:56px 0 64px}.footer-brand-story{padding-top:56px;padding-bottom:72px}}
+
+/* Limited Edition flag on cards and product pages. */
+.limited-flag{margin:0 0 6px;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:#555}
+.product-heading .limited-flag{margin-bottom:10px;font-size:.75rem}
+.review-teaser{border-top:0}
