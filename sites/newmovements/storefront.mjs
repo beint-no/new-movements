@@ -522,7 +522,7 @@ function renderJournalArticle(store, source) {
   const t = translator(store?.locale);
   const entry = journalEntry(source, store?.locale);
   const path = `/blogs/news/${entry.slug}`;
-  const body = `<article class="journal-article journal-article--${entry.slug}"><header><h1>${escapeHtml(entry.title)}</h1><time datetime="${entry.isoDate}">${entry.date}</time></header><div class="journal-article-content">${entry.copy}</div><footer><a href="/collections/all">${t("Shop now", "Handle nå", "Jetzt shoppen", "Acheter")}</a><a href="/collections/sneakers">${t("Shop sneakers", "Handle sneakers", "Sneaker shoppen", "Voir les sneakers")}</a><a href="/pages/size-guide">${t("Find your size", "Finn størrelsen din", "Finde deine Größe", "Trouver votre pointure")}</a></footer></article>`;
+  const body = `<article class="journal-article journal-article--${entry.slug}"><header><h1>${escapeHtml(entry.title)}</h1><time datetime="${entry.isoDate}">${entry.date}</time></header><div class="journal-article-content">${entry.copy}</div><footer><a href="/collections/women">${t("Explore women's", "Utforsk dame", "Damen entdecken", "Collection femme")}</a><a href="/collections/men">${t("Explore men's", "Utforsk herre", "Herren entdecken", "Collection homme")}</a><a href="/pages/size-guide">${t("Find your size", "Finn størrelsen din", "Finde deine Größe", "Trouver votre pointure")}</a></footer></article>`;
   return documentHtml({ title: entry.metaTitle, localizeTitle: false, description: entry.summary, path, store, body, type: "article", image: entry.image });
 }
 
