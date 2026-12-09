@@ -795,7 +795,11 @@ const renderCart = () => {
     list.replaceChildren(
       h('div', { class: 'message-page' },
         h('h2', null, t('Your bag is empty', 'Handlekurven er tom', "Dein Warenkorb ist leer", 'Votre panier est vide')),
-        h('p', null, h('a', { href: sitePath('/collections/all') }, t('Continue shopping', 'Fortsett å handle', "Weiter einkaufen", 'Continuer mes achats'))),
+        h('p', null, t('Free delivery, free returns within 30 days, and taxes and duties included.', 'Gratis levering, gratis retur innen 30 dager, og avgifter og toll er inkludert.', 'Kostenloser Versand, kostenlose Rücksendung innerhalb von 30 Tagen, Steuern und Zölle inklusive.', 'Livraison offerte, retours gratuits sous 30 jours, taxes et droits inclus.')),
+        h('p', { class: 'empty-cart-actions' },
+          h('a', { class: 'outline-button', href: sitePath('/collections/women') }, t("Explore women's", 'Utforsk dame', 'Damen entdecken', 'Collection femme')),
+          h('a', { class: 'outline-button', href: sitePath('/collections/men') }, t("Explore men's", 'Utforsk herre', 'Herren entdecken', 'Collection homme')),
+        ),
       ),
     );
   } else {
