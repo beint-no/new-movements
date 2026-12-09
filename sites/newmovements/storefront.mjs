@@ -441,7 +441,8 @@ function renderReviewTeaser(locale = "") {
   return `<section class="review-teaser" aria-label="${t("Customer reviews", "Kundeanmeldelser", "Kundenbewertungen", "Avis clients")}"><p class="review-teaser-score"><span class="review-teaser-stars" aria-hidden="true">★★★★★</span><span>${t(`${rating} out of 5 · ${GOOGLE_REVIEW_COUNT} Google reviews`, `${rating} av 5 · ${GOOGLE_REVIEW_COUNT} Google-anmeldelser`, `${rating} von 5 · ${GOOGLE_REVIEW_COUNT} Google-Bewertungen`, `${rating} sur 5 · ${GOOGLE_REVIEW_COUNT} avis Google`)}</span></p><div class="review-teaser-quotes">${quotes}</div><a href="/pages/reviews">${t("Read the reviews", "Les anmeldelsene", "Bewertungen lesen", "Lire les avis")}</a></section>`;
 }
 
-const AUTUMN_WINTER_HANDLES = ["cloud-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "space-boot-macchiato-brown", "low-cloud-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
+// Low Cloud first, then Space Boot, then Cloud Boot (Martin, 2026-12-09).
+const AUTUMN_WINTER_HANDLES = ["low-cloud-macchiato-brown", "low-cloud-black", "space-boot-macchiato-brown", "space-boot-black", "cloud-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
 const seasonalProducts = (store) => AUTUMN_WINTER_HANDLES.map((handle) => productByHandle(store, handle)).filter(Boolean);
 export const homeAvailabilityVariants = (store) => seasonalProducts(store).flatMap((product) => product.variants || []);
 

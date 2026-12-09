@@ -66,8 +66,14 @@ function catalogImageOrder(source, product) {
 
 export const viewUrl = (path, view) => `${path}${view ? `?view=${view}` : ""}`;
 
+// Models left out of a view's listings even when their sizes fit (Martin, 2026-12-09: High Space
+// Boot is shown to women only). The product page itself stays reachable.
+export const VIEW_EXCLUDED_PREFIXES = { men: ["high-space-boot-"] };
+
 export function productsForView(products, view) {
+  const excluded = VIEW_EXCLUDED_PREFIXES[view] || [];
   return products.flatMap((product) => {
+    if (excluded.some((prefix) => product.handle?.startsWith(prefix))) return [];
     const composed = productView(product, view);
     return composed ? [{ ...composed, view, url: viewUrl(`/products/${product.handle}`, view) }] : [];
   });
