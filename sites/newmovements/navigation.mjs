@@ -45,6 +45,7 @@ export function navigationMenus(t, store) {
       [viewUrl("/collections/loafers-low-tops", view), "Loafers"],
       [viewUrl("/collections/low-hikers", view), "Low hikers"],
       [viewUrl("/collections/sneakers", view), "Sneakers"],
+      [viewUrl("/collections/archive", view), t("The Archive", "Arkivet", "Das Archiv", "Les Archives")],
     ],
     viewAll: [`/collections/${view}`, t("View all", "Se alle", "Alle ansehen", "Tout voir")],
   });
@@ -159,6 +160,7 @@ export function footerColumns(t) {
         ["/collections/women", t("Women", "Dame", "Damen", "Femme")],
         ["/collections/new-in", t("New arrivals", "Nyheter", "Neu eingetroffen", "Nouveautés")],
         ["/collections/shoe-care", t("Shoe care", "Skopleie", "Schuhpflege", "Entretien des chaussures")],
+        ["/collections/archive", t("The Archive", "Arkivet", "Das Archiv", "Les Archives")],
         ["/pages/gift-cards", t("Gift card", "Gavekort", "Geschenkkarte", "Carte cadeau")],
       ],
     },
