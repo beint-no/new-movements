@@ -417,8 +417,8 @@ assert.doesNotMatch(renderCollectionPage(emptyCollectionStore, "seasonal"), /cla
 assert.doesNotMatch(renderPage(emptyCollectionStore, "/collections"), /href="\/collections\/seasonal"/);
 // An empty collection stays crawlable, but a retired one redirects and must leave the sitemap.
 assert.match(renderSitemap(emptyCollectionStore), /<loc>https:\/\/newmovements.com\/collections\/seasonal<\/loc>/);
-const retiredCollectionStore = { ...store, collections: [...store.collections, { id: "retired", handle: "archive", title: "Archive", products: [] }] };
-assert.doesNotMatch(renderSitemap(retiredCollectionStore), /<loc>https:\/\/newmovements.com\/collections\/archive<\/loc>/);
+const retiredCollectionStore = { ...store, collections: [...store.collections, { id: "retired", handle: "home", title: "Home", products: [] }] };
+assert.doesNotMatch(renderSitemap(retiredCollectionStore), /<loc>https:\/\/newmovements.com\/collections\/home<\/loc>/);
 
 const unknownStockPage = renderProductPage(store, product, { [product.variants[0].id]: null });
 assert.match(unknownStockPage, /Live availability could not be checked/);
