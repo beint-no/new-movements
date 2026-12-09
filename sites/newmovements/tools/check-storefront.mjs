@@ -527,6 +527,8 @@ assert.match(renderCollectionPage(store, "sneakers", { url: new URL("https://new
   assert.deepEqual(productHighlights({ productType: "Cloud Boot", attributes: [wool, waterproof] }), ["waterproof", "wool-lining", "cowhide", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Moss", attributes: [] }), ["cow-suede", "cow-lining", "easy-slip-on", "rubber-grip-sole"]);
   assert.deepEqual(productHighlights({ productType: "Loafer", title: "Loafer Raw Suede (Black)" }), ["easy-slip-on", "natural-recycled-sole", "gold-italian-suede"]);
+  assert.deepEqual(productHighlights({ productType: "Loafer", title: "Raw Loafer Suede (Black)" }), ["easy-slip-on", "natural-recycled-sole", "gold-italian-suede"]);
+  assert.deepEqual(productHighlights({ productType: "Loafer", title: "Raw Loafer Full Grain (Brown)" }), ["easy-slip-on", "natural-recycled-sole"]);
   assert.deepEqual(productHighlights({ productType: "Loafer", title: "Loafer Polido Leather (Black)" }), ["easy-slip-on", "natural-recycled-sole"]);
   assert.deepEqual(productHighlights({ productType: "Zen", title: "Zen Air (Offwhite)", attributes: [wool] }), ["running-shoe", "light-anti-slip-sole", "gold-suede"]);
   assert.deepEqual(productHighlights({ productType: "Zen", title: "Zen (Black)" }), ["running-shoe", "light-anti-slip-sole", "water-resistant"]);
