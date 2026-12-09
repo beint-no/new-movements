@@ -163,7 +163,7 @@ for (const [slug, title] of journalRoutes) {
   assert.match(article, new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(article, /class="journal-article-content"/);
   assert.match(article, /<time datetime=/);
-  assert.match(article, />Shop now</);
+  assert.match(article, /href="\/collections\/women">Explore women&#39;s<|href="\/collections\/women">Explore women.s</);
   assert.doesNotMatch(article, /shopify-section|rte--/);
 }
 
