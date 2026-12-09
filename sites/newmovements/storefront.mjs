@@ -6,6 +6,7 @@ export { renderCheckoutPage } from "./checkout.mjs";
 import { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT, FAVICON_SVG, FAVICON_ICO, TOUCH_ICON } from "./dist/assets.mjs";
 import { renderPaymentMarks, renderSocialLinks } from "./footer-icons.mjs";
 import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, upsellHandlesFor, sortProductSizes, sizeValue, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
+import { NEW_ARRIVALS, NEW_ARRIVAL_DAYS } from "./new-arrivals.mjs";
 import { FEATURED_MODELS, WINTER_COLLECTION_HANDLE, rankForWinter } from "./seasonal-ranking.mjs";
 import { navigationMenus, desktopNavigation, navigationPanels, mobileNavigation, footerLinkColumns } from "./navigation.mjs";
 import { GOOGLE_REVIEW_COUNT, GOOGLE_REVIEW_RATING, GOOGLE_REVIEWS_URL, reviewsForView } from "./reviews.mjs";
@@ -440,7 +441,9 @@ function renderReviewTeaser(locale = "") {
   return `<section class="review-teaser" aria-label="${t("Customer reviews", "Kundeanmeldelser", "Kundenbewertungen", "Avis clients")}"><p class="review-teaser-score"><span class="review-teaser-stars" aria-hidden="true">★★★★★</span><span>${t(`${rating} out of 5 · ${GOOGLE_REVIEW_COUNT} Google reviews`, `${rating} av 5 · ${GOOGLE_REVIEW_COUNT} Google-anmeldelser`, `${rating} von 5 · ${GOOGLE_REVIEW_COUNT} Google-Bewertungen`, `${rating} sur 5 · ${GOOGLE_REVIEW_COUNT} avis Google`)}</span></p><div class="review-teaser-quotes">${quotes}</div><a href="/pages/reviews">${t("Read the reviews", "Les anmeldelsene", "Bewertungen lesen", "Lire les avis")}</a></section>`;
 }
 
-const AUTUMN_WINTER_HANDLES = ["cloud-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "space-boot-macchiato-brown", "low-cloud-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
+// Low Cloud first, then Space Boot (camel to break up the dark tones), then Cloud Boot in dark grey
+// (Martin, 2026-12-09). Later handles fill in when an earlier one is sold out.
+const AUTUMN_WINTER_HANDLES = ["low-cloud-macchiato-brown", "low-cloud-black", "space-boot-camel-brown", "space-boot-black", "cloud-boot-dark-grey", "cloud-boot-macchiato-brown", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
 const seasonalProducts = (store) => AUTUMN_WINTER_HANDLES.map((handle) => productByHandle(store, handle)).filter(Boolean);
 export const homeAvailabilityVariants = (store) => seasonalProducts(store).flatMap((product) => product.variants || []);
 
@@ -469,13 +472,22 @@ export function renderHomePage(store, context = {}) {
   return documentHtml({ title: t("Women’s & Men’s Shoes", "Dame- og herresko", "Damen- & Herrenschuhe", "Chaussures femme et homme"), localizeTitle: false, description: t("Unisex shoes designed in Oslo and handcrafted in Portugal for a circular future.", "Unisex-sko designet i Oslo og håndlaget i Portugal for en sirkulær fremtid.", "Unisex-Schuhe, in Oslo entworfen und in Portugal handgefertigt für eine zirkuläre Zukunft.", "Des chaussures unisexes conçues à Oslo et fabriquées à la main au Portugal pour un avenir circulaire."), path: "/", body, store, image: HOME_HERO_IMAGES[0] });
 }
 
+// The "New arrivals" rails on the story and materials pages (Martin, 2026-12-09): the products in
+// new-arrivals.mjs, newest first, topped up from the "new-in" collection in ReAI. No fixed handles,
+// so the rail follows what is actually new.
+function newArrivalProducts(store, collection) {
+  const cutoff = new Date(Date.now() - NEW_ARRIVAL_DAYS * 86400000).toISOString().slice(0, 10);
+  const listed = NEW_ARRIVALS.filter((entry) => entry.since >= cutoff).sort((a, b) => b.since.localeCompare(a.since)).map((entry) => productByHandle(store, entry.handle));
+  const seen = new Set();
+  const products = [...listed, ...collectionProducts(store, collection)].filter((product) => product && !seen.has(product.handle) && seen.add(product.handle));
+  return products.length ? products : shopProducts(store);
+}
+
 export function renderStoryPage(store) {
   const t = translator(store?.locale);
   const copy = copyFor(STORY_PAGE, norwegian.STORY_PAGE, store?.locale, german.STORY_PAGE, french.STORY_PAGE);
   const arrivals = findCollection(store, ["new-arrival", "new"]);
-  const preferredHandles = ["allrounder-y-white", "allrounder-y-full-black", "allrounder-y-black-nordic-grey", "allrounder-y-smooth-forest", "allrounder-y-beige-smooth-forest", "allrounder-y-beige-sand"];
-  const preferredProducts = preferredHandles.map((handle) => productByHandle(store, handle)).filter(Boolean);
-  const products = preferredProducts.length >= 4 ? preferredProducts : (collectionProducts(store, arrivals).length ? collectionProducts(store, arrivals) : shopProducts(store));
+  const products = newArrivalProducts(store, arrivals);
   const storyImage = (src, alt) => `<figure class="story-image"><img src="${src}" alt="${escapeHtml(alt)}" width="672" loading="lazy" decoding="async"></figure>`;
   const story = copy.article(storyImage);
   const rail = `<section class="story-products" aria-labelledby="story-products-title"><header><h2 id="story-products-title">${escapeHtml(copy.railHeading)}</h2><a href="${arrivals ? `/collections/${arrivals.handle}` : "/collections/all"}">${t("View all", "Se alle", "Alle ansehen", "Tout voir")}</a></header>${productGrid(products, store.currency || "NOK", 8, { className: "story-product-rail", includeCurrency: false, priorityCards: 0, locale: store?.locale })}</section>`;
@@ -497,9 +509,7 @@ function renderMaterialsPage(store) {
   const preferredCareProducts = preferredCareHandles.map((handle) => productByHandle(store, handle)).filter(Boolean);
   const careProducts = preferredCareProducts.length >= 4 ? preferredCareProducts : collectionProducts(store, careCollection);
   const arrivals = findCollection(store, ["new-arrival", "new"]);
-  const preferredHandles = ["allrounder-y-white", "allrounder-y-full-black", "allrounder-y-black-nordic-grey", "allrounder-y-smooth-forest", "allrounder-y-beige-smooth-forest"];
-  const preferredArrivals = preferredHandles.map((handle) => productByHandle(store, handle)).filter(Boolean);
-  const arrivalProducts = preferredArrivals.length >= 4 ? preferredArrivals : (collectionProducts(store, arrivals).length ? collectionProducts(store, arrivals) : shopProducts(store));
+  const arrivalProducts = newArrivalProducts(store, arrivals);
   const guide = copy.guide;
   const careRail = `<section class="story-products materials-products" aria-labelledby="care-products-title"><header><h2 id="care-products-title">${escapeHtml(copy.careHeading)}</h2></header>${productGrid(careProducts, currency, 8, { className: "story-product-rail", includeCurrency: false, priorityCards: 0, locale: store?.locale })}</section>`;
   const arrivalsRail = `<section class="story-products materials-products" aria-labelledby="materials-arrivals-title"><header><h2 id="materials-arrivals-title">${escapeHtml(copy.railHeading)}</h2><a href="${arrivals ? `/collections/${arrivals.handle}` : "/collections/all"}">${t("View all", "Se alle", "Alle ansehen", "Tout voir")}</a></header>${productGrid(arrivalProducts, currency, 8, { className: "story-product-rail", includeCurrency: false, priorityCards: 0, locale: store?.locale })}</section>`;
