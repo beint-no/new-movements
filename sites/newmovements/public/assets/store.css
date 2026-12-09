@@ -1302,6 +1302,6 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .contact-details .contact-company{color:#666;font-size:.88rem}
 .contact-details address{margin:0 0 18px}
 /* Help answers with several paragraphs and lists (care guide) */
-.help-answer>*+*{margin-top:10px}
+.help-answer p+p,.help-answer p+ul,.help-answer ul+p{margin-top:12px}
 .help-answer ul{margin-bottom:0;padding-left:20px}
 .help-answer li+li{margin-top:4px}
