@@ -1427,6 +1427,11 @@ if (helpWidget && helpOpen) {
     if (!words.length) { popular(); return; }
     showTab('faq');
     topics.forEach((button) => button.setAttribute('aria-pressed', 'false'));
-    filter((item) => { const text = item.textContent.toLowerCase(); return words.every((word) => text.includes(word)); }, t('Search results', 'Søkeresultater', 'Suchergebnisse', 'Résultats de recherche'), true);
+    // Match word stems so "resirkulere" finds "resirkulering"; fall back to any word when nothing matches all.
+    const stems = words.map((word) => (word.length > 5 ? word.slice(0, -2) : word));
+    const haystack = (item) => `${item.textContent} ${item.dataset.keywords || ''}`.toLowerCase();
+    const heading = t('Search results', 'Søkeresultater', 'Suchergebnisse', 'Résultats de recherche');
+    filter((item) => stems.every((stem) => haystack(item).includes(stem)), heading, true);
+    if (!items.some((item) => !item.hidden) && stems.length > 1) filter((item) => stems.some((stem) => stem.length > 3 && haystack(item).includes(stem)), heading, true);
   });
 }

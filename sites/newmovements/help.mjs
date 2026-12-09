@@ -204,6 +204,7 @@ const SECTIONS = [
   {
     id: "recycle",
     title: ["Recycling", "Resirkulering", "Recycling", "Recyclage"],
+    keywords: "resirkulere resirkulering pant panteordning gamle sko utslitte slitte kaste levere inn sende tilbake gjenvinne recycle recycling old shoes worn out send back throw away deposit alte schuhe abgetragen recyceln zurückschicken pfand vieilles chaussures usées recycler renvoyer consigne",
     items: [
       {
         popular: true,
@@ -296,7 +297,7 @@ export function renderHelp(locale) {
 export function renderHelpWidget(locale) {
   const t = translator(locale);
   const tiles = SECTIONS.map((section) => `<button type="button" data-help-topic="${section.id}">${icon(section.id)}<span>${pick(section.title, locale)}</span></button>`).join("");
-  const questions = SECTIONS.flatMap((section) => section.items.map((item) => `<details data-help-item data-topic="${section.id}"${item.popular ? " data-popular" : ""}${item.popular ? "" : " hidden"}><summary>${pick(item.q, locale)}</summary><div class="help-answer">${pick(item.a, locale)}</div></details>`)).join("");
+  const questions = SECTIONS.flatMap((section) => section.items.map((item) => `<details data-help-item data-topic="${section.id}"${section.keywords ? ` data-keywords="${section.keywords}"` : ""}${item.popular ? " data-popular" : ""}${item.popular ? "" : " hidden"}><summary>${pick(item.q, locale)}</summary><div class="help-answer">${pick(item.a, locale)}</div></details>`)).join("");
   const faqIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6"/></svg>';
   const mailIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>';
   const popularTitle = t("Popular questions", "Populære spørsmål", "Häufige Fragen", "Questions fréquentes");
