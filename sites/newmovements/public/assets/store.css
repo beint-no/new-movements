@@ -1315,6 +1315,6 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 /* Limited Edition flag on cards and product pages. */
 .limited-flag{margin:0 0 6px;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:#555}
 .product-heading .limited-flag{flex-shrink:0;margin:.7em 0 0 auto;font-size:.75rem;white-space:nowrap}
-@media(max-width:900px){.product-heading .limited-flag{margin:12px 0 0}}
+@media(max-width:900px){.product-heading .limited-flag{align-self:center;margin:0 auto 4px 0}}
 .review-teaser{border-top:0}
 .archive-intro{max-width:620px;margin:8px 0 4px;color:#555;line-height:1.6}
