@@ -201,6 +201,67 @@ const SECTIONS = [
       },
     ],
   },
+  {
+    id: "recycle",
+    title: ["Recycling", "Resirkulering", "Recycling", "Recyclage"],
+    items: [
+      {
+        popular: true,
+        q: ["How do I hand in worn-out shoes?", "Hvordan leverer jeg inn utslitte sko?", "Wie gebe ich abgetragene Schuhe ab?", "Comment rapporter des chaussures usées ?"],
+        a: [
+          "<p>Bring them to the NM Community Center at Steen &amp; Strøm in Oslo, or to one of our resellers. Wherever else you live, send them to us free of charge, just like a return: PostNord in Norway and DHL everywhere else.</p>",
+          "<p>Ta dem med til NM Community Center på Steen &amp; Strøm i Oslo eller til en av forhandlerne våre. Bor du et annet sted, sender du dem gratis til oss, på samme måte som en retur: med PostNord i Norge og DHL i resten av verden.</p>",
+          "<p>Bring sie ins NM Community Center bei Steen &amp; Strøm in Oslo oder zu einem unserer Händler. Wo auch immer du sonst wohnst, schickst du sie uns kostenlos, genau wie eine Rücksendung: mit PostNord in Norwegen und DHL überall sonst.</p>",
+          "<p>Apportez-les au NM Community Center chez Steen &amp; Strøm à Oslo, ou chez l’un de nos revendeurs. Où que vous habitiez, vous pouvez aussi nous les envoyer gratuitement, comme un retour : avec PostNord en Norvège et DHL partout ailleurs.</p>",
+        ],
+      },
+      {
+        q: ["How do I send my shoes to you?", "Hvordan sender jeg skoene til dere?", "Wie schicke ich euch meine Schuhe?", "Comment vous envoyer mes chaussures ?"],
+        a: [
+          "<p>Email <a href=\"mailto:store@newmovements.com?subject=Recycling\">store@newmovements.com</a> with “Recycling” in the subject line. Include your name, address and which model it is, and attach a photo of the shoe where the New Movements logo or the label inside is visible. We’ll send you a free return label and your discount code.</p>",
+          "<p>Send en e-post til <a href=\"mailto:store@newmovements.com?subject=Resirkulering\">store@newmovements.com</a> med «Resirkulering» i emnefeltet. Skriv navn, adresse og hvilken modell det er, og legg ved et bilde av skoen der New Movements-logoen eller merkelappen inni synes. Da sender vi deg en gratis returlapp og rabattkoden din.</p>",
+          "<p>Schreib an <a href=\"mailto:store@newmovements.com?subject=Recycling\">store@newmovements.com</a> mit „Recycling“ im Betreff. Gib deinen Namen, deine Adresse und das Modell an, und häng ein Foto des Schuhs an, auf dem das New Movements Logo oder das Etikett innen zu sehen ist. Wir schicken dir ein kostenloses Rücksendeetikett und deinen Rabattcode.</p>",
+          "<p>Écrivez à <a href=\"mailto:store@newmovements.com?subject=Recyclage\">store@newmovements.com</a> avec « Recyclage » en objet. Indiquez votre nom, votre adresse et le modèle, et joignez une photo de la chaussure où l’on voit le logo New Movements ou l’étiquette intérieure. Nous vous envoyons une étiquette de retour gratuite et votre code de réduction.</p>",
+        ],
+      },
+      {
+        q: ["Does it cost anything to send them?", "Koster det noe å sende dem?", "Kostet der Versand etwas?", "L’envoi est-il payant ?"],
+        a: [
+          "<p>No. Shipping is free, in Norway and everywhere else. Pack the shoes in a bag or box; they don’t need the original shoebox.</p>",
+          "<p>Nei. Frakten er gratis, både i Norge og i resten av verden. Pakk skoene i en pose eller eske – de trenger ikke originalesken.</p>",
+          "<p>Nein. Der Versand ist kostenlos, in Norwegen und überall sonst. Pack die Schuhe in eine Tüte oder einen Karton; der Originalkarton ist nicht nötig.</p>",
+          "<p>Non. L’envoi est gratuit, en Norvège comme partout ailleurs. Emballez les chaussures dans un sac ou un carton ; la boîte d’origine n’est pas nécessaire.</p>",
+        ],
+      },
+      {
+        q: ["How do I get 20% off?", "Hvordan får jeg 20 % rabatt?", "Wie bekomme ich 20 % Rabatt?", "Comment obtenir 20 % de réduction ?"],
+        a: [
+          "<p>You get a personal 20% code for every pair you hand in. It applies to one pair of shoes, is valid for 24 months and can’t be combined with other codes. If you post your shoes, the code comes with your return label; it stops working if PostNord or DHL hasn’t registered the parcel within 30 days. In our store, you get the code on the spot.</p>",
+          "<p>Du får en personlig kode på 20 % for hvert par du leverer inn. Koden gjelder ett par sko i 24 måneder og kan ikke kombineres med andre koder. Sender du skoene i posten, får du koden sammen med returlappen. Er pakken ikke registrert hos PostNord eller DHL innen 30 dager, slutter koden å virke. I butikken vår får du koden med en gang.</p>",
+          "<p>Für jedes abgegebene Paar bekommst du einen persönlichen Code über 20 %. Er gilt für ein Paar Schuhe, 24 Monate lang, und lässt sich nicht mit anderen Codes kombinieren. Schickst du die Schuhe per Post, kommt der Code mit dem Rücksendeetikett; er wird ungültig, wenn PostNord oder DHL das Paket nicht innerhalb von 30 Tagen erfasst hat. In unserem Store bekommst du den Code sofort.</p>",
+          "<p>Vous recevez un code personnel de 20 % pour chaque paire rapportée. Il s’applique à une paire de chaussures, est valable 24 mois et n’est pas cumulable avec d’autres codes. Si vous envoyez vos chaussures, le code arrive avec l’étiquette de retour ; il est désactivé si PostNord ou DHL n’a pas enregistré le colis sous 30 jours. En boutique, vous recevez le code immédiatement.</p>",
+        ],
+      },
+      {
+        q: ["Which shoes do you accept?", "Hvilke sko tar dere imot?", "Welche Schuhe nehmt ihr an?", "Quelles chaussures acceptez-vous ?"],
+        a: [
+          "<p>All New Movements shoes, whatever the model, age or how worn they are. We can’t accept shoes from other brands. If your pair is just worn, it can often be repaired instead.</p>",
+          "<p>Alle sko fra New Movements, uansett modell, alder eller hvor slitte de er. Sko fra andre merker kan vi dessverre ikke ta imot. Er skoene bare slitt, kan de ofte repareres i stedet.</p>",
+          "<p>Alle Schuhe von New Movements, egal welches Modell, wie alt oder wie abgetragen. Schuhe anderer Marken können wir leider nicht annehmen. Sind deine Schuhe nur abgenutzt, lassen sie sich oft reparieren.</p>",
+          "<p>Toutes les chaussures New Movements, quels que soient le modèle, l’âge ou l’usure. Nous ne pouvons pas accepter les chaussures d’autres marques. Si votre paire est simplement usée, elle peut souvent être réparée.</p>",
+        ],
+      },
+      {
+        q: ["What happens to the shoes?", "Hva skjer med skoene?", "Was passiert mit den Schuhen?", "Que deviennent les chaussures ?"],
+        a: [
+          "<p>They go back to our manufacturers, where the materials are separated, processed and reused. <a href=\"/pages/recycle\">Read more about the NM Recycling Program</a>.</p>",
+          "<p>De går tilbake til produsentene våre, der materialene skilles, bearbeides og brukes på nytt. <a href=\"/pages/recycle\">Les mer om NM Recycling Program</a>.</p>",
+          "<p>Sie gehen zurück zu unseren Herstellern, wo die Materialien getrennt, aufbereitet und wiederverwendet werden. <a href=\"/pages/recycle\">Mehr über das NM Recycling Program</a>.</p>",
+          "<p>Elles retournent chez nos fabricants, où les matériaux sont séparés, traités et réutilisés. <a href=\"/pages/recycle\">En savoir plus sur le programme de recyclage NM</a>.</p>",
+        ],
+      },
+    ],
+  },
 ];
 
 // Line icons for the help topics, drawn on a 32px grid.
@@ -210,6 +271,7 @@ const ICONS = {
   shipping: '<path d="M3 8h16v14H3Z"/><path d="M19 13h6l4 5v4H19"/><circle cx="9" cy="24" r="2.5"/><circle cx="23" cy="24" r="2.5"/>',
   returns: '<path d="M5 12 16 7l11 5-11 5Z"/><path d="M5 12v10l11 5 11-5V12M16 17v10"/><path d="M24 3a4 4 0 1 1-3 6.5M21 5v4h4" transform="translate(0 -1)"/>',
   care: '<path d="M11 4h6v4h-6Z"/><path d="M10 8h8l2 5v15H8V13Z"/><path d="M8 17h12"/><path d="M23 10h4v18h-4Z"/><path d="M23 14h4M23 18h4M23 22h4"/>',
+  recycle: '<path d="M7 16a9 9 0 0 1 15.5-6.2"/><path d="M23 4v6h-6"/><path d="M25 16a9 9 0 0 1-15.5 6.2"/><path d="M9 28v-6h6"/>',
   claim: '<path d="M16 3 6 7v8c0 7 4.5 11.5 10 14 5.5-2.5 10-7 10-14V7Z"/><path d="m11 16 3.5 3.5L21 13"/>',
 };
 const icon = (id) => `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id] || ""}</svg>`;
