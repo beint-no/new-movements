@@ -155,6 +155,15 @@ API. This is merchant-fulfilled shipping, not new automatic international DHL
 booking or Webshipper carrier quotes. Configure the actual customer delivery price
 and thresholds separately; do not invent prices from carrier names.
 
+## Internal admin, D1 database, and ReAI Public API
+
+The Worker exposes an internal, password-protected `/admin` workspace and `/admin/api/*` JSON API (`sites/newmovements/admin.mjs`), completely isolated from storefront shopper traffic (`Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, strict CSP, `Disallow: /admin` in `robots.txt`).
+
+- **Cloudflare D1 (`DB` binding → `newmovements-app`)**: stores merchant-owned workflow data such as recycling submissions, compressed photos, discount-code links, tracking/scan deadlines, and audit events. Migrations live in `sites/newmovements/migrations/` (`npm run db:migrate:local` / `npm run db:migrate:remote`).
+- **ReAI Public API (`REAI_API_TOKEN` secret + `REAI_API_BASE_URL` / `REAI_SITE_ID` vars)**: server-side only via `ReaiPublicApiClient` (`reai/sdk/worker/public-api.mjs`). Used for merchant operations such as creating/disabling unique discount codes (`/api/sites/{siteId}/commerce/discounts`) and future shipment/order automation. Never expose `REAI_API_TOKEN` to browser code or use it on unauthenticated storefront endpoints without server-side validation and rate limiting.
+- **Access control (`ADMIN_TOKEN` secret)**: `/admin` and `/admin/api/*` fail closed (`503`) unless `ADMIN_TOKEN` is configured. Browser users sign in via `/admin/login` (HMAC-signed `HttpOnly` cookie with same-origin CSRF checks); scripts and coding agents (Codex/Claude) can call `/admin/api/*` with `Authorization: Bearer <ADMIN_TOKEN>`.
+- Configure secrets with `npm run secret:admin` and `npm run secret:public-api`.
+
 ## Worker account and CPU budget
 
 Production uses one full storefront Worker in the New Movements Cloudflare

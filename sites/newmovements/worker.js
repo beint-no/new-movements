@@ -3,6 +3,7 @@
 import { createReaiMarketStorefrontWorker } from "../../packages/reai-cloudflare-storefront/markets.mjs";
 import { SPECULATION_RULES_PATH, buildEarlyHintsLink, handleSpeculationRulesRoute } from "../../reai/sdk/index.mjs";
 import * as storefront from "./storefront.mjs";
+import { handleAdminRequest } from "./admin.mjs";
 import { handleStorefrontRequest } from "./routes.mjs";
 
 const liveHosts = ["newmovements.com", "www.newmovements.com"];
@@ -34,13 +35,17 @@ const worker = createReaiMarketStorefrontWorker({
 // The review hostname must never compete with the eventual production storefront.
 export default {
   async fetch(request, env, context) {
+    const adminResponse = await handleAdminRequest(request, env);
+    if (adminResponse) return adminResponse;
     const requestUrl = new URL(request.url);
     const review = !liveHosts.includes(requestUrl.hostname);
     const hsts = requestUrl.protocol === "https:" ? { "Strict-Transport-Security": "max-age=31536000" } : {};
     if (review && /^(?:\/(?:nb|de|fr))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex, nofollow", ...hsts } });
-    if (!review && /^(?:\/(?:nb|de|fr))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nAllow: /\nSitemap: https://newmovements.com/sitemap.xml\nSitemap: https://newmovements.com/nb/sitemap.xml\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...hsts } });
+    if (!review && /^(?:\/(?:nb|de|fr))?\/robots\.txt$/.test(requestUrl.pathname)) return new Response("User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: https://newmovements.com/sitemap.xml\nSitemap: https://newmovements.com/nb/sitemap.xml\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...hsts } });
     const speculation = handleSpeculationRulesRoute(request, {
       exclude: [
+        "/admin*",
+        "/*/admin*",
         "/reai/*",
         "/api/*",
         "/checkout*",

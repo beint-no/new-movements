@@ -1,1 +1,3 @@
 REAI_SITE_TOKEN=replace-with-a-site-scoped-preview-token
+REAI_API_TOKEN=replace-with-a-scoped-reai-public-api-tenant-token
+ADMIN_TOKEN=replace-with-a-random-local-admin-password

@@ -18,7 +18,7 @@ await cp(path.resolve(path.dirname(configFile), rawConfig.assets.directory), pat
 // Deployment consumes the compiled bundle without running repository build hooks with credentials.
 const configuration = Object.fromEntries([
   "name", "account_id", "compatibility_date", "compatibility_flags", "workers_dev",
-  "routes", "vars", "ratelimits", "observability", "limits",
+  "routes", "vars", "d1_databases", "ratelimits", "observability", "limits",
 ].filter(key => rawConfig[key] !== undefined).map(key => [key, rawConfig[key]]));
 await writeFile(path.join(output, "wrangler.json"), JSON.stringify({
   ...configuration,
