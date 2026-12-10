@@ -89,7 +89,7 @@ repository-specific; the hub never grants access to its submodules.
 ## Countries and currencies
 
 Delivery countries are discovered from the ReAI Site markets. Several countries can
-share a market and price list; New Movements keeps one ReAI-managed price list per currency. UK GBP prices were restored from Shopify’s contextual UK price list; automatic Shopify product sync remains disabled after cutover.
+share a market and price list; New Movements keeps one ReAI-managed price list per currency.
 The header searches country names, ISO country codes and currency codes, with a native
 select fallback. The HttpOnly preference retains both market and country, and the
 Worker passes the validated country to checkout. Never infer the delivery country
@@ -174,9 +174,4 @@ remaining bounded. Normal rendering is substantially below this ceiling.
 `npm run deploy` explicitly selects the merchant account so an operator's shared
 CLOUDFLARE_ACCOUNT_ID cannot deploy into the Respiro account by mistake.
 No cross-account relay or forwarding secret is required. Do not add one back.
-
-When migrating from the temporary outage relay, first verify that Cloudflare
-accepts the paid CPU limit, then deploy this revision and test cold EN/NB routes,
-checkout reads/redirects, assets and sitemaps. Only after production is verified,
-remove the retired Respiro runtime and both STOREFRONT_PROXY_TOKEN secrets.
 

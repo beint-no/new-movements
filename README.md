@@ -14,10 +14,10 @@ or give your coding assistant this prompt:
 > Use https://github.com/beint-no/new-movements. Clone it if it is not already
 > available locally. Read README.md, AGENTS.md and sites/newmovements/AGENTS.md.
 > Help me make this change: [describe the change]. Work in a separate branch and
-> worktree, keep the existing design and English/Norwegian support, run npm run
-> check, and open a pull request to main. Include screenshots for visual changes.
-> Use the PR preview for review. Keep credentials out of Git and browser code.
-> Leave the PR open for review; merging main publishes the website.
+> worktree, keep the existing design and English/Norwegian/German/French support,
+> run npm run check, and open a pull request to main. Include screenshots for
+> visual changes. Keep credentials out of Git and browser code. Leave the PR open
+> for review before merging and deploying.
 
 Describe the page, the desired result, and any reference screenshot. Keep each PR
 focused on one change so it is easy to review or undo. Include the affected page
@@ -60,11 +60,12 @@ worktree. Stop the local server with Ctrl+C when finished.
 | Change | Location |
 | --- | --- |
 | Page markup, navigation and rendering | `sites/newmovements/storefront.mjs` |
-| Editorial pages and journal content | `sites/newmovements/content.mjs` |
-| English and Norwegian interface text | `sites/newmovements/locales.mjs` |
+| Editorial pages and journal content | `sites/newmovements/content.mjs`, `content.nb.mjs`, `content.de.mjs`, `content.fr.mjs` |
+| Interface text (EN, NB, DE, FR) | `sites/newmovements/locales.mjs` |
 | Website styling | `sites/newmovements/public/assets/store.css` |
 | Browser interactions | `sites/newmovements/public/assets/store.js` |
 | Brand/editorial images | `sites/newmovements/public/brand-assets/` |
+| Internal `/admin` workspace & D1 API | `sites/newmovements/admin.mjs`, `sites/newmovements/migrations/` |
 | Products, variants, prices, stock, product photos and collections | ReAI |
 
 Read the relevant `AGENTS.md` before changing a folder. Keep brand work under
@@ -74,7 +75,7 @@ or committed. Product data is managed in ReAI, not duplicated in website code.
 
 ## Review and publish
 
-1. Make the change on your task branch. Check English and Norwegian (`/nb`), mobile
+1. Make the change on your task branch. Check affected locales (EN, `/nb`, `/de`, `/fr`), mobile
    and desktop; include screenshots for visual changes.
 2. Run `npm run check` and fix any failures.
 3. Commit, push your branch and open a PR into `main`:
@@ -87,17 +88,14 @@ or committed. Product data is managed in ReAI, not duplicated in website code.
    ```
 
    Without `gh`, use GitHub's **Compare & pull request** button after pushing.
-4. The **PR previews** workflow builds and checks same-repository PRs automatically.
-   The PR gets a comment and deployment link with an isolated preview. New pushes
-   update it. Confirm the preview's recorded commit matches your latest push.
-   Preview checkout and other writes are disabled. Fork PRs do not get automatic
-   previews. Closing or merging a PR removes its preview.
-5. Review the preview together and wait for successful checks. **Squash and merge**
-   into `main` when approved. **Deploy website** checks and publishes the merged
-   revision automatically to [newmovements.com](https://newmovements.com). Wait for
-   that workflow to succeed, then check the live page. A merge alone does not prove
-   deployment succeeded. A draft PR also receives a preview, but does not publish
-   production. Check workflow progress in [GitHub Actions](https://github.com/beint-no/new-movements/actions).
+4. GitHub Actions workflows (`Check storefront`, `PR previews`, `Deploy website`) are
+   manual `workflow_dispatch` only — pushes, PRs, and merges do not trigger them
+   automatically. For a preview, run `npm run preview:deploy -- <name>` locally (see
+   `AGENTS.md`) or dispatch **PR previews** in [GitHub Actions](https://github.com/beint-no/new-movements/actions)
+   with the PR number. Previews are read-only (`noindex`) and must be removed when done.
+5. Once reviewed, **Squash and merge** into `main`, then deploy `main` locally via
+   `npm run deploy` or by dispatching **Deploy website** on `main` in GitHub Actions.
+   Verify the live page on [newmovements.com](https://newmovements.com) after deployment.
 
-There is no shared `dev` branch: each PR has its own preview. Do not push directly
-to `main` or run a production deploy from an unreviewed feature branch.
+There is no shared `dev` branch. Do not push directly to `main` or run a production
+deploy from an unreviewed feature branch.
