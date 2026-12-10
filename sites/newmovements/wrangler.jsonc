@@ -16,8 +16,18 @@
   ],
   "main": "worker.js",
   "vars": {
-    "REAI_BASE_URL": "https://app.reai.no"
+    "REAI_BASE_URL": "https://app.reai.no",
+    "REAI_API_BASE_URL": "https://app.reai.no",
+    "REAI_SITE_ID": "90d5aa34-0d88-43c5-befe-7c11b3eb01b5"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "newmovements-app",
+      "database_id": "9fa1e451-20b1-4b77-9f99-b419c215543d",
+      "migrations_dir": "migrations"
+    }
+  ],
   "assets": {
     "directory": "./dist/public",
     "binding": "ASSETS",

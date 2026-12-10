@@ -1,0 +1,1630 @@
+// @ts-check
+
+import {
+  ReaiPublicApiError,
+  createPublicApiClientFromEnv,
+  escapeHtml,
+  isSameOriginRequest,
+  readBoundedJson,
+  timingSafeEqual,
+} from "../../reai/sdk/index.mjs";
+
+const ADMIN_SESSION_COOKIE = "nm_admin_session";
+const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60;
+const MAX_JSON_BODY_BYTES = 1_000_000;
+const MAX_PHOTO_BYTES = 500_000;
+const ALLOWED_PHOTO_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+export const RECYCLING_STATUSES = /** @type {const} */ ([
+  "submitted",
+  "photo_verified",
+  "photo_rejected",
+  "label_issued",
+  "shipped",
+  "received",
+  "completed",
+  "expired",
+  "cancelled",
+]);
+
+/** @typedef {typeof RECYCLING_STATUSES[number]} RecyclingStatus */
+const RECYCLING_STATUS_SET = new Set(/** @type {readonly string[]} */ (RECYCLING_STATUSES));
+
+const ADMIN_HTML_CSP = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "img-src 'self' data:",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+].join("; ");
+
+const ADMIN_CSS = `
+:root { color-scheme: light; --ink: #111; --muted: #555; --line: #e2e2e2; --bg: #fff; --soft: #f7f7f6; --ok: #14532d; --warn: #92400e; --err: #991b1b; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+a { color: inherit; }
+header { border-bottom: 1px solid var(--line); padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+header h1 { margin: 0; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; gap: 28px; }
+section { display: grid; gap: 14px; }
+h2 { margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); font-size: 12px; background: var(--soft); }
+.pill.ok { border-color: #bbf7d0; background: #f0fdf4; color: var(--ok); }
+.pill.warn { border-color: #fde68a; background: #fffbeb; color: var(--warn); }
+.pill.err { border-color: #fecaca; background: #fef2f2; color: var(--err); }
+.banner { padding: 10px 14px; border: 1px solid var(--line); background: var(--soft); font-size: 13px; }
+.banner.ok { border-color: #bbf7d0; background: #f0fdf4; color: var(--ok); }
+.banner.err { border-color: #fecaca; background: #fef2f2; color: var(--err); }
+.card { border: 1px solid var(--line); padding: 16px; background: var(--bg); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+input, select, textarea { font: inherit; color: var(--ink); background: #fff; border: 1px solid #cfcfcf; padding: 7px 9px; width: 100%; }
+textarea { min-height: 60px; resize: vertical; }
+button, .btn { font: inherit; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; padding: 8px 14px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.secondary, .btn.secondary { background: #fff; color: var(--ink); }
+button.danger { background: #fff; color: var(--err); border-color: #fca5a5; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--soft); padding: 1px 4px; }
+details { border: 1px solid var(--line); padding: 12px 16px; background: var(--soft); }
+details summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+details[open] summary { margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 12px; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.inline-form input, .inline-form select { width: auto; min-width: 120px; }
+.checkbox-label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; }
+.checkbox-label input { width: auto; }
+.login-wrap { max-width: 400px; margin: 72px auto; border: 1px solid var(--line); padding: 28px; display: grid; gap: 16px; }
+.login-title { margin: 0; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+.stack-sm { display: grid; gap: 12px; }
+.no-margin { margin: 0; }
+.inline-block { display: inline; }
+.mb-xs { margin-bottom: 6px; }
+.scroll-x { overflow-x: auto; }
+.api-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+`;
+
+/**
+ * @param {string} str
+ */
+function trimOrEmpty(str) {
+  return typeof str === "string" ? str.trim() : "";
+}
+
+/**
+ * @param {unknown} value
+ */
+function optionalTrimmedString(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+/**
+ * @param {Request} request
+ * @param {string} [contentType]
+ */
+function baseAdminHeaders(request, contentType) {
+  const url = new URL(request.url);
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  });
+  if (url.protocol === "https:") {
+    headers.set("Strict-Transport-Security", "max-age=31536000");
+  }
+  if (contentType) {
+    headers.set("Content-Type", contentType);
+  }
+  return headers;
+}
+
+/**
+ * @param {Request} request
+ * @param {unknown} body
+ * @param {number} [status]
+ */
+function adminJson(request, body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: baseAdminHeaders(request, "application/json; charset=utf-8"),
+  });
+}
+
+/**
+ * @param {Request} request
+ * @param {string} body
+ * @param {number} [status]
+ */
+function adminHtml(request, body, status = 200) {
+  const headers = baseAdminHeaders(request, "text/html; charset=utf-8");
+  headers.set("Content-Security-Policy", ADMIN_HTML_CSP);
+  return new Response(body, { status, headers });
+}
+
+/**
+ * @param {Request} request
+ * @param {string} location
+ * @param {string} [setCookie]
+ */
+function adminRedirect(request, location, setCookie) {
+  const headers = baseAdminHeaders(request);
+  headers.set("Location", location);
+  if (setCookie) headers.set("Set-Cookie", setCookie);
+  return new Response(null, { status: 303, headers });
+}
+
+/**
+ * @param {string} prefix
+ */
+export function generateUniqueRecyclingCode(prefix = "RESIRK") {
+  const cleanPrefix = prefix
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "")
+    .slice(0, 16) || "RESIRK";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  let part1 = "";
+  let part2 = "";
+  for (let i = 0; i < 4; i++) {
+    part1 += CODE_ALPHABET[/** @type {number} */ (bytes[i]) % CODE_ALPHABET.length];
+    part2 += CODE_ALPHABET[/** @type {number} */ (bytes[i + 4]) % CODE_ALPHABET.length];
+  }
+  return `${cleanPrefix}-${part1}-${part2}`;
+}
+
+/**
+ * @param {Date} [now]
+ */
+function generateReference(now = new Date()) {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let suffix = "";
+  for (let i = 0; i < 6; i++) {
+    suffix += CODE_ALPHABET[/** @type {number} */ (bytes[i]) % CODE_ALPHABET.length];
+  }
+  return `RCY-${now.getUTCFullYear()}-${suffix}`;
+}
+
+/**
+ * @param {Date} date
+ * @param {number} months
+ */
+function addMonthsIso(date, months) {
+  const copy = new Date(date.getTime());
+  copy.setUTCMonth(copy.getUTCMonth() + months);
+  return copy.toISOString();
+}
+
+/**
+ * @param {Date} date
+ * @param {number} days
+ */
+function addDaysIso(date, days) {
+  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/**
+ * @param {Uint8Array} bytes
+ */
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * @param {string} secret
+ * @param {string} payload
+ */
+async function signHmacHex(secret, payload) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(payload)));
+  return toHex(sig);
+}
+
+/**
+ * @param {string} secret
+ * @param {number} [nowMs]
+ */
+async function createSessionCookieValue(secret, nowMs = Date.now()) {
+  const exp = Math.floor(nowMs / 1000) + ADMIN_SESSION_TTL_SECONDS;
+  const payload = `v1.${exp}`;
+  const sig = await signHmacHex(secret, payload);
+  return `${payload}.${sig}`;
+}
+
+/**
+ * @param {string} cookieValue
+ * @param {string} secret
+ * @param {number} [nowMs]
+ */
+async function verifySessionCookieValue(cookieValue, secret, nowMs = Date.now()) {
+  const parts = cookieValue.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") return false;
+  const exp = Number.parseInt(parts[1] || "", 10);
+  if (!Number.isFinite(exp) || exp <= Math.floor(nowMs / 1000)) return false;
+  const sig = parts[2] || "";
+  if (!/^[0-9a-f]{64}$/.test(sig)) return false;
+  const expected = await signHmacHex(secret, `v1.${exp}`);
+  return timingSafeEqual(sig, expected);
+}
+
+/**
+ * @param {Request} request
+ * @param {string} name
+ */
+function readCookie(request, name) {
+  const header = request.headers.get("Cookie");
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      return part.slice(idx + 1).trim();
+    }
+  }
+  return null;
+}
+
+/**
+ * @param {Request} request
+ * @param {string} value
+ * @param {number} maxAge
+ */
+function buildSessionSetCookie(request, value, maxAge) {
+  const isHttps = new URL(request.url).protocol === "https:";
+  const attrs = [
+    `${ADMIN_SESSION_COOKIE}=${value}`,
+    "Path=/admin",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAge}`,
+  ];
+  if (isHttps) attrs.push("Secure");
+  return attrs.join("; ");
+}
+
+/**
+ * @param {Request} request
+ * @param {Record<string, unknown>} env
+ * @returns {Promise<{ ok: true, mode: "bearer" | "cookie" } | { ok: false, reason: "unconfigured" | "unauthorized" }>}
+ */
+async function authenticateAdmin(request, env) {
+  const expectedToken = typeof env?.["ADMIN_TOKEN"] === "string" ? env["ADMIN_TOKEN"].trim() : "";
+  if (!expectedToken) {
+    return { ok: false, reason: "unconfigured" };
+  }
+
+  const authHeader = request.headers.get("Authorization") || "";
+  if (authHeader.startsWith("Bearer ")) {
+    const provided = authHeader.slice(7).trim();
+    if (provided && timingSafeEqual(provided, expectedToken)) {
+      return { ok: true, mode: "bearer" };
+    }
+    return { ok: false, reason: "unauthorized" };
+  }
+
+  const sessionCookie = readCookie(request, ADMIN_SESSION_COOKIE);
+  if (sessionCookie && (await verifySessionCookieValue(sessionCookie, expectedToken))) {
+    return { ok: true, mode: "cookie" };
+  }
+
+  return { ok: false, reason: "unauthorized" };
+}
+
+/**
+ * @param {Record<string, unknown>} env
+ */
+function getSiteId(env) {
+  const raw = env?.["REAI_SITE_ID"];
+  return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : "";
+}
+
+/**
+ * @param {Record<string, unknown>} env
+ * @returns {D1Database | null}
+ */
+function getD1(env) {
+  const db = env?.["DB"];
+  if (db && typeof db === "object" && typeof (/** @type {D1Database} */ (db)).prepare === "function") {
+    return /** @type {D1Database} */ (db);
+  }
+  return null;
+}
+
+/**
+ * @param {Record<string, unknown>} env
+ * @param {typeof fetch} [customFetch]
+ */
+function getPublicApiClient(env, customFetch) {
+  return createPublicApiClientFromEnv(env, {
+    optional: true,
+    ...(customFetch ? { fetch: customFetch } : {}),
+  });
+}
+
+/**
+ * @param {string} base64
+ */
+function decodeBase64Photo(base64) {
+  const clean = base64.replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+  if (!clean || !/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) {
+    throw new Error("Invalid base64 photo encoding");
+  }
+  const binary = atob(clean);
+  if (binary.length === 0) throw new Error("Photo is empty");
+  if (binary.length > MAX_PHOTO_BYTES) {
+    throw new Error(`Photo exceeds ${MAX_PHOTO_BYTES} byte limit`);
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * @param {string} value
+ */
+function escapeSqlLike(value) {
+  return value.replace(/[\\%_]/g, (m) => `\\${m}`);
+}
+
+/**
+ * @param {Record<string, unknown>} row
+ */
+function serializeSubmission(row) {
+  const id = String(row["id"] || "");
+  const hasPhoto = Boolean(row["has_photo"]);
+  return {
+    id,
+    reference: row["reference"] ?? null,
+    status: row["status"] ?? "submitted",
+    model: row["model"] ?? "",
+    size: row["size"] ?? null,
+    locale: row["locale"] ?? "en",
+    customerName: row["customer_name"] ?? "",
+    customerEmail: row["customer_email"] ?? "",
+    addressLine1: row["address_line1"] ?? "",
+    addressLine2: row["address_line2"] ?? null,
+    postalCode: row["postal_code"] ?? "",
+    city: row["city"] ?? "",
+    countryCode: row["country_code"] ?? "",
+    hasPhoto,
+    photoMime: row["photo_mime"] ?? null,
+    photoUrl: hasPhoto ? `/admin/api/recycling/${encodeURIComponent(id)}/photo` : null,
+    photoVerified: Boolean(row["photo_verified"]),
+    photoVerificationNote: row["photo_verification_note"] ?? null,
+    discountCode: row["discount_code"] ?? null,
+    reaiDiscountId: row["reai_discount_id"] ?? null,
+    discountPercentage: row["discount_percentage"] ?? null,
+    discountExpiresAt: row["discount_expires_at"] ?? null,
+    discountDisabledAt: row["discount_disabled_at"] ?? null,
+    reaiOrderId: row["reai_order_id"] ?? null,
+    reaiShipmentId: row["reai_shipment_id"] ?? null,
+    carrier: row["carrier"] ?? null,
+    trackingNumber: row["tracking_number"] ?? null,
+    labelUrl: row["label_url"] ?? null,
+    scanDeadlineAt: row["scan_deadline_at"] ?? null,
+    parcelScannedAt: row["parcel_scanned_at"] ?? null,
+    staffNotes: row["staff_notes"] ?? null,
+    createdAt: row["created_at"] ?? null,
+    updatedAt: row["updated_at"] ?? null,
+  };
+}
+
+const SUBMISSION_SELECT_COLUMNS = `
+  id, reference, status, model, size, locale,
+  customer_name, customer_email, address_line1, address_line2,
+  postal_code, city, country_code,
+  photo_mime, (photo_bytes IS NOT NULL) AS has_photo,
+  photo_verified, photo_verification_note,
+  discount_code, reai_discount_id, discount_percentage, discount_expires_at, discount_disabled_at,
+  reai_order_id, reai_shipment_id, carrier, tracking_number, label_url,
+  scan_deadline_at, parcel_scanned_at, staff_notes,
+  created_at, updated_at
+`;
+
+/**
+ * @param {D1Database} db
+ * @param {string} submissionId
+ * @param {string} eventType
+ * @param {string} actor
+ * @param {unknown} payload
+ */
+async function appendRecyclingEvent(db, submissionId, eventType, actor, payload) {
+  await db
+    .prepare(
+      `INSERT INTO recycling_events (submission_id, event_type, actor, payload_json)
+       VALUES (?, ?, ?, ?)`,
+    )
+    .bind(submissionId, eventType, actor, payload === undefined ? null : JSON.stringify(payload))
+    .run();
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ status?: string | null, q?: string | null, overdueUnscanned?: boolean, limit?: number, offset?: number }} filters
+ */
+async function listSubmissions(db, filters) {
+  /** @type {string[]} */
+  const where = [];
+  /** @type {unknown[]} */
+  const binds = [];
+
+  if (filters.status && RECYCLING_STATUS_SET.has(filters.status)) {
+    where.push("status = ?");
+    binds.push(filters.status);
+  }
+  if (filters.q) {
+    const like = `%${escapeSqlLike(filters.q)}%`;
+    where.push(
+      `(reference LIKE ? ESCAPE '\\' OR customer_name LIKE ? ESCAPE '\\' OR customer_email LIKE ? ESCAPE '\\' OR model LIKE ? ESCAPE '\\' OR discount_code LIKE ? ESCAPE '\\' OR tracking_number LIKE ? ESCAPE '\\')`,
+    );
+    binds.push(like, like, like, like, like, like);
+  }
+  if (filters.overdueUnscanned) {
+    where.push("scan_deadline_at IS NOT NULL AND scan_deadline_at < ? AND parcel_scanned_at IS NULL AND discount_disabled_at IS NULL");
+    binds.push(new Date().toISOString());
+  }
+
+  const limit = Math.max(1, Math.min(200, filters.limit ?? 50));
+  const offset = Math.max(0, filters.offset ?? 0);
+  const whereClause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+
+  const result = await db
+    .prepare(
+      `SELECT ${SUBMISSION_SELECT_COLUMNS}
+       FROM recycling_submissions
+       ${whereClause}
+       ORDER BY created_at DESC
+       LIMIT ? OFFSET ?`,
+    )
+    .bind(...binds, limit, offset)
+    .all();
+
+  const rows = Array.isArray(result.results) ? result.results : [];
+  return rows.map((row) => serializeSubmission(/** @type {Record<string, unknown>} */ (row)));
+}
+
+/**
+ * @param {D1Database} db
+ */
+async function getSubmissionStats(db) {
+  const byStatusRes = await db
+    .prepare("SELECT status, COUNT(*) AS count FROM recycling_submissions GROUP BY status")
+    .all();
+  /** @type {Record<string, number>} */
+  const byStatus = {};
+  let total = 0;
+  for (const row of byStatusRes.results || []) {
+    const rec = /** @type {Record<string, unknown>} */ (row);
+    const key = String(rec["status"] || "");
+    const count = Number(rec["count"] || 0);
+    byStatus[key] = count;
+    total += count;
+  }
+
+  const overdueRow = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(
+        `SELECT COUNT(*) AS count
+         FROM recycling_submissions
+         WHERE scan_deadline_at IS NOT NULL
+           AND scan_deadline_at < ?
+           AND parcel_scanned_at IS NULL
+           AND discount_disabled_at IS NULL`,
+      )
+      .bind(new Date().toISOString())
+      .first()
+  );
+
+  return {
+    total,
+    byStatus,
+    overdueUnscanned: Number(overdueRow?.["count"] || 0),
+  };
+}
+
+/**
+ * @param {import("../../reai/sdk/worker/public-api.mjs").ReaiPublicApiClient} client
+ * @param {string} siteId
+ * @param {Record<string, unknown>} payload
+ */
+async function createReaiDiscount(client, siteId, payload) {
+  const now = new Date();
+  const code = optionalTrimmedString(payload["code"])?.toUpperCase() || generateUniqueRecyclingCode(
+    optionalTrimmedString(payload["prefix"]) || "RESIRK",
+  );
+  const rawPct = payload["percentage"];
+  const percentage = rawPct === undefined || rawPct === null || rawPct === ""
+    ? 20
+    : Number.parseInt(String(rawPct), 10);
+  if (!Number.isInteger(percentage) || percentage < 0 || percentage > 100) {
+    throw new Error("percentage must be an integer between 0 and 100");
+  }
+
+  const startsAt = optionalTrimmedString(payload["startsAt"]) || now.toISOString();
+  const validMonthsRaw = payload["validMonths"];
+  const validMonths = validMonthsRaw === undefined || validMonthsRaw === null || validMonthsRaw === ""
+    ? 24
+    : Number.parseInt(String(validMonthsRaw), 10);
+  const endsAt = payload["endsAt"] === null
+    ? null
+    : optionalTrimmedString(payload["endsAt"]) || (Number.isInteger(validMonths) && validMonths > 0 ? addMonthsIso(now, validMonths) : null);
+
+  /** @type {Record<string, unknown>} */
+  const requestBody = {
+    ...payload,
+    code,
+    percentage,
+    startsAt,
+    enabled: payload["enabled"] === undefined ? true : Boolean(payload["enabled"]),
+  };
+  delete requestBody["prefix"];
+  delete requestBody["validMonths"];
+  if (endsAt !== null) {
+    requestBody["endsAt"] = endsAt;
+  } else {
+    delete requestBody["endsAt"];
+  }
+
+  return /** @type {Promise<Record<string, unknown>>} */ (
+    client.post(`/api/sites/${encodeURIComponent(siteId)}/commerce/discounts`, requestBody)
+  );
+}
+
+/**
+ * @param {D1Database} db
+ * @param {Record<string, unknown>} env
+ * @param {Record<string, unknown>} input
+ * @param {string} actor
+ * @param {typeof fetch} [customFetch]
+ */
+async function createSubmissionRecord(db, env, input, actor, customFetch) {
+  const model = trimOrEmpty(String(input["model"] ?? ""));
+  const customerName = trimOrEmpty(String(input["customerName"] ?? ""));
+  const customerEmail = trimOrEmpty(String(input["customerEmail"] ?? "")).toLowerCase();
+  const addressLine1 = trimOrEmpty(String(input["addressLine1"] ?? ""));
+  const postalCode = trimOrEmpty(String(input["postalCode"] ?? ""));
+  const city = trimOrEmpty(String(input["city"] ?? ""));
+  const countryCode = trimOrEmpty(String(input["countryCode"] ?? "")).toUpperCase();
+
+  if (!model || !customerName || !customerEmail || !addressLine1 || !postalCode || !city || !countryCode) {
+    return { ok: false, status: 400, error: "model, customerName, customerEmail, addressLine1, postalCode, city, and countryCode are required" };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+    return { ok: false, status: 400, error: "Invalid customerEmail" };
+  }
+  if (!/^[A-Z]{2}$/.test(countryCode)) {
+    return { ok: false, status: 400, error: "countryCode must be a 2-letter ISO code (e.g. NO, SE, DE)" };
+  }
+
+  const rawStatus = optionalTrimmedString(input["status"]) || "submitted";
+  if (!RECYCLING_STATUS_SET.has(rawStatus)) {
+    return { ok: false, status: 400, error: `Invalid status "${rawStatus}"` };
+  }
+
+  /** @type {Uint8Array | null} */
+  let photoBytes = null;
+  /** @type {string | null} */
+  let photoMime = null;
+  if (input["photoBase64"]) {
+    const mime = trimOrEmpty(String(input["photoMime"] ?? "")).toLowerCase();
+    if (!ALLOWED_PHOTO_MIMES.has(mime)) {
+      return { ok: false, status: 400, error: "photoMime must be image/jpeg, image/png, or image/webp" };
+    }
+    try {
+      photoBytes = decodeBase64Photo(String(input["photoBase64"]));
+      photoMime = mime;
+    } catch (err) {
+      return { ok: false, status: 400, error: err instanceof Error ? err.message : "Invalid photo" };
+    }
+  }
+
+  const now = new Date();
+  let discountCode = optionalTrimmedString(input["discountCode"])?.toUpperCase() || null;
+  let reaiDiscountId = optionalTrimmedString(input["reaiDiscountId"]);
+  /** @type {number | null} */
+  let discountPercentage = input["discountPercentage"] !== undefined && input["discountPercentage"] !== null && input["discountPercentage"] !== ""
+    ? Number.parseInt(String(input["discountPercentage"]), 10)
+    : null;
+  let discountExpiresAt = optionalTrimmedString(input["discountExpiresAt"]);
+  let scanDeadlineAt = optionalTrimmedString(input["scanDeadlineAt"]);
+  /** @type {Record<string, unknown> | null} */
+  let issuedDiscount = null;
+
+  if (input["issueDiscount"] === true || input["issueDiscount"] === "true" || input["issueDiscount"] === "on") {
+    const client = getPublicApiClient(env, customFetch);
+    const siteId = getSiteId(env);
+    if (!client || !siteId) {
+      return { ok: false, status: 503, error: "REAI_API_TOKEN or REAI_SITE_ID is not configured on this Worker" };
+    }
+    const created = await createReaiDiscount(client, siteId, {
+      code: discountCode || undefined,
+      percentage: discountPercentage ?? 20,
+      validMonths: input["discountValidMonths"] ?? 24,
+    });
+    issuedDiscount = created;
+    discountCode = String(created["code"] || "");
+    reaiDiscountId = String(created["id"] || "");
+    discountPercentage = Number(created["percentage"] ?? 20);
+    discountExpiresAt = created["endsAt"] ? String(created["endsAt"]) : null;
+    if (!scanDeadlineAt) {
+      scanDeadlineAt = addDaysIso(now, 30);
+    }
+  }
+
+  const id = crypto.randomUUID();
+  const reference = generateReference(now);
+  const nowIso = now.toISOString();
+
+  await db
+    .prepare(
+      `INSERT INTO recycling_submissions (
+        id, reference, status, model, size, locale,
+        customer_name, customer_email, address_line1, address_line2,
+        postal_code, city, country_code,
+        photo_mime, photo_bytes, photo_verified, photo_verification_note,
+        discount_code, reai_discount_id, discount_percentage, discount_expires_at,
+        carrier, tracking_number, label_url, scan_deadline_at, staff_notes,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      reference,
+      rawStatus,
+      model,
+      optionalTrimmedString(input["size"]),
+      optionalTrimmedString(input["locale"]) || "en",
+      customerName,
+      customerEmail,
+      addressLine1,
+      optionalTrimmedString(input["addressLine2"]),
+      postalCode,
+      city,
+      countryCode,
+      photoMime,
+      photoBytes,
+      input["photoVerified"] ? 1 : 0,
+      optionalTrimmedString(input["photoVerificationNote"]),
+      discountCode,
+      reaiDiscountId,
+      discountPercentage,
+      discountExpiresAt,
+      optionalTrimmedString(input["carrier"]),
+      optionalTrimmedString(input["trackingNumber"]),
+      optionalTrimmedString(input["labelUrl"]),
+      scanDeadlineAt,
+      optionalTrimmedString(input["staffNotes"]),
+      nowIso,
+      nowIso,
+    )
+    .run();
+
+  await appendRecyclingEvent(db, id, "submission_created", actor, {
+    reference,
+    model,
+    countryCode,
+    hasPhoto: Boolean(photoBytes),
+    discountCode,
+  });
+  if (issuedDiscount) {
+    await appendRecyclingEvent(db, id, "discount_issued", actor, {
+      discountCode,
+      reaiDiscountId,
+      discountPercentage,
+      discountExpiresAt,
+      scanDeadlineAt,
+    });
+  }
+
+  const row = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`)
+      .bind(id)
+      .first()
+  );
+
+  return { ok: true, status: 201, submission: row ? serializeSubmission(row) : null };
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} id
+ * @param {Record<string, unknown>} patch
+ * @param {string} actor
+ */
+async function updateSubmissionRecord(db, id, patch, actor) {
+  const existing = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`)
+      .bind(id)
+      .first()
+  );
+  if (!existing) {
+    return { ok: false, status: 404, error: "Submission not found" };
+  }
+
+  /** @type {string[]} */
+  const sets = [];
+  /** @type {unknown[]} */
+  const binds = [];
+  /** @type {Record<string, unknown>} */
+  const changes = {};
+
+  if (patch["status"] !== undefined) {
+    const nextStatus = trimOrEmpty(String(patch["status"]));
+    if (!RECYCLING_STATUS_SET.has(nextStatus)) {
+      return { ok: false, status: 400, error: `Invalid status "${nextStatus}"` };
+    }
+    sets.push("status = ?");
+    binds.push(nextStatus);
+    changes["status"] = nextStatus;
+  }
+
+  const stringFields = /** @type {const} */ ([
+    ["photoVerificationNote", "photo_verification_note"],
+    ["carrier", "carrier"],
+    ["trackingNumber", "tracking_number"],
+    ["labelUrl", "label_url"],
+    ["scanDeadlineAt", "scan_deadline_at"],
+    ["parcelScannedAt", "parcel_scanned_at"],
+    ["staffNotes", "staff_notes"],
+  ]);
+  for (const [key, column] of stringFields) {
+    if (patch[key] !== undefined) {
+      const value = optionalTrimmedString(patch[key]);
+      sets.push(`${column} = ?`);
+      binds.push(value);
+      changes[key] = value;
+    }
+  }
+
+  if (patch["photoVerified"] !== undefined) {
+    const verified = Boolean(patch["photoVerified"]) ? 1 : 0;
+    sets.push("photo_verified = ?");
+    binds.push(verified);
+    changes["photoVerified"] = Boolean(verified);
+  }
+
+  for (const [key, column] of /** @type {const} */ ([["reaiOrderId", "reai_order_id"], ["reaiShipmentId", "reai_shipment_id"]])) {
+    if (patch[key] !== undefined) {
+      const value = patch[key] === null || patch[key] === "" ? null : Number.parseInt(String(patch[key]), 10);
+      if (value !== null && !Number.isInteger(value)) {
+        return { ok: false, status: 400, error: `${key} must be an integer` };
+      }
+      sets.push(`${column} = ?`);
+      binds.push(value);
+      changes[key] = value;
+    }
+  }
+
+  if (sets.length === 0) {
+    return { ok: true, status: 200, submission: serializeSubmission(existing) };
+  }
+
+  const nowIso = new Date().toISOString();
+  sets.push("updated_at = ?");
+  binds.push(nowIso, id);
+
+  await db
+    .prepare(`UPDATE recycling_submissions SET ${sets.join(", ")} WHERE id = ?`)
+    .bind(...binds)
+    .run();
+
+  await appendRecyclingEvent(db, id, "submission_updated", actor, changes);
+
+  const updated = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`)
+      .bind(id)
+      .first()
+  );
+  return { ok: true, status: 200, submission: updated ? serializeSubmission(updated) : null };
+}
+
+/**
+ * @param {D1Database} db
+ * @param {Record<string, unknown>} env
+ * @param {string} id
+ * @param {string} actor
+ * @param {string} [nextStatus]
+ * @param {typeof fetch} [customFetch]
+ */
+async function disableSubmissionDiscount(db, env, id, actor, nextStatus, customFetch) {
+  const existing = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`)
+      .bind(id)
+      .first()
+  );
+  if (!existing) {
+    return { ok: false, status: 404, error: "Submission not found" };
+  }
+  const reaiDiscountId = optionalTrimmedString(existing["reai_discount_id"]);
+  if (!reaiDiscountId) {
+    return { ok: false, status: 400, error: "Submission has no linked reai_discount_id" };
+  }
+
+  const client = getPublicApiClient(env, customFetch);
+  const siteId = getSiteId(env);
+  if (!client || !siteId) {
+    return { ok: false, status: 503, error: "REAI_API_TOKEN or REAI_SITE_ID is not configured on this Worker" };
+  }
+
+  const updatedDiscount = await client.patch(
+    `/api/sites/${encodeURIComponent(siteId)}/commerce/discounts/${encodeURIComponent(reaiDiscountId)}`,
+    { enabled: false },
+  );
+
+  const nowIso = new Date().toISOString();
+  const statusToSet = nextStatus && RECYCLING_STATUS_SET.has(nextStatus) ? nextStatus : String(existing["status"] || "expired");
+
+  await db
+    .prepare(
+      `UPDATE recycling_submissions
+       SET discount_disabled_at = ?, status = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(nowIso, statusToSet, nowIso, id)
+    .run();
+
+  await appendRecyclingEvent(db, id, "discount_disabled", actor, {
+    reaiDiscountId,
+    discountCode: existing["discount_code"],
+    status: statusToSet,
+  });
+
+  const updated = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`)
+      .bind(id)
+      .first()
+  );
+  return {
+    ok: true,
+    status: 200,
+    submission: updated ? serializeSubmission(updated) : null,
+    discount: updatedDiscount,
+  };
+}
+
+/**
+ * @param {string | null} errorMessage
+ */
+function renderLoginPage(errorMessage) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>New Movements Admin</title>
+  <style>${ADMIN_CSS}</style>
+</head>
+<body>
+  <div class="login-wrap">
+    <h1 class="login-title">New Movements Admin</h1>
+    <p class="muted no-margin">Internal Worker workspace (D1 + ReAI Public API). Sign in with the Worker admin token.</p>
+    ${errorMessage ? `<div class="banner err">${escapeHtml(errorMessage)}</div>` : ""}
+    <form method="post" action="/admin/login" class="stack-sm">
+      <label>
+        Admin token
+        <input type="password" name="token" autocomplete="current-password" required autofocus>
+      </label>
+      <button type="submit">Sign in</button>
+    </form>
+  </div>
+</body>
+</html>`;
+}
+
+/**
+ * @param {{
+ *   d1Connected: boolean,
+ *   stats: { total: number, byStatus: Record<string, number>, overdueUnscanned: number } | null,
+ *   submissions: ReturnType<typeof serializeSubmission>[],
+ *   publicApiConfigured: boolean,
+ *   discounts: Record<string, unknown>[],
+ *   discountsError: string | null,
+ *   filters: { status: string, q: string, overdueUnscanned: boolean },
+ *   notice: string | null,
+ *   error: string | null,
+ *   siteId: string,
+ * }} model
+ */
+function renderDashboardPage(model) {
+  const statusOptions = [
+    `<option value="">All statuses</option>`,
+    ...RECYCLING_STATUSES.map(
+      (s) => `<option value="${s}"${model.filters.status === s ? " selected" : ""}>${s}</option>`,
+    ),
+  ].join("");
+
+  const submissionRows = model.submissions.length === 0
+    ? `<tr><td colspan="6" class="muted">No recycling cases yet. Create one above or POST to <code>/admin/api/recycling</code>.</td></tr>`
+    : model.submissions
+      .map((item) => {
+        const selectStatuses = RECYCLING_STATUSES.map(
+          (s) => `<option value="${s}"${item.status === s ? " selected" : ""}>${s}</option>`,
+        ).join("");
+        const canDisableDiscount = Boolean(item.reaiDiscountId && !item.discountDisabledAt && model.publicApiConfigured);
+        return `<tr>
+          <td>
+            <strong><code>${escapeHtml(String(item.reference || ""))}</code></strong><br>
+            <span class="pill">${escapeHtml(String(item.status))}</span><br>
+            <span class="muted">${escapeHtml(String(item.createdAt || "").slice(0, 10))}</span>
+          </td>
+          <td>
+            <strong>${escapeHtml(String(item.customerName))}</strong><br>
+            <span class="muted">${escapeHtml(String(item.customerEmail))}</span><br>
+            <span class="muted">${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))}</span>
+          </td>
+          <td>
+            ${escapeHtml(String(item.model))}${item.size ? ` (EU ${escapeHtml(String(item.size))})` : ""}<br>
+            ${item.photoUrl ? `<a href="${escapeHtml(item.photoUrl)}" target="_blank" rel="noopener">View photo</a>` : `<span class="muted">No photo</span>`}
+          </td>
+          <td>
+            ${item.discountCode ? `<code>${escapeHtml(String(item.discountCode))}</code>` : `<span class="muted">None</span>`}
+            ${item.discountPercentage !== null ? `<br><span class="muted">${escapeHtml(String(item.discountPercentage))}%</span>` : ""}
+            ${item.discountDisabledAt ? `<br><span class="pill err">Disabled</span>` : ""}
+            ${item.discountExpiresAt ? `<br><span class="muted">Exp ${escapeHtml(String(item.discountExpiresAt).slice(0, 10))}</span>` : ""}
+          </td>
+          <td>
+            ${item.carrier ? `${escapeHtml(String(item.carrier))}<br>` : ""}
+            ${item.trackingNumber ? `<code>${escapeHtml(String(item.trackingNumber))}</code><br>` : `<span class="muted">No tracking</span><br>`}
+            ${item.scanDeadlineAt ? `<span class="muted">Scan by ${escapeHtml(String(item.scanDeadlineAt).slice(0, 10))}</span>` : ""}
+          </td>
+          <td>
+            <form method="post" action="/admin/actions/recycling-update" class="inline-form mb-xs">
+              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
+              <select name="status" aria-label="Status">${selectStatuses}</select>
+              <input type="text" name="trackingNumber" value="${escapeHtml(String(item.trackingNumber || ""))}" placeholder="Tracking #">
+              <input type="text" name="staffNotes" value="${escapeHtml(String(item.staffNotes || ""))}" placeholder="Notes">
+              <button type="submit" class="secondary">Save</button>
+            </form>
+            ${canDisableDiscount ? `<form method="post" action="/admin/actions/recycling-disable-discount" class="inline-block">
+              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
+              <button type="submit" class="danger">Disable code in ReAI</button>
+            </form>` : ""}
+          </td>
+        </tr>`;
+      })
+      .join("");
+
+  const discountRows = !model.publicApiConfigured
+    ? `<tr><td colspan="5" class="muted">Attach a scoped <code>REAI_API_TOKEN</code> Worker secret to list and manage ReAI discount codes live.</td></tr>`
+    : model.discountsError
+      ? `<tr><td colspan="5" class="muted">Could not load discounts: ${escapeHtml(model.discountsError)}</td></tr>`
+      : model.discounts.length === 0
+        ? `<tr><td colspan="5" class="muted">No discount codes returned from ReAI.</td></tr>`
+        : model.discounts.slice(0, 30)
+          .map((d) => {
+            const id = String(d["id"] || "");
+            const code = String(d["code"] || "");
+            const status = String(d["status"] || "");
+            const enabled = Boolean(d["enabled"]);
+            const pct = d["percentage"] ? `${d["percentage"]}%` : (d["amount"] ? `${d["amount"]}` : "—");
+            const endsAt = d["endsAt"] ? String(d["endsAt"]).slice(0, 10) : "No end";
+            return `<tr>
+              <td><code>${escapeHtml(code)}</code></td>
+              <td>${escapeHtml(pct)}</td>
+              <td><span class="pill ${status === "active" ? "ok" : ""}">${escapeHtml(status)}</span></td>
+              <td class="muted">${escapeHtml(endsAt)}</td>
+              <td>
+                <form method="post" action="/admin/actions/discount-toggle" class="inline-block">
+                  <input type="hidden" name="discountId" value="${escapeHtml(id)}">
+                  <input type="hidden" name="enabled" value="${enabled ? "false" : "true"}">
+                  <button type="submit" class="${enabled ? "danger" : "secondary"}">${enabled ? "Disable" : "Enable"}</button>
+                </form>
+              </td>
+            </tr>`;
+          })
+          .join("");
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>New Movements Admin</title>
+  <style>${ADMIN_CSS}</style>
+</head>
+<body>
+  <header>
+    <h1>New Movements · Internal Admin</h1>
+    <div class="bar">
+      <a class="btn secondary" href="/">Storefront</a>
+      <form method="post" action="/admin/logout" class="no-margin">
+        <button type="submit" class="secondary">Sign out</button>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    ${model.notice ? `<div class="banner ok">${escapeHtml(model.notice)}</div>` : ""}
+    ${model.error ? `<div class="banner err">${escapeHtml(model.error)}</div>` : ""}
+
+    <section>
+      <h2>Platform status</h2>
+      <div class="bar">
+        <span class="pill ${model.d1Connected ? "ok" : "err"}">D1 database: ${model.d1Connected ? "Connected" : "Missing binding"}</span>
+        <span class="pill ${model.publicApiConfigured ? "ok" : "warn"}">ReAI Public API: ${model.publicApiConfigured ? "Connected" : "REAI_API_TOKEN not set"}</span>
+        <span class="pill">Site ID: <code>${escapeHtml(model.siteId || "unset")}</code></span>
+        ${model.stats ? `<span class="pill">Cases: ${model.stats.total}</span>` : ""}
+        ${model.stats && model.stats.overdueUnscanned > 0 ? `<span class="pill warn">Overdue unscanned: ${model.stats.overdueUnscanned}</span>` : ""}
+      </div>
+    </section>
+
+    <section>
+      <h2>Recycling cases (D1)</h2>
+      <form method="get" action="/admin" class="inline-form">
+        <select name="status" aria-label="Filter status">${statusOptions}</select>
+        <input type="search" name="q" value="${escapeHtml(model.filters.q)}" placeholder="Search ref, email, code, tracking">
+        <label class="checkbox-label">
+          <input type="checkbox" name="overdueUnscanned" value="1"${model.filters.overdueUnscanned ? " checked" : ""}>
+          Overdue unscanned
+        </label>
+        <button type="submit" class="secondary">Filter</button>
+      </form>
+
+      <details>
+        <summary>Create recycling case</summary>
+        <form method="post" action="/admin/actions/recycling-create" class="stack-sm">
+          <div class="grid-2">
+            <label>Model <input type="text" name="model" placeholder="Allrounder" required></label>
+            <label>Size <input type="text" name="size" placeholder="42"></label>
+            <label>Customer name <input type="text" name="customerName" required></label>
+            <label>Customer email <input type="email" name="customerEmail" required></label>
+            <label>Address line 1 <input type="text" name="addressLine1" required></label>
+            <label>Postal code <input type="text" name="postalCode" required></label>
+            <label>City <input type="text" name="city" required></label>
+            <label>Country (ISO-2) <input type="text" name="countryCode" value="NO" maxlength="2" required></label>
+          </div>
+          <label>Staff notes <textarea name="staffNotes" placeholder="Optional notes"></textarea></label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="issueDiscount" value="true"${model.publicApiConfigured ? "" : " disabled"}>
+            Also generate unique 20% ReAI discount code (24-month expiry, 30-day scan deadline)
+          </label>
+          <div><button type="submit">Create case</button></div>
+        </form>
+      </details>
+
+      <div class="card scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Customer</th>
+              <th>Shoe &amp; photo</th>
+              <th>Discount</th>
+              <th>Return parcel</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>${submissionRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>ReAI discount codes (Public API)</h2>
+      <div class="card">
+        <form method="post" action="/admin/actions/discount-create" class="inline-form">
+          <input type="text" name="code" placeholder="Auto: RESIRK-XXXX-XXXX">
+          <input type="number" name="percentage" value="20" min="0" max="100" aria-label="Percentage">
+          <input type="number" name="validMonths" value="24" min="1" max="60" aria-label="Valid months">
+          <button type="submit"${model.publicApiConfigured ? "" : " disabled"}>Generate discount code</button>
+        </form>
+      </div>
+      <div class="card scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Value</th>
+              <th>Status</th>
+              <th>Ends</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${discountRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <details>
+      <summary>Admin JSON API (for Codex / Claude / scripts)</summary>
+      <p class="muted">Send <code>Authorization: Bearer &lt;ADMIN_TOKEN&gt;</code> against any endpoint below:</p>
+      <ul class="muted api-list">
+        <li><code>GET /admin/api/health</code> — D1 + ReAI Public API status and case counts</li>
+        <li><code>GET /admin/api/recycling?status=&amp;q=&amp;overdueUnscanned=1</code> — list recycling submissions</li>
+        <li><code>POST /admin/api/recycling</code> — create case (optional <code>photoBase64</code>/<code>photoMime</code>, optional <code>issueDiscount: true</code>)</li>
+        <li><code>GET /admin/api/recycling/:id</code> — submission details + audit <code>events</code></li>
+        <li><code>PATCH /admin/api/recycling/:id</code> — update status, photo verification, tracking, scan timestamp, notes</li>
+        <li><code>GET /admin/api/recycling/:id/photo</code> — stream stored photo bytes</li>
+        <li><code>POST /admin/api/recycling/:id/disable-discount</code> — disable linked ReAI discount code + record audit event</li>
+        <li><code>GET /admin/api/discounts</code>, <code>POST /admin/api/discounts</code>, <code>PATCH /admin/api/discounts/:discountId</code> — ReAI Public API discounts</li>
+      </ul>
+    </details>
+  </main>
+</body>
+</html>`;
+}
+
+/**
+ * Handle `/admin` and `/admin/*` requests on the New Movements Worker.
+ * Returns `null` for non-admin paths so storefront traffic is completely unaffected.
+ *
+ * @param {Request} request
+ * @param {Record<string, unknown>} env
+ * @param {{ fetch?: typeof fetch }} [options]
+ * @returns {Promise<Response | null>}
+ */
+export async function handleAdminRequest(request, env, options = {}) {
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+  if (pathname !== "/admin" && !pathname.startsWith("/admin/")) {
+    return null;
+  }
+
+  const isApi = pathname === "/admin/api" || pathname.startsWith("/admin/api/");
+  const adminToken = typeof env?.["ADMIN_TOKEN"] === "string" ? env["ADMIN_TOKEN"].trim() : "";
+  if (!adminToken) {
+    return isApi
+      ? adminJson(request, { error: "Admin interface is disabled (ADMIN_TOKEN secret is not configured)" }, 503)
+      : adminHtml(request, renderLoginPage("Admin interface is disabled until ADMIN_TOKEN is configured."), 503);
+  }
+
+  if (pathname === "/admin/login") {
+    if (request.method === "GET") {
+      const auth = await authenticateAdmin(request, env);
+      if (auth.ok) return adminRedirect(request, "/admin");
+      return adminHtml(request, renderLoginPage(null));
+    }
+    if (request.method === "POST") {
+      if (!isSameOriginRequest(request)) {
+        return adminHtml(request, renderLoginPage("Cross-origin login blocked."), 403);
+      }
+      const form = await request.formData().catch(() => null);
+      const submitted = trimOrEmpty(String(form?.get("token") ?? ""));
+      if (!submitted || !timingSafeEqual(submitted, adminToken)) {
+        return adminHtml(request, renderLoginPage("Invalid admin token."), 401);
+      }
+      const cookieVal = await createSessionCookieValue(adminToken);
+      return adminRedirect(request, "/admin", buildSessionSetCookie(request, cookieVal, ADMIN_SESSION_TTL_SECONDS));
+    }
+    return new Response("Method Not Allowed", { status: 405, headers: baseAdminHeaders(request) });
+  }
+
+  if (pathname === "/admin/logout") {
+    if (request.method !== "POST") {
+      return new Response("Method Not Allowed", { status: 405, headers: baseAdminHeaders(request) });
+    }
+    if (!isSameOriginRequest(request)) {
+      return adminJson(request, { error: "Cross-origin request rejected" }, 403);
+    }
+    return adminRedirect(request, "/admin/login", buildSessionSetCookie(request, "", 0));
+  }
+
+  const auth = await authenticateAdmin(request, env);
+  if (!auth.ok) {
+    if (isApi) {
+      return adminJson(request, { error: "Unauthorized" }, 401);
+    }
+    return adminRedirect(request, "/admin/login");
+  }
+
+  const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
+  if (isMutation && auth.mode === "cookie" && !isSameOriginRequest(request)) {
+    return isApi
+      ? adminJson(request, { error: "Cross-origin mutation rejected" }, 403)
+      : adminRedirect(request, "/admin?error=" + encodeURIComponent("Cross-origin form submission rejected."));
+  }
+
+  const db = getD1(env);
+  const siteId = getSiteId(env);
+  const actor = auth.mode === "bearer" ? "admin-api" : "admin-ui";
+
+  // ---- JSON API (/admin/api/*) ----
+  if (isApi) {
+    try {
+      if (pathname === "/admin/api/health" && request.method === "GET") {
+        let d1Connected = false;
+        /** @type {{ total: number, byStatus: Record<string, number>, overdueUnscanned: number } | null} */
+        let stats = null;
+        if (db) {
+          stats = await getSubmissionStats(db);
+          d1Connected = true;
+        }
+        const client = getPublicApiClient(env, options.fetch);
+        return adminJson(request, {
+          ok: true,
+          d1Connected,
+          publicApiConfigured: Boolean(client && siteId),
+          siteId: siteId || null,
+          stats,
+        });
+      }
+
+      if (pathname === "/admin/api/recycling") {
+        if (!db) return adminJson(request, { error: "D1 database binding DB is not configured" }, 503);
+        if (request.method === "GET") {
+          const items = await listSubmissions(db, {
+            status: optionalTrimmedString(url.searchParams.get("status")),
+            q: optionalTrimmedString(url.searchParams.get("q")),
+            overdueUnscanned: url.searchParams.get("overdueUnscanned") === "1",
+            limit: url.searchParams.has("limit") ? Number.parseInt(url.searchParams.get("limit") || "50", 10) : 50,
+            offset: url.searchParams.has("offset") ? Number.parseInt(url.searchParams.get("offset") || "0", 10) : 0,
+          });
+          return adminJson(request, { items });
+        }
+        if (request.method === "POST") {
+          const parsed = await readBoundedJson(request, MAX_JSON_BODY_BYTES);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return adminJson(request, { error: "Invalid or oversized JSON body" }, 400);
+          }
+          const body = /** @type {Record<string, unknown>} */ (parsed);
+          const created = await createSubmissionRecord(db, env, body, actor, options.fetch);
+          if (!created.ok) return adminJson(request, { error: created.error }, created.status);
+          return adminJson(request, { item: created.submission }, 201);
+        }
+        return adminJson(request, { error: "Method not allowed" }, 405);
+      }
+
+      const photoMatch = /^\/admin\/api\/recycling\/([^/]+)\/photo$/.exec(pathname);
+      if (photoMatch && request.method === "GET") {
+        if (!db) return adminJson(request, { error: "D1 database binding DB is not configured" }, 503);
+        const id = decodeURIComponent(photoMatch[1] || "");
+        const row = /** @type {Record<string, unknown> | null} */ (
+          await db
+            .prepare("SELECT photo_mime, photo_bytes FROM recycling_submissions WHERE id = ?")
+            .bind(id)
+            .first()
+        );
+        if (!row || !row["photo_bytes"]) {
+          return adminJson(request, { error: "Photo not found" }, 404);
+        }
+        const rawBytes = row["photo_bytes"];
+        const bytes = rawBytes instanceof Uint8Array
+          ? rawBytes
+          : rawBytes instanceof ArrayBuffer
+            ? new Uint8Array(rawBytes)
+            : Array.isArray(rawBytes)
+              ? new Uint8Array(rawBytes)
+              : null;
+        if (!bytes) return adminJson(request, { error: "Stored photo format unsupported" }, 500);
+        const mime = typeof row["photo_mime"] === "string" && ALLOWED_PHOTO_MIMES.has(row["photo_mime"])
+          ? row["photo_mime"]
+          : "application/octet-stream";
+        const headers = baseAdminHeaders(request, mime);
+        headers.set("Content-Disposition", "inline");
+        return new Response(/** @type {BodyInit} */ (bytes), { status: 200, headers });
+      }
+
+      const disableMatch = /^\/admin\/api\/recycling\/([^/]+)\/disable-discount$/.exec(pathname);
+      if (disableMatch && request.method === "POST") {
+        if (!db) return adminJson(request, { error: "D1 database binding DB is not configured" }, 503);
+        const id = decodeURIComponent(disableMatch[1] || "");
+        const parsed = request.headers.get("content-type")?.includes("json")
+          ? await readBoundedJson(request, 16_384)
+          : {};
+        const nextStatus = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? optionalTrimmedString(/** @type {Record<string, unknown>} */ (parsed)["status"]) || undefined
+          : undefined;
+        const result = await disableSubmissionDiscount(db, env, id, actor, nextStatus, options.fetch);
+        if (!result.ok) return adminJson(request, { error: result.error }, result.status);
+        return adminJson(request, { item: result.submission, discount: result.discount });
+      }
+
+      const itemMatch = /^\/admin\/api\/recycling\/([^/]+)$/.exec(pathname);
+      if (itemMatch) {
+        if (!db) return adminJson(request, { error: "D1 database binding DB is not configured" }, 503);
+        const id = decodeURIComponent(itemMatch[1] || "");
+        if (request.method === "GET") {
+          const row = /** @type {Record<string, unknown> | null} */ (
+            await db
+              .prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`)
+              .bind(id)
+              .first()
+          );
+          if (!row) return adminJson(request, { error: "Submission not found" }, 404);
+          const eventsRes = await db
+            .prepare(
+              `SELECT id, event_type, actor, payload_json, created_at
+               FROM recycling_events
+               WHERE submission_id = ?
+               ORDER BY created_at DESC, id DESC
+               LIMIT 100`,
+            )
+            .bind(id)
+            .all();
+          const events = (eventsRes.results || []).map((e) => {
+            const rec = /** @type {Record<string, unknown>} */ (e);
+            /** @type {unknown} */
+            let payload = null;
+            if (typeof rec["payload_json"] === "string") {
+              try {
+                payload = JSON.parse(rec["payload_json"]);
+              } catch {
+                payload = rec["payload_json"];
+              }
+            }
+            return {
+              id: rec["id"],
+              eventType: rec["event_type"],
+              actor: rec["actor"],
+              payload,
+              createdAt: rec["created_at"],
+            };
+          });
+          return adminJson(request, { item: serializeSubmission(row), events });
+        }
+        if (request.method === "PATCH") {
+          const parsed = await readBoundedJson(request, 65_536);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return adminJson(request, { error: "Invalid or oversized JSON body" }, 400);
+          }
+          const body = /** @type {Record<string, unknown>} */ (parsed);
+          const result = await updateSubmissionRecord(db, id, body, actor);
+          if (!result.ok) return adminJson(request, { error: result.error }, result.status);
+          return adminJson(request, { item: result.submission });
+        }
+        return adminJson(request, { error: "Method not allowed" }, 405);
+      }
+
+      if (pathname === "/admin/api/discounts") {
+        const client = getPublicApiClient(env, options.fetch);
+        if (!client || !siteId) {
+          return adminJson(request, { error: "REAI_API_TOKEN or REAI_SITE_ID is not configured on this Worker" }, 503);
+        }
+        if (request.method === "GET") {
+          const items = /** @type {Record<string, unknown>[]} */ (
+            await client.get(`/api/sites/${encodeURIComponent(siteId)}/commerce/discounts`)
+          );
+          const prefix = optionalTrimmedString(url.searchParams.get("prefix"))?.toUpperCase();
+          const status = optionalTrimmedString(url.searchParams.get("status"))?.toLowerCase();
+          const filtered = (Array.isArray(items) ? items : []).filter((d) => {
+            if (prefix && !String(d["code"] || "").toUpperCase().startsWith(prefix)) return false;
+            if (status && String(d["status"] || "").toLowerCase() !== status) return false;
+            return true;
+          });
+          return adminJson(request, { items: filtered });
+        }
+        if (request.method === "POST") {
+          const parsed = await readBoundedJson(request, 32_768);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return adminJson(request, { error: "Invalid or oversized JSON body" }, 400);
+          }
+          const body = /** @type {Record<string, unknown>} */ (parsed);
+          const created = await createReaiDiscount(client, siteId, body);
+          return adminJson(request, { item: created }, 201);
+        }
+        return adminJson(request, { error: "Method not allowed" }, 405);
+      }
+
+      const discountMatch = /^\/admin\/api\/discounts\/([^/]+)$/.exec(pathname);
+      if (discountMatch && request.method === "PATCH") {
+        const client = getPublicApiClient(env, options.fetch);
+        if (!client || !siteId) {
+          return adminJson(request, { error: "REAI_API_TOKEN or REAI_SITE_ID is not configured on this Worker" }, 503);
+        }
+        const parsed = await readBoundedJson(request, 32_768);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return adminJson(request, { error: "Invalid or oversized JSON body" }, 400);
+        }
+        const body = /** @type {Record<string, unknown>} */ (parsed);
+        const discountId = decodeURIComponent(discountMatch[1] || "");
+        const updated = await client.patch(
+          `/api/sites/${encodeURIComponent(siteId)}/commerce/discounts/${encodeURIComponent(discountId)}`,
+          body,
+        );
+        return adminJson(request, { item: updated });
+      }
+
+      return adminJson(request, { error: "Not found" }, 404);
+    } catch (err) {
+      if (err instanceof ReaiPublicApiError) {
+        return adminJson(
+          request,
+          { error: err.message, upstreamStatus: err.status, details: err.body, requestId: err.requestId },
+          err.status >= 400 && err.status < 500 ? err.status : 502,
+        );
+      }
+      return adminJson(request, { error: err instanceof Error ? err.message : "Internal admin error" }, 500);
+    }
+  }
+
+  // ---- Browser form actions (/admin/actions/*) ----
+  if (pathname.startsWith("/admin/actions/") && request.method === "POST") {
+    const form = await request.formData().catch(() => null);
+    if (!form) {
+      return adminRedirect(request, "/admin?error=" + encodeURIComponent("Invalid form body"));
+    }
+    try {
+      if (pathname === "/admin/actions/recycling-create") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
+        const result = await createSubmissionRecord(
+          db,
+          env,
+          {
+            model: form.get("model"),
+            size: form.get("size"),
+            customerName: form.get("customerName"),
+            customerEmail: form.get("customerEmail"),
+            addressLine1: form.get("addressLine1"),
+            postalCode: form.get("postalCode"),
+            city: form.get("city"),
+            countryCode: form.get("countryCode"),
+            staffNotes: form.get("staffNotes"),
+            issueDiscount: form.get("issueDiscount") === "true",
+          },
+          actor,
+          options.fetch,
+        );
+        if (!result.ok) {
+          return adminRedirect(request, "/admin?error=" + encodeURIComponent(result.error || "Could not create case"));
+        }
+        return adminRedirect(
+          request,
+          "/admin?notice=" + encodeURIComponent(`Created case ${result.submission?.reference || ""}`),
+        );
+      }
+
+      if (pathname === "/admin/actions/recycling-update") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
+        const id = trimOrEmpty(String(form.get("id") ?? ""));
+        const result = await updateSubmissionRecord(
+          db,
+          id,
+          {
+            status: form.get("status"),
+            trackingNumber: form.get("trackingNumber"),
+            staffNotes: form.get("staffNotes"),
+          },
+          actor,
+        );
+        if (!result.ok) {
+          return adminRedirect(request, "/admin?error=" + encodeURIComponent(result.error || "Update failed"));
+        }
+        return adminRedirect(request, "/admin?notice=" + encodeURIComponent(`Updated case ${result.submission?.reference || ""}`));
+      }
+
+      if (pathname === "/admin/actions/recycling-disable-discount") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
+        const id = trimOrEmpty(String(form.get("id") ?? ""));
+        const result = await disableSubmissionDiscount(db, env, id, actor, "expired", options.fetch);
+        if (!result.ok) {
+          return adminRedirect(request, "/admin?error=" + encodeURIComponent(result.error || "Could not disable discount"));
+        }
+        return adminRedirect(
+          request,
+          "/admin?notice=" + encodeURIComponent(`Disabled discount code for ${result.submission?.reference || id}`),
+        );
+      }
+
+      if (pathname === "/admin/actions/discount-create") {
+        const client = getPublicApiClient(env, options.fetch);
+        if (!client || !siteId) {
+          return adminRedirect(request, "/admin?error=" + encodeURIComponent("REAI_API_TOKEN is not configured"));
+        }
+        const created = await createReaiDiscount(client, siteId, {
+          code: form.get("code"),
+          percentage: form.get("percentage"),
+          validMonths: form.get("validMonths"),
+        });
+        return adminRedirect(
+          request,
+          "/admin?notice=" + encodeURIComponent(`Created ReAI discount code ${created["code"] || ""}`),
+        );
+      }
+
+      if (pathname === "/admin/actions/discount-toggle") {
+        const client = getPublicApiClient(env, options.fetch);
+        if (!client || !siteId) {
+          return adminRedirect(request, "/admin?error=" + encodeURIComponent("REAI_API_TOKEN is not configured"));
+        }
+        const discountId = trimOrEmpty(String(form.get("discountId") ?? ""));
+        const enabled = form.get("enabled") === "true";
+        const updated = /** @type {Record<string, unknown>} */ (
+          await client.patch(
+            `/api/sites/${encodeURIComponent(siteId)}/commerce/discounts/${encodeURIComponent(discountId)}`,
+            { enabled },
+          )
+        );
+        return adminRedirect(
+          request,
+          "/admin?notice=" + encodeURIComponent(`${enabled ? "Enabled" : "Disabled"} code ${updated["code"] || discountId}`),
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof ReaiPublicApiError
+        ? `${err.message}`
+        : (err instanceof Error ? err.message : "Action failed");
+      return adminRedirect(request, "/admin?error=" + encodeURIComponent(msg));
+    }
+  }
+
+  // ---- Dashboard HTML (GET /admin or /admin/) ----
+  if ((pathname === "/admin" || pathname === "/admin/") && request.method === "GET") {
+    const statusFilter = trimOrEmpty(url.searchParams.get("status") || "");
+    const qFilter = trimOrEmpty(url.searchParams.get("q") || "");
+    const overdueUnscanned = url.searchParams.get("overdueUnscanned") === "1";
+
+    let d1Connected = false;
+    /** @type {{ total: number, byStatus: Record<string, number>, overdueUnscanned: number } | null} */
+    let stats = null;
+    /** @type {ReturnType<typeof serializeSubmission>[]} */
+    let submissions = [];
+    /** @type {string | null} */
+    let error = optionalTrimmedString(url.searchParams.get("error"));
+
+    if (db) {
+      try {
+        [stats, submissions] = await Promise.all([
+          getSubmissionStats(db),
+          listSubmissions(db, {
+            status: statusFilter || null,
+            q: qFilter || null,
+            overdueUnscanned,
+            limit: 50,
+          }),
+        ]);
+        d1Connected = true;
+      } catch (err) {
+        error = error || (err instanceof Error ? `D1 query failed: ${err.message}` : "D1 query failed");
+      }
+    }
+
+    const client = getPublicApiClient(env, options.fetch);
+    const publicApiConfigured = Boolean(client && siteId);
+    /** @type {Record<string, unknown>[]} */
+    let discounts = [];
+    /** @type {string | null} */
+    let discountsError = null;
+    if (client && siteId) {
+      try {
+        const res = await client.get(`/api/sites/${encodeURIComponent(siteId)}/commerce/discounts`);
+        discounts = Array.isArray(res) ? /** @type {Record<string, unknown>[]} */ (res) : [];
+      } catch (err) {
+        discountsError = err instanceof Error ? err.message : "Failed to load discounts";
+      }
+    }
+
+    return adminHtml(
+      request,
+      renderDashboardPage({
+        d1Connected,
+        stats,
+        submissions,
+        publicApiConfigured,
+        discounts,
+        discountsError,
+        filters: { status: statusFilter, q: qFilter, overdueUnscanned },
+        notice: optionalTrimmedString(url.searchParams.get("notice")),
+        error,
+        siteId,
+      }),
+    );
+  }
+
+  return new Response("Not Found", { status: 404, headers: baseAdminHeaders(request) });
+}
