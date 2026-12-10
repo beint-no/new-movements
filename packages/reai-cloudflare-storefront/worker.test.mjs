@@ -814,7 +814,7 @@ test('adds Strict-Transport-Security only on HTTPS responses', async () => {
   const worker = createReaiStorefrontWorker({ cacheKey: 'hsts-test', storefront, market: 'default', locale: 'en' });
   const env = { ASSETS: { fetch: async () => new Response('ok') } };
   const httpsRes = await worker.fetch(new Request('https://shop.example/asset.css'), env);
-  assert.equal(httpsRes.headers.get('Strict-Transport-Security'), 'max-age=31536000');
+  assert.equal(httpsRes.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
   const httpRes = await worker.fetch(new Request('http://shop.example/asset.css'), env);
   assert.equal(httpRes.headers.get('Strict-Transport-Security'), null);
 });
