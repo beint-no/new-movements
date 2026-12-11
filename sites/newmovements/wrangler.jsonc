@@ -18,7 +18,12 @@
   "vars": {
     "REAI_BASE_URL": "https://app.reai.no",
     "REAI_API_BASE_URL": "https://app.reai.no",
-    "REAI_SITE_ID": "90d5aa34-0d88-43c5-befe-7c11b3eb01b5"
+    "REAI_SITE_ID": "90d5aa34-0d88-43c5-befe-7c11b3eb01b5",
+    // Recycling codes apply to the ReAI "footwear" collection only (shoes, not care products).
+    "RECYCLING_COLLECTION_ID": "df3e203a-914a-49c9-8b24-76180fa22913"
+  },
+  "triggers": {
+    "crons": ["17 */3 * * *"]
   },
   "d1_databases": [
     {

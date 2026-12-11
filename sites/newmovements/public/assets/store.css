@@ -1329,3 +1329,30 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .notfound-links>a:not(.outline-button){text-decoration:underline;text-underline-offset:4px}
 .empty-cart-actions{margin-top:24px}
 @media(max-width:700px){.help-launcher{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;font-size:0}.help-launcher::before{content:"?";font-size:1.25rem;font-weight:500;line-height:1}}
+/* Self-service recycling: /pages/recycle/register and /pages/recycle/status */
+.recycle-cta{margin:8px 0 28px}
+.recycle-flow{max-width:760px}
+.recycle-intro p{max-width:62ch;line-height:1.55}
+.recycle-steps{display:grid;gap:6px;margin:18px 0 28px;padding-left:1.2em;line-height:1.5}
+.recycle-form{display:grid;gap:20px}
+.recycle-form fieldset{display:grid;gap:14px;margin:0;padding:18px;border:1px solid #ddd}
+.recycle-form legend{padding:0 6px;font-weight:600}
+.recycle-form label:not(.recycle-consent){display:grid;gap:6px;font-size:.76rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#333}
+.recycle-form input:not([type=checkbox]),.recycle-form select{width:100%;min-height:48px;padding:10px 14px;border:1px solid #bbb;border-radius:0;background:#fff;color:var(--ink);font-size:.95rem;letter-spacing:0;text-transform:none}
+.recycle-form input:focus,.recycle-form select:focus{border-color:var(--ink);outline:none}
+.recycle-row{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.recycle-hint{margin:0;font-size:.85rem;color:#555}
+.recycle-preview{width:120px;height:120px;object-fit:cover;border:1px solid #ddd}
+.recycle-remove{justify-self:start;padding:0;border:0;background:none;color:#555;text-decoration:underline;cursor:pointer}
+.recycle-add{justify-self:start}
+.recycle-total{margin:0;font-weight:600}
+.recycle-consent{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.45}
+.recycle-consent input{margin-top:3px}
+.recycle-error{margin:0;padding:12px 14px;border:1px solid #b3261e;color:#b3261e}
+.recycle-submit{justify-self:start}
+.recycle-result{display:grid;gap:16px;margin-top:24px}
+.recycle-result h2{margin:0}
+.recycle-code{display:inline-block;padding:14px 20px;border:2px solid var(--ink);font-size:1.4rem;font-weight:600;letter-spacing:.08em}
+.recycle-print-code{font-family:ui-monospace,monospace;font-size:1.1rem;letter-spacing:.05em}
+.recycle-actions{display:flex;flex-wrap:wrap;gap:12px}
+@media (max-width:700px){.recycle-row{grid-template-columns:1fr}.recycle-form fieldset{padding:14px}}

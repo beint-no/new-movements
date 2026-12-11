@@ -3,7 +3,7 @@ import { renderProductHighlights, renderCardHighlights, productHighlightLabels }
 import { GIFT_OFFER, giftOfferActive, giftOfferAttribute } from "./gift-offer.mjs";
 import { searchProducts } from "../../packages/reai-cloudflare-storefront/search.mjs";
 export { renderCheckoutPage } from "./checkout.mjs";
-import { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT, FAVICON_SVG, FAVICON_ICO, TOUCH_ICON } from "./dist/assets.mjs";
+import { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT, RECYCLE_SCRIPT, FAVICON_SVG, FAVICON_ICO, TOUCH_ICON } from "./dist/assets.mjs";
 import { renderPaymentMarks, renderSocialLinks } from "./footer-icons.mjs";
 import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, upsellHandlesFor, sortProductSizes, sizeValue, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
 import { NEW_ARRIVALS, NEW_ARRIVAL_DAYS } from "./new-arrivals.mjs";
@@ -24,6 +24,7 @@ import * as german from "./content.de.mjs";
 import * as french from "./content.fr.mjs";
 import { optimizeEditorialImages } from "./editorial-images.mjs";
 import { cookieBanner } from "./cookie-banner.mjs";
+import { recyclingModels, renderRecycleRegisterBody, renderRecycleStatusBody } from "./recycle-page.mjs";
 
 export const SITE_ORIGIN = "https://newmovements.com";
 export const HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -50,12 +51,12 @@ const NAV_HINTS = [
   ["new", "New arrivals"], ["sneaker", "Sneakers"], ["loafer", "Loafers"],
   ["boot", "Boots"], ["spring", "Spring & summer"], ["winter", "Autumn & winter"],
 ];
-const NON_INDEXABLE_PATHS = new Set(["/cart", "/search", "/checkout", "/order/complete", "/404.html"]);
+const NON_INDEXABLE_PATHS = new Set(["/cart", "/search", "/checkout", "/order/complete", "/404.html", "/pages/recycle/status"]);
 // The newsletter pop-up must never cover the bag or checkout buttons.
 const NO_POPUP_PATHS = new Set(["/pages/join", "/cart", "/checkout", "/order/complete"]);
 const STATIC_PATHS = [
   "/", "/collections", "/cart", "/search", "/pages/evensen-story", "/pages/our-philosophy",
-  "/pages/recycle", "/pages/materials", "/pages/contact-us", "/pages/returns",
+  "/pages/recycle", "/pages/recycle/register", "/pages/recycle/status", "/pages/materials", "/pages/contact-us", "/pages/returns",
   "/pages/shoe-care", "/pages/gift-cards",
   "/pages/size-guide", "/pages/help", "/pages/terms-and-conditions", "/policies/privacy-policy",
   "/pages/join", "/pages/career-opportunities", "/pages/warranty-policy", "/pages/reviews",
@@ -623,7 +624,7 @@ function renderContentPage(store, handle, page) {
   const body = philosophy
     ? `<section class="static-page static-page--about"><div class="static-reading"><p class="eyebrow">${t("About", "Om oss", "Über uns", "À propos")}</p><h1>${t("About", "Om oss", "Über uns", "À propos")}</h1><div class="static-copy static-copy--intro">${intro}</div><figure class="static-feature-image"><img src="/brand-assets/about-history.jpg" alt="${t("New Movements history and community", "New Movements’ historie og fellesskap", "Geschichte und Community von New Movements", "Histoire et communauté New Movements")}" width="1200" loading="lazy" decoding="async"></figure><div class="static-copy">${remainder}</div></div></section>`
     : recycle
-      ? `<section class="static-page static-page--recycle"><div class="static-reading static-reading--recycle"><h1>${page.heading}</h1><div class="static-copy">${page.copy}</div></div></section>`
+      ? `<section class="static-page static-page--recycle"><div class="static-reading static-reading--recycle"><h1>${page.heading}</h1><p class="recycle-cta"><a class="returns-primary-btn" href="/pages/recycle/register">${t("Recycle your shoes", "Resirkuler skoene dine", "Recycle deine Schuhe", "Recyclez vos chaussures")}</a></p><div class="static-copy">${page.copy}</div></div></section>`
       : handle === "/pages/join"
         ? `<section class="static-page static-page--join"><p class="eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><div class="static-copy">${page.copy}</div>${joinSignup(t)}</section>`
         : `<section class="static-page${handle === "/pages/contact-us" ? " static-page--contact" : ""}"><p class="eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><div class="static-copy">${page.copy}</div></section>`;
@@ -709,6 +710,17 @@ export function renderPage(store, handle, context = {}) {
   if (handle === "/pages/help") return documentHtml({ title: t("Help & FAQ – Sizing, Delivery and Returns", "Hjelp og vanlige spørsmål – størrelser, levering og retur", "Hilfe & FAQ – Größen, Lieferung und Rückgabe", "Aide et FAQ – Pointures, livraison et retours"), localizeTitle: false, description: t("Answers about sizing, orders, delivery, taxes, returns, exchanges, shoe care and claims at New Movements.", "Svar om størrelser, bestilling, levering, toll, retur, bytte, skopleie og reklamasjon hos New Movements.", "Antworten zu Größen, Bestellung, Lieferung, Zoll, Rückgabe, Umtausch, Schuhpflege und Reklamation bei New Movements.", "Réponses sur les pointures, les commandes, la livraison, les taxes, les retours, les échanges, l'entretien des chaussures et les réclamations chez New Movements."), path: handle, store, body: renderHelp(store?.locale) });
   if (handle === "/pages/size-guide") return documentHtml({ title: t("Shoe Size Guide – EU, US & UK", "Størrelsesguide for sko – EU, US og UK", "Schuhgrößenratgeber – EU, US & UK", "Guide des tailles – EU, US et UK"), localizeTitle: false, description: t("Find your New Movements size with style-specific EU, US and UK charts, measuring advice and help from our Oslo team.", "Finn størrelsen din i New Movements med egne tabeller for EU, US og UK, råd om måling og hjelp fra teamet i Oslo.", "Finde deine New Movements Größe mit style-spezifischen EU-, US- und UK-Tabellen, Messtipps und Hilfe von unserem Team in Oslo.", "Trouvez votre pointure New Movements grâce aux tableaux EU, US et UK propres à chaque modèle, à nos conseils de mesure et à l'aide de notre équipe à Oslo."), path: handle, store, body: `<section class="size-guide-page">${renderSizeGuide({ ...context, locale: store?.locale })}</section>` });
   if (handle === "/pages/reviews") return renderReviewsPage(store);
+  // Self-service recycling (Martin, 2026-12-11): register pairs, get a return label, get the code
+  // once the parcel is scanned. recycle.js and recycling.mjs do the work.
+  if (handle === "/pages/recycle/register") {
+    const models = recyclingModels(shopProducts(store).filter((product) => isFootwearProduct(product)), imageUrl);
+    const body = `${renderRecycleRegisterBody(store, models, TURNSTILE_SITE_KEY)}<script type="module" src="${RECYCLE_SCRIPT}"></script>`;
+    return documentHtml({ title: t("Recycle Your Shoes – Free Return Label", "Resirkuler skoene dine – gratis returlapp", "Schuhe recyceln – kostenloses Rücksendeetikett", "Recyclez vos chaussures – étiquette de retour gratuite"), localizeTitle: false, description: t("Send worn-out New Movements shoes back for free and get 20% off shoes for every pair.", "Send utslitte New Movements-sko tilbake gratis og få 20 % rabatt på sko for hvert par.", "Schicke abgetragene New Movements Schuhe kostenlos zurück und erhalte 20 % Rabatt auf Schuhe pro Paar.", "Renvoyez gratuitement vos chaussures New Movements usées et obtenez 20 % de réduction sur les chaussures par paire."), path: handle, store, body });
+  }
+  if (handle === "/pages/recycle/status") {
+    const body = `${renderRecycleStatusBody(store)}<script type="module" src="${RECYCLE_SCRIPT}"></script>`;
+    return documentHtml({ title: t("Your Recycling", "Resirkuleringen din", "Dein Recycling", "Votre recyclage"), localizeTitle: false, description: t("Your return label and recycling code.", "Returlappen og resirkuleringskoden din.", "Dein Rücksendeetikett und Recycling-Code.", "Votre étiquette de retour et votre code de recyclage."), path: handle, store, body, noindex: true });
+  }
   if (handle === "/collections") return renderCollectionsPage(store, context);
   if (handle === "/pages/evensen-story" || handle === "evensen-story") return renderStoryPage(store);
   if (handle === "/pages/materials") return renderMaterialsPage(store);
