@@ -1332,6 +1332,7 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 /* Self-service recycling: /pages/recycle/register and /pages/recycle/status */
 .recycle-cta{margin:8px 0 28px}
 .recycle-flow{max-width:760px}
+.recycle-flow [hidden]{display:none!important}
 .recycle-intro p{max-width:62ch;line-height:1.55}
 .recycle-steps{display:grid;gap:6px;margin:18px 0 28px;padding-left:1.2em;line-height:1.5}
 .recycle-form{display:grid;gap:20px}
