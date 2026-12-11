@@ -713,7 +713,11 @@ export function renderPage(store, handle, context = {}) {
   // Self-service recycling (Martin, 2026-12-11): register pairs, get a return label, get the code
   // once the parcel is scanned. recycle.js and recycling.mjs do the work.
   if (handle === "/pages/recycle/register") {
-    const models = recyclingModels(shopProducts(store).filter((product) => isFootwearProduct(product)), imageUrl);
+    // The same ReAI "footwear" collection the recycling code applies to, so insoles and care
+    // products are not offered as models.
+    const footwear = collectionByHandle(store, "footwear");
+    const shoes = footwear ? collectionProducts(store, footwear) : shopProducts(store).filter((product) => isFootwearProduct(product));
+    const models = recyclingModels(shoes, imageUrl);
     const body = `${renderRecycleRegisterBody(store, models, TURNSTILE_SITE_KEY)}<script type="module" src="${RECYCLE_SCRIPT}"></script>`;
     return documentHtml({ title: t("Recycle Your Shoes – Free Return Label", "Resirkuler skoene dine – gratis returlapp", "Schuhe recyceln – kostenloses Rücksendeetikett", "Recyclez vos chaussures – étiquette de retour gratuite"), localizeTitle: false, description: t("Send worn-out New Movements shoes back for free and get 20% off shoes for every pair.", "Send utslitte New Movements-sko tilbake gratis og få 20 % rabatt på sko for hvert par.", "Schicke abgetragene New Movements Schuhe kostenlos zurück und erhalte 20 % Rabatt auf Schuhe pro Paar.", "Renvoyez gratuitement vos chaussures New Movements usées et obtenez 20 % de réduction sur les chaussures par paire."), path: handle, store, body });
   }
