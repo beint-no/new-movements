@@ -1,3 +1,5 @@
 REAI_SITE_TOKEN=replace-with-a-site-scoped-preview-token
 REAI_API_TOKEN=replace-with-a-scoped-reai-public-api-tenant-token
 ADMIN_TOKEN=replace-with-a-random-local-admin-password
+ANTHROPIC_API_KEY=replace-with-an-anthropic-api-key-for-the-recycling-photo-check
+RECYCLING_VARIANT_ID=replace-with-the-reai-variant-id-used-on-recycling-return-orders
