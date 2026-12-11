@@ -164,6 +164,14 @@ The Worker exposes an internal, password-protected `/admin` workspace and `/admi
 - **Access control (`ADMIN_TOKEN` secret)**: `/admin` and `/admin/api/*` fail closed (`503`) unless `ADMIN_TOKEN` is configured. Browser users sign in via `/admin/login` (HMAC-signed `HttpOnly` cookie with same-origin CSRF checks); scripts and coding agents (Codex/Claude) can call `/admin/api/*` with `Authorization: Bearer <ADMIN_TOKEN>`.
 - Configure secrets with `npm run secret:admin` and `npm run secret:public-api`.
 
+### Self-service recycling (`recycling.mjs`, `recycle-page.mjs`, `public/assets/recycle.js`)
+
+- `/pages/recycle/register` posts to `POST /reai/recycling` (same-origin, Turnstile action `recycle`, `NEWSLETTER_RATE_LIMIT`). One submission covers 1-5 pairs with one photo each.
+- Photo check: Claude (`claude-opus-5-5`) via plain `fetch` (no runtime dependencies), secret `ANTHROPIC_API_KEY`. Approved → return label at once; uncertain → waits in `/admin`; clearly not New Movements → rejected. Without the key every case waits for review.
+- Return label: a 0 kr ReAI order (`RECYCLING_VARIANT_ID` var, `unitPrice 10`, `discount 100`) and `POST /api/orders/{id}/return-shipments`. Outside Norway a nominal `customsGoodsValue` (50 NOK per pair) is sent. The ReAI key needs `tenant_shipping_write`, `tenant_invoice_write`, `tenant_customer_read`, `tenant_customer_write`.
+- Cron `17 */3 * * *` (`scheduled` in `worker.js`) refreshes tracking. The discount code (`PANT-XXXX-XXXX`, 20 % per pair up to 100 %, `RECYCLING_COLLECTION_ID` = footwear, `maxUses 1`, 24 months) is created only after the carrier scans the parcel. Labels expire after 30 days unscanned; photos are deleted 90 days after a case closes.
+- Customers follow the case at `/pages/recycle/status#id=…&key=…` (noindex; the key is stored only as a SHA-256 hash).
+
 ## Worker account and CPU budget
 
 Production uses one full storefront Worker in the New Movements Cloudflare
