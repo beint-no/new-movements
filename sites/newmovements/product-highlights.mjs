@@ -89,7 +89,7 @@ const BACKED_BY = {
   "waterproof": (product) => hasTaxonomyValue(product, "shoe-features", "gid://shopify/TaxonomyValue/22940"),
   // Wool lining needs Wool in ReAI: some Norwegian Sneaker Technical Textile variants have none.
   "wool-lining": (product) => hasTaxonomyValue(product, "footwear-material", "gid://shopify/TaxonomyValue/17020"),
-  "gold-italian-suede": (product) => titled(product, /\bRaw Suede\b/i),
+  "gold-italian-suede": (product) => titled(product, /\bRaw (Loafer )?Suede\b/i),
   // Original and Classic: only the leather colours are Gold-certified Italian leather.
   "gold-italian-leather": (product) => !["Original", "Classic"].includes(product.productType) || titled(product, /\bLeather\b/i),
   "vegan-textile": (product) => titled(product, /\bTechnical Textile\b/i),
