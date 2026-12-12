@@ -1,16 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateUniqueRecyclingCode, handleAdminRequest } from "../admin.mjs";
 import worker from "../worker.js";
 
-const MIGRATION_PATH = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../migrations/0001_recycling.sql",
-);
+const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../migrations");
 
 /**
  * Minimal D1Database shim backed by Node 26 built-in `node:sqlite` (`DatabaseSync`)
@@ -19,7 +16,9 @@ const MIGRATION_PATH = path.resolve(
 function createTestD1() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON;");
-  sqlite.exec(readFileSync(MIGRATION_PATH, "utf8"));
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith(".sql")).sort()) {
+    sqlite.exec(readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"));
+  }
 
   return {
     prepare(sql) {

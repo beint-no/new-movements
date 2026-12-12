@@ -4,6 +4,7 @@ import { createReaiMarketStorefrontWorker } from "../../packages/reai-cloudflare
 import { SPECULATION_RULES_PATH, buildEarlyHintsLink, handleSpeculationRulesRoute } from "../../reai/sdk/index.mjs";
 import * as storefront from "./storefront.mjs";
 import { handleAdminRequest } from "./admin.mjs";
+import { handleRecyclingRequest, runRecyclingSchedule } from "./recycling.mjs";
 import { handleStorefrontRequest } from "./routes.mjs";
 
 const liveHosts = ["newmovements.com", "www.newmovements.com"];
@@ -37,6 +38,8 @@ export default {
   async fetch(request, env, context) {
     const adminResponse = await handleAdminRequest(request, env);
     if (adminResponse) return adminResponse;
+    const recyclingResponse = await handleRecyclingRequest(request, env);
+    if (recyclingResponse) return recyclingResponse;
     const requestUrl = new URL(request.url);
     const review = !liveHosts.includes(requestUrl.hostname);
     const hsts = requestUrl.protocol === "https:" ? { "Strict-Transport-Security": "max-age=31536000" } : {};
@@ -90,5 +93,10 @@ export default {
     }
     if (review) headers.set("X-Robots-Tag", "noindex, nofollow");
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  },
+  // Recycling: refresh PostNord/DHL tracking, issue the discount code once a parcel is scanned,
+  // expire unused labels after 30 days and delete old photos.
+  async scheduled(_controller, env, context) {
+    context.waitUntil(runRecyclingSchedule(env));
   },
 };

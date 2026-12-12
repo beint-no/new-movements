@@ -8,6 +8,7 @@ import {
   readBoundedJson,
   timingSafeEqual,
 } from "../../reai/sdk/index.mjs";
+import { issueRecyclingDiscount, issueReturnLabel } from "./recycling.mjs";
 
 const ADMIN_SESSION_COOKIE = "nm_admin_session";
 const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60;
@@ -423,9 +424,32 @@ function serializeSubmission(row) {
     scanDeadlineAt: row["scan_deadline_at"] ?? null,
     parcelScannedAt: row["parcel_scanned_at"] ?? null,
     staffNotes: row["staff_notes"] ?? null,
+    phone: row["phone"] ?? null,
+    pairCount: Number(row["pair_count"] ?? 1),
+    pairs: parsePairs(row["pairs_json"]),
+    pairPhotoUrls: parsePairs(row["pairs_json"]).map((_, index) => `/admin/api/recycling/${encodeURIComponent(id)}/photo?pair=${index}`),
+    aiVerdict: row["ai_verdict"] ?? null,
+    aiNote: row["ai_note"] ?? null,
+    labelError: row["label_error"] ?? null,
+    labelFormat: row["return_label_format"] ?? null,
+    trackingStatus: row["tracking_status"] ?? null,
     createdAt: row["created_at"] ?? null,
     updatedAt: row["updated_at"] ?? null,
   };
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function parsePairs(value) {
+  if (typeof value !== "string" || !value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 const SUBMISSION_SELECT_COLUMNS = `
@@ -437,6 +461,7 @@ const SUBMISSION_SELECT_COLUMNS = `
   discount_code, reai_discount_id, discount_percentage, discount_expires_at, discount_disabled_at,
   reai_order_id, reai_shipment_id, carrier, tracking_number, label_url,
   scan_deadline_at, parcel_scanned_at, staff_notes,
+  phone, pair_count, pairs_json, ai_verdict, ai_note, label_error, return_label_format, tracking_status,
   created_at, updated_at
 `;
 
@@ -978,8 +1003,11 @@ function renderDashboardPage(model) {
             <span class="muted">${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))}</span>
           </td>
           <td>
-            ${escapeHtml(String(item.model))}${item.size ? ` (EU ${escapeHtml(String(item.size))})` : ""}<br>
-            ${item.photoUrl ? `<a href="${escapeHtml(item.photoUrl)}" target="_blank" rel="noopener">View photo</a>` : `<span class="muted">No photo</span>`}
+            ${item.pairs.length
+              ? item.pairs.map((pair, index) => `${escapeHtml(pair)} · <a href="${escapeHtml(item.pairPhotoUrls[index] || "")}" target="_blank" rel="noopener">photo ${index + 1}</a>`).join("<br>")
+              : `${escapeHtml(String(item.model))}${item.size ? ` (EU ${escapeHtml(String(item.size))})` : ""}<br>${item.photoUrl ? `<a href="${escapeHtml(item.photoUrl)}" target="_blank" rel="noopener">View photo</a>` : `<span class="muted">No photo</span>`}`}
+            ${item.aiVerdict ? `<br><span class="pill ${item.aiVerdict === "approved" ? "ok" : item.aiVerdict === "rejected" ? "err" : ""}">AI: ${escapeHtml(String(item.aiVerdict))}</span>` : ""}
+            ${item.aiNote ? `<br><span class="muted">${escapeHtml(String(item.aiNote)).replace(/\n/g, "<br>")}</span>` : ""}
           </td>
           <td>
             ${item.discountCode ? `<code>${escapeHtml(String(item.discountCode))}</code>` : `<span class="muted">None</span>`}
@@ -991,6 +1019,8 @@ function renderDashboardPage(model) {
             ${item.carrier ? `${escapeHtml(String(item.carrier))}<br>` : ""}
             ${item.trackingNumber ? `<code>${escapeHtml(String(item.trackingNumber))}</code><br>` : `<span class="muted">No tracking</span><br>`}
             ${item.scanDeadlineAt ? `<span class="muted">Scan by ${escapeHtml(String(item.scanDeadlineAt).slice(0, 10))}</span>` : ""}
+            ${item.trackingStatus ? `<br><span class="muted">Tracking: ${escapeHtml(String(item.trackingStatus))}</span>` : ""}
+            ${item.labelError ? `<br><span class="pill err">Label: ${escapeHtml(String(item.labelError))}</span>` : ""}
           </td>
           <td>
             <form method="post" action="/admin/actions/recycling-update" class="inline-form mb-xs">
@@ -1000,6 +1030,22 @@ function renderDashboardPage(model) {
               <input type="text" name="staffNotes" value="${escapeHtml(String(item.staffNotes || ""))}" placeholder="Notes">
               <button type="submit" class="secondary">Save</button>
             </form>
+            ${["submitted", "photo_rejected"].includes(String(item.status)) && item.pairs.length ? `<form method="post" action="/admin/actions/recycling-approve" class="inline-block">
+              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
+              <button type="submit">Approve photos and issue label</button>
+            </form>` : ""}
+            ${item.status === "submitted" && item.pairs.length ? `<form method="post" action="/admin/actions/recycling-reject" class="inline-block">
+              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
+              <button type="submit" class="danger">Reject photos</button>
+            </form>` : ""}
+            ${item.status === "photo_verified" && !item.reaiShipmentId ? `<form method="post" action="/admin/actions/recycling-issue-label" class="inline-block">
+              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
+              <button type="submit" class="secondary">Retry return label</button>
+            </form>` : ""}
+            ${["shipped", "received", "completed"].includes(String(item.status)) && !item.discountCode ? `<form method="post" action="/admin/actions/recycling-issue-code" class="inline-block">
+              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
+              <button type="submit" class="secondary">Issue discount code</button>
+            </form>` : ""}
             ${canDisableDiscount ? `<form method="post" action="/admin/actions/recycling-disable-discount" class="inline-block">
               <input type="hidden" name="id" value="${escapeHtml(item.id)}">
               <button type="submit" class="danger">Disable code in ReAI</button>
@@ -1294,11 +1340,18 @@ export async function handleAdminRequest(request, env, options = {}) {
       if (photoMatch && request.method === "GET") {
         if (!db) return adminJson(request, { error: "D1 database binding DB is not configured" }, 503);
         const id = decodeURIComponent(photoMatch[1] || "");
+        const pairParam = new URL(request.url).searchParams.get("pair");
+        const pairIndex = pairParam !== null && /^\d{1,2}$/.test(pairParam) ? Number(pairParam) : null;
         const row = /** @type {Record<string, unknown> | null} */ (
-          await db
-            .prepare("SELECT photo_mime, photo_bytes FROM recycling_submissions WHERE id = ?")
-            .bind(id)
-            .first()
+          pairIndex !== null
+            ? await db
+              .prepare("SELECT photo_mime, photo_bytes FROM recycling_photos WHERE submission_id = ? AND pair_index = ?")
+              .bind(id, pairIndex)
+              .first()
+            : await db
+              .prepare("SELECT photo_mime, photo_bytes FROM recycling_submissions WHERE id = ?")
+              .bind(id)
+              .first()
         );
         if (!row || !row["photo_bytes"]) {
           return adminJson(request, { error: "Photo not found" }, 404);
@@ -1506,6 +1559,42 @@ export async function handleAdminRequest(request, env, options = {}) {
           return adminRedirect(request, "/admin?error=" + encodeURIComponent(result.error || "Update failed"));
         }
         return adminRedirect(request, "/admin?notice=" + encodeURIComponent(`Updated case ${result.submission?.reference || ""}`));
+      }
+
+      if (pathname === "/admin/actions/recycling-approve" || pathname === "/admin/actions/recycling-issue-label") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
+        const id = trimOrEmpty(String(form.get("id") ?? ""));
+        if (pathname === "/admin/actions/recycling-approve") {
+          await db
+            .prepare("UPDATE recycling_submissions SET status = 'photo_verified', photo_verified = 1, updated_at = ? WHERE id = ? AND status IN ('submitted', 'photo_rejected')")
+            .bind(new Date().toISOString(), id)
+            .run();
+          await appendRecyclingEvent(db, id, "photo_approved", actor, null);
+        }
+        const result = await issueReturnLabel(env, db, id, actor);
+        return adminRedirect(request, result.ok
+          ? "/admin?notice=" + encodeURIComponent("Return label issued")
+          : "/admin?error=" + encodeURIComponent(`Label not issued: ${result.error || "unknown error"}`));
+      }
+
+      if (pathname === "/admin/actions/recycling-reject") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
+        const id = trimOrEmpty(String(form.get("id") ?? ""));
+        await db
+          .prepare("UPDATE recycling_submissions SET status = 'photo_rejected', photo_verified = 0, updated_at = ? WHERE id = ? AND status = 'submitted'")
+          .bind(new Date().toISOString(), id)
+          .run();
+        await appendRecyclingEvent(db, id, "photo_rejected", actor, null);
+        return adminRedirect(request, "/admin?notice=" + encodeURIComponent("Photos rejected"));
+      }
+
+      if (pathname === "/admin/actions/recycling-issue-code") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
+        const id = trimOrEmpty(String(form.get("id") ?? ""));
+        const result = await issueRecyclingDiscount(env, db, id, actor);
+        return adminRedirect(request, result.ok
+          ? "/admin?notice=" + encodeURIComponent("Discount code issued")
+          : "/admin?error=" + encodeURIComponent(`Code not issued: ${result.error || "unknown error"}`));
       }
 
       if (pathname === "/admin/actions/recycling-disable-discount") {
