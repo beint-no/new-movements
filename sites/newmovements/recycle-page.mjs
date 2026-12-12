@@ -62,13 +62,13 @@ export function renderRecycleRegisterBody(store, models, turnstileSiteKey) {
       <p class="eyebrow">${t("Recycling", "Resirkulering", "Recycling", "Recyclage")}</p>
       <h1>${t("Recycle your shoes", "Resirkuler skoene dine", "Recycle deine Schuhe", "Recyclez vos chaussures")}</h1>
       <p>${t(
-        `Register your worn-out New Movements shoes, get a free return label and drop the parcel off. When PostNord or DHL has scanned it, you get a personal code: ${RECYCLING_PERCENT_PER_PAIR}% off shoes for every pair, up to 100%. The code is valid for 24 months and is used in one order.`,
-        `Registrer de utslitte New Movements-skoene dine, få en gratis returlapp og lever pakken. Når PostNord eller DHL har skannet den, får du en personlig kode: ${RECYCLING_PERCENT_PER_PAIR} % rabatt på sko for hvert par, opptil 100 %. Koden gjelder i 24 måneder og brukes i én bestilling.`,
-        `Registriere deine abgetragenen New Movements Schuhe, erhalte ein kostenloses Rücksendeetikett und gib das Paket ab. Sobald PostNord oder DHL es gescannt hat, bekommst du einen persönlichen Code: ${RECYCLING_PERCENT_PER_PAIR} % Rabatt auf Schuhe pro Paar, bis zu 100 %. Der Code gilt 24 Monate für eine Bestellung.`,
-        `Enregistrez vos chaussures New Movements usées, recevez une étiquette de retour gratuite et déposez le colis. Dès que PostNord ou DHL l’a scanné, vous recevez un code personnel : ${RECYCLING_PERCENT_PER_PAIR} % de réduction sur les chaussures par paire, jusqu’à 100 %. Le code est valable 24 mois pour une commande.`)}</p>
+        `Register your worn-out New Movements shoes. We look at the photos and email you a free return label, usually within two working days. Then you drop the parcel off. When PostNord or DHL has scanned it, you get a personal code: ${RECYCLING_PERCENT_PER_PAIR}% off shoes for every pair, up to 100%. The code is valid for 24 months and is used in one order.`,
+        `Registrer de utslitte New Movements-skoene dine. Vi ser på bildene og sender deg en gratis returlapp på e-post, vanligvis innen to virkedager. Så leverer du pakken. Når PostNord eller DHL har skannet den, får du en personlig kode: ${RECYCLING_PERCENT_PER_PAIR} % rabatt på sko for hvert par, opptil 100 %. Koden gjelder i 24 måneder og brukes i én bestilling.`,
+        `Registriere deine abgetragenen New Movements Schuhe. Wir sehen uns die Fotos an und schicken dir ein kostenloses Rücksendeetikett per E-Mail, meist innerhalb von zwei Werktagen. Dann gibst du das Paket ab. Sobald PostNord oder DHL es gescannt hat, bekommst du einen persönlichen Code: ${RECYCLING_PERCENT_PER_PAIR} % Rabatt auf Schuhe pro Paar, bis zu 100 %. Der Code gilt 24 Monate für eine Bestellung.`,
+        `Enregistrez vos chaussures New Movements usées. Nous regardons les photos et vous envoyons une étiquette de retour gratuite par e-mail, généralement sous deux jours ouvrés. Vous déposez ensuite le colis. Dès que PostNord ou DHL l’a scanné, vous recevez un code personnel : ${RECYCLING_PERCENT_PER_PAIR} % de réduction sur les chaussures par paire, jusqu’à 100 %. Le code est valable 24 mois pour une commande.`)}</p>
       <ol class="recycle-steps">
         <li>${t("Add each pair with a photo", "Legg inn hvert par med et bilde", "Jedes Paar mit Foto hinzufügen", "Ajoutez chaque paire avec une photo")}</li>
-        <li>${t("Get a free label: PostNord QR in Norway, DHL everywhere else", "Få en gratis returlapp: PostNord-QR i Norge, DHL i resten av verden", "Kostenloses Etikett: PostNord-QR in Norwegen, DHL überall sonst", "Étiquette gratuite : QR PostNord en Norvège, DHL partout ailleurs")}</li>
+        <li>${t("We email you a free label: PostNord QR in Norway, DHL everywhere else", "Du får en gratis returlapp på e-post: PostNord-QR i Norge, DHL i resten av verden", "Kostenloses Etikett per E-Mail: PostNord-QR in Norwegen, DHL überall sonst", "Étiquette gratuite par e-mail : QR PostNord en Norvège, DHL partout ailleurs")}</li>
         <li>${t("Drop off the parcel. The code appears when it is scanned", "Lever pakken. Koden kommer når den er skannet", "Paket abgeben. Der Code erscheint nach dem Scan", "Déposez le colis. Le code apparaît après le scan")}</li>
       </ol>
     </div>
@@ -90,12 +90,12 @@ export function renderRecycleRegisterBody(store, models, turnstileSiteKey) {
         <label><span>${t("Country", "Land", "Land", "Pays")}</span><select name="countryCode" autocomplete="country" required><option value="">${t("Choose country", "Velg land", "Land wählen", "Choisir le pays")}</option>${countryOptions(store?.locale, country)}</select></label>
       </fieldset>
       <label class="recycle-consent"><input type="checkbox" name="consent" required> <span>${t(
-        "I agree that New Movements checks the photos automatically with an AI service and keeps them for up to 90 days after the case is closed. See our <a href=\"/policies/privacy-policy\">privacy policy</a>.",
-        "Jeg godtar at New Movements sjekker bildene automatisk med en AI-tjeneste og lagrer dem i inntil 90 dager etter at saken er avsluttet. Se <a href=\"/policies/privacy-policy\">personvernerklæringen</a>.",
-        "Ich bin einverstanden, dass New Movements die Fotos automatisch mit einem KI-Dienst prüft und sie bis zu 90 Tage nach Abschluss des Falls speichert. Siehe <a href=\"/policies/privacy-policy\">Datenschutzerklärung</a>.",
-        "J’accepte que New Movements vérifie les photos automatiquement avec un service d’IA et les conserve jusqu’à 90 jours après la clôture du dossier. Voir la <a href=\"/policies/privacy-policy\">politique de confidentialité</a>.")}</span></label>
+        "I agree that New Movements checks the photos and keeps them for up to 90 days after the case is closed. See our <a href=\"/policies/privacy-policy\">privacy policy</a>.",
+        "Jeg godtar at New Movements sjekker bildene og lagrer dem i inntil 90 dager etter at saken er avsluttet. Se <a href=\"/policies/privacy-policy\">personvernerklæringen</a>.",
+        "Ich bin einverstanden, dass New Movements die Fotos prüft und sie bis zu 90 Tage nach Abschluss des Falls speichert. Siehe <a href=\"/policies/privacy-policy\">Datenschutzerklärung</a>.",
+        "J’accepte que New Movements vérifie les photos et les conserve jusqu’à 90 jours après la clôture du dossier. Voir la <a href=\"/policies/privacy-policy\">politique de confidentialité</a>.")}</span></label>
       <p class="recycle-error" data-recycle-error role="alert" hidden></p>
-      <button type="submit" class="returns-primary-btn recycle-submit" data-recycle-submit>${t("Get my return label", "Få returlappen min", "Rücksendeetikett erhalten", "Obtenir mon étiquette")}</button>
+      <button type="submit" class="returns-primary-btn recycle-submit" data-recycle-submit>${t("Register my shoes", "Registrer skoene", "Schuhe registrieren", "Enregistrer mes chaussures")}</button>
       <p class="recycle-hint">${t("Checking the photos takes up to a minute.", "Det tar opptil ett minutt å sjekke bildene.", "Die Prüfung der Fotos dauert bis zu einer Minute.", "La vérification des photos prend jusqu’à une minute.")}</p>
     </form>
     <section class="recycle-result" data-recycle-result aria-live="polite" hidden></section>
