@@ -96,6 +96,11 @@ test("rejects unauthenticated requests and authenticates via login cookie + Bear
     assert.equal(health.publicApiConfigured, false);
     assert.equal(health.stats.total, 0);
 
+    // The login page must let the browser send its real Origin on the form post:
+    // "no-referrer" makes browsers send `Origin: null`, which the CSRF check blocks.
+    const loginPage = await handleAdminRequest(new Request("https://newmovements.com/admin/login"), env);
+    assert.equal(loginPage?.headers.get("Referrer-Policy"), "same-origin");
+
     // Cross-origin login POST is rejected
     const badOriginLogin = await handleAdminRequest(
       new Request("https://newmovements.com/admin/login", {

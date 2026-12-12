@@ -114,7 +114,10 @@ function baseAdminHeaders(request, contentType) {
   const headers = new Headers({
     "Cache-Control": "no-store",
     "X-Robots-Tag": "noindex, nofollow",
-    "Referrer-Policy": "no-referrer",
+    // Not "no-referrer": with it, browsers send `Origin: null` on the admin's own form
+    // posts, and the same-origin CSRF check then blocks the login and every action.
+    // "same-origin" still sends nothing to other sites.
+    "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
