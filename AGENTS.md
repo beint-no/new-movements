@@ -168,7 +168,8 @@ The Worker exposes an internal, password-protected `/admin` workspace and `/admi
 
 - `/pages/recycle/register` posts to `POST /reai/recycling` (same-origin, Turnstile action `recycle`, `NEWSLETTER_RATE_LIMIT`). One submission covers 1-5 pairs with one photo each.
 - Photo check: Claude (`claude-opus-5-5`) via plain `fetch` (no runtime dependencies), secret `ANTHROPIC_API_KEY`. Approved → return label at once; uncertain → waits in `/admin`; clearly not New Movements → rejected. Without the key every case waits for review.
-- Return label: a 0 kr ReAI order (`RECYCLING_VARIANT_ID` var, `unitPrice 10`, `discount 100`) and `POST /api/orders/{id}/return-shipments`. Outside Norway a nominal `customsGoodsValue` (50 NOK per pair) is sent. The ReAI key needs `tenant_shipping_write`, `tenant_invoice_write`, `tenant_customer_read`, `tenant_customer_write`.
+- Return label: a standalone ReAI return shipment, `POST /api/shipments/returns` (no customer or order). Outside Norway the request carries customs items ("Used footwear for recycling", HS 640419, 50 NOK per pair) for DHL. The ReAI key needs `tenant_shipping_write`.
+- Customer emails (label, then code after scan) go out through Cloudflare Email Sending, binding `EMAIL`, from `store@newmovements.com` (override with `RECYCLING_EMAIL_FROM`). The domain must be onboarded to Email Sending in Cloudflare; without the binding the emails are skipped and the status page remains.
 - Cron `17 */3 * * *` (`scheduled` in `worker.js`) refreshes tracking. The discount code (`PANT-XXXX-XXXX`, 20 % per pair up to 100 %, `RECYCLING_COLLECTION_ID` = footwear, `maxUses 1`, 24 months) is created only after the carrier scans the parcel. Labels expire after 30 days unscanned; photos are deleted 90 days after a case closes.
 - Customers follow the case at `/pages/recycle/status#id=…&key=…` (noindex; the key is stored only as a SHA-256 hash).
 

@@ -8,6 +8,7 @@ import {
   checkPhotos,
   handleRecyclingRequest,
   issueReturnLabel,
+  recyclingEmail,
   recyclingCodeFor,
   recyclingPercentage,
   runRecyclingSchedule,
@@ -59,10 +60,10 @@ function fakeReai({ trackingStatus = "in_transit" } = {}) {
     calls.push({ method: init.method || "GET", path: url.pathname, query: url.search, body });
     const reply = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
     if (url.hostname === "api.anthropic.com") return anthropicReply(body.messages[0].content.filter((block) => block.type === "image" && block.source.type === "base64").map(() => "new_movements"));
-    if (url.pathname === "/api/customers" && init.method === "GET") return reply({ items: [] });
-    if (url.pathname === "/api/customers") return reply({ id: 501 }, 201);
-    if (url.pathname === "/api/orders") return reply({ id: 9001 }, 201);
-    if (url.pathname === "/api/orders/9001/return-shipments") return reply({ id: 77, status: "booked", carrierCode: body.customsGoodsValue ? "DHL" : "POSTNORD", returnLabelFormat: body.customsGoodsValue ? "pdf" : "qr", labelPrintCode: body.customsGoodsValue ? null : "70712345678", customsInvoiceAvailable: Boolean(body.customsGoodsValue), providerShipmentId: "TRACK1" }, 201);
+    if (url.pathname === "/api/shipments/returns") {
+      const abroad = Boolean(body.items);
+      return reply({ id: 77, status: "booked", direction: "return", reference: body.reference, carrierCode: abroad ? "DHL" : "POSTNORD", returnLabelFormat: abroad ? "pdf" : "qr", labelPrintCode: abroad ? null : "70712345678", customsInvoiceAvailable: abroad, providerShipmentId: "TRACK1" }, 201);
+    }
     if (url.pathname === "/api/shipments/77/tracking/refresh") return reply({ id: 77, tracking: { status: trackingStatus, carrierUpdatedAt: "2026-12-12T10:00:00Z" } });
     if (url.pathname.endsWith("/commerce/discounts") && init.method === "POST") return reply({ id: "disc-1", code: body.code, endsAt: body.endsAt }, 201);
     return reply({ error: "unexpected" }, 404);
@@ -70,7 +71,10 @@ function fakeReai({ trackingStatus = "in_transit" } = {}) {
   return { calls, handler };
 }
 
-const env = (db, extra = {}) => ({ DB: db, REAI_API_TOKEN: "test", REAI_SITE_ID: "site-1", RECYCLING_VARIANT_ID: "123", RECYCLING_COLLECTION_ID: "shoes", ANTHROPIC_API_KEY: "test", ...extra });
+/** @type {any[]} */
+const emails = [];
+const EMAIL = { send: async (message) => { emails.push(message); return { messageId: `m${emails.length}` }; } };
+const env = (db, extra = {}) => ({ DB: db, REAI_API_TOKEN: "test", REAI_SITE_ID: "site-1", RECYCLING_COLLECTION_ID: "shoes", ANTHROPIC_API_KEY: "test", EMAIL, ...extra });
 
 test("validation normalizes the form and rejects bad input", () => {
   const { value } = validateSubmission(validBody(2));
@@ -110,6 +114,7 @@ test("AI verdicts: approved, rejected, uncertain and failures", async () => {
 
 test("full flow: register, label, scan, code", async (t) => {
   const db = d1();
+  emails.length = 0;
   const reai = fakeReai();
   t.mock.method(globalThis, "fetch", reai.handler);
   const request = new Request("https://newmovements.com/reai/recycling", {
@@ -125,12 +130,16 @@ test("full flow: register, label, scan, code", async (t) => {
   assert.equal(created.percentage, 40);
   assert.equal(created.discountCode, null, "no code before the parcel is scanned");
 
-  const order = reai.calls.find((call) => call.path === "/api/orders").body;
-  assert.equal(order.orderLines[0].quantity, 2);
-  assert.equal(order.orderLines[0].discount, 100);
-  assert.equal(order.orderLines[0].variantId, 123);
-  const shipment = reai.calls.find((call) => call.path.endsWith("/return-shipments")).body;
-  assert.equal(shipment.customsGoodsValue, undefined, "no customs value inside Norway");
+  assert.ok(!reai.calls.some((call) => call.path.startsWith("/api/orders") || call.path.startsWith("/api/customers")), "no customer or order in ReAI");
+  const shipment = reai.calls.find((call) => call.path === "/api/shipments/returns").body;
+  assert.equal(shipment.sender.phone, "+4791234567");
+  assert.match(shipment.reference, /^RECYCLE-RCY-/);
+  assert.equal(shipment.parcel.weightGrams, 2100);
+  assert.equal(shipment.items, undefined, "no customs items inside Norway");
+  assert.equal(emails.length, 1, "label email");
+  assert.equal(emails[0].to, "kari@example.com");
+  assert.match(emails[0].text, /70712345678/);
+  assert.match(emails[0].text, /pages\/recycle\/status#id=/);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM recycling_photos").get().n, 2);
 
   const statusRequest = (key) => new Request("https://newmovements.com/reai/recycling/status", {
@@ -148,6 +157,10 @@ test("full flow: register, label, scan, code", async (t) => {
   assert.equal(discount.collectionId, "shoes");
   const status = await (await handleRecyclingRequest(statusRequest(created.key), env(db))).json();
   assert.equal(status.stage, "scanned");
+  assert.equal(emails.length, 2, "code email after scan");
+  assert.match(emails[1].text, new RegExp(status.discountCode));
+  await runRecyclingSchedule(env(db));
+  assert.equal(emails.length, 2, "each email is sent once");
   assert.equal(status.discountCode, await recyclingCodeFor(created.id));
 });
 
@@ -160,7 +173,10 @@ test("abroad: DHL with a nominal customs value; unscanned labels expire", async 
   const created = await response.json();
   assert.equal(created.carrier, "DHL");
   assert.equal(created.customsInvoiceAvailable, true);
-  assert.equal(reai.calls.find((call) => call.path.endsWith("/return-shipments")).body.customsGoodsValue, 50);
+  const item = reai.calls.find((call) => call.path === "/api/shipments/returns").body.items[0];
+  assert.equal(item.hsCode, "640419");
+  assert.equal(item.unitValueExcludingVat, 50);
+  assert.equal(item.currencyCode, "NOK");
 
   db.sqlite.prepare("UPDATE recycling_submissions SET scan_deadline_at = '2000-01-01T00:00:00Z'").run();
   const summary = await runRecyclingSchedule(env(db));
@@ -169,19 +185,31 @@ test("abroad: DHL with a nominal customs value; unscanned labels expire", async 
   assert.ok(!reai.calls.some((call) => call.path.endsWith("/commerce/discounts")), "no code for an expired label");
 });
 
-test("uncertain photos wait for review; a missing variant keeps the case open", async (t) => {
+test("uncertain photos wait for review; a missing ReAI token keeps the case open", async (t) => {
   const db = d1();
   t.mock.method(globalThis, "fetch", async (input) => {
     const url = new URL(typeof input === "string" ? input : input.url);
     if (url.hostname === "api.anthropic.com") return anthropicReply(["uncertain"]);
     return new Response("{}", { status: 404 });
   });
-  const response = await handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling", { method: "POST", headers: { Origin: "https://newmovements.com" }, body: JSON.stringify(validBody(1)) }), env(db, { RECYCLING_VARIANT_ID: "" }));
+  const response = await handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling", { method: "POST", headers: { Origin: "https://newmovements.com" }, body: JSON.stringify(validBody(1)) }), env(db));
   const created = await response.json();
   assert.equal(created.stage, "review");
-  const result = await issueReturnLabel(env(db, { RECYCLING_VARIANT_ID: "" }), db, created.id);
+  const result = await issueReturnLabel(env(db, { REAI_API_TOKEN: "" }), db, created.id);
   assert.equal(result.ok, false);
-  assert.match(db.sqlite.prepare("SELECT label_error FROM recycling_submissions").get().label_error, /RECYCLING_VARIANT_ID/);
+  assert.match(db.sqlite.prepare("SELECT label_error FROM recycling_submissions").get().label_error, /REAI_API_TOKEN/);
+});
+
+test("emails follow the shopper's language and escape HTML", () => {
+  const row = { id: "abc", access_key: "k", locale: "de", customer_name: "Max <b>M</b>", reference: "RCY-2026-X", pair_count: 2, label_print_code: null, customs_invoice_available: 1, scan_deadline_at: "2027-01-11T00:00:00Z" };
+  const label = recyclingEmail(row, "label");
+  assert.match(label.subject, /Rücksendeetikett/);
+  assert.match(label.text, /Zollrechnung/);
+  assert.match(label.text, /https:\/\/newmovements.com\/de\/pages\/recycle\/status#id=abc&key=k/);
+  assert.ok(!label.html.includes("<b>M</b>"));
+  const code = recyclingEmail({ ...row, locale: "nb-NO", discount_code: "PANT-AAAA-BBBB", discount_percentage: 40, discount_expires_at: "2028-12-12T00:00:00Z" }, "code");
+  assert.match(code.subject, /40 %/);
+  assert.match(code.text, /PANT-AAAA-BBBB/);
 });
 
 test("cross-site posts are refused", async () => {

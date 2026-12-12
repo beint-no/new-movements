@@ -23,6 +23,7 @@ const REFERENCE_IMAGE_HOSTS = new Set(["cdn.shopify.com", "app.reai.no", "cdn.re
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const VISION_MODEL = "claude-opus-5-5";
 const NOMINAL_CUSTOMS_VALUE_PER_PAIR = 50;
+const PAIR_WEIGHT_GRAMS = 900;
 
 // ---------------------------------------------------------------------------------------------
 // Small helpers
@@ -296,25 +297,49 @@ export async function checkPhotos(env, pairs, options = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Return label through ReAI (customer → 0 kr order → return shipment)
+// Return label through ReAI: a standalone return shipment (no customer record, no order).
 
-async function findOrCreateCustomer(client, row) {
-  const found = await client.get("/api/customers", { query: { email: row.customer_email } });
-  const existing = Array.isArray(found?.items) ? found.items[0] : Array.isArray(found) ? found[0] : null;
-  if (existing?.id) return Number(existing.id);
-  const created = await client.post("/api/customers", {
-    name: row.customer_name,
-    email: row.customer_email,
-    phone: row.phone,
-    addressPart1: row.address_line1,
-    addressPart2: row.address_line2,
-    postalCode: row.postal_code,
-    city: row.city,
-    countryCode: row.country_code,
-    privateContact: true,
-    skipRegistryLookup: true,
-  });
-  return Number(created.id);
+/** Parcel size for `pairs` pairs of shoes in one box. */
+export function recyclingParcel(pairs) {
+  return {
+    weightGrams: 300 + PAIR_WEIGHT_GRAMS * pairs,
+    lengthCm: 35,
+    widthCm: 25,
+    heightCm: 12 * pairs,
+  };
+}
+
+export function returnShipmentRequest(row, requestId) {
+  /** @type {Record<string, unknown>} */
+  const request = {
+    requestId,
+    reference: `RECYCLE-${row.reference}`,
+    sender: {
+      name: row.customer_name,
+      email: row.customer_email,
+      phone: row.phone,
+      addressPart1: row.address_line1,
+      addressPart2: row.address_line2 || undefined,
+      postalCode: row.postal_code,
+      city: row.city,
+      countryCode: row.country_code,
+    },
+    parcel: recyclingParcel(row.pair_count),
+  };
+  if (row.country_code !== "NO") {
+    // DHL needs customs data. Used shoes for recycling, with a small nominal value.
+    request.items = [{
+      name: "Used footwear for recycling",
+      quantity: row.pair_count,
+      sku: "RECYCLE-SHOE",
+      hsCode: "640419",
+      countryOfOriginCode: "PT",
+      unitWeightGrams: PAIR_WEIGHT_GRAMS,
+      unitValueExcludingVat: NOMINAL_CUSTOMS_VALUE_PER_PAIR,
+      currencyCode: "NOK",
+    }];
+  }
+  return request;
 }
 
 export async function issueReturnLabel(env, db, id, actor = "system") {
@@ -322,67 +347,15 @@ export async function issueReturnLabel(env, db, id, actor = "system") {
   if (!row) return { ok: false, error: "not_found" };
   if (row.reai_shipment_id) return { ok: true, already: true };
   const client = publicApi(env);
-  const variantId = Number.parseInt(String(env?.RECYCLING_VARIANT_ID || ""), 10);
-  if (!client || !Number.isInteger(variantId)) {
-    const note = "REAI_API_TOKEN or RECYCLING_VARIANT_ID is not configured";
+  if (!client) {
+    const note = "REAI_API_TOKEN is not configured";
     await updateSubmission(db, id, { label_error: note });
     return { ok: false, error: note };
   }
   try {
-    const customerId = row.reai_customer_id || await findOrCreateCustomer(client, row);
-    if (!row.reai_customer_id) await updateSubmission(db, id, { reai_customer_id: customerId });
-
-    let orderId = row.reai_order_id;
-    if (!orderId) {
-      const today = nowIso().slice(0, 10);
-      const order = await client.post("/api/orders", {
-        customerId,
-        currencyCode: "NOK",
-        daysUntilDue: 14,
-        issueDate: today,
-        externalReference: row.reference,
-        internalComment: `Recycling ${row.reference}: ${row.pair_count} pair(s). 0 kr, never invoice.`,
-        deliveryAddress: {
-          recipientName: row.customer_name,
-          addressPart1: row.address_line1,
-          addressPart2: row.address_line2,
-          postalCode: row.postal_code,
-          city: row.city,
-          countryCode: row.country_code,
-          email: row.customer_email,
-          mobile: row.phone,
-        },
-        orderLines: [{
-          variantId,
-          itemName: `Worn shoes for recycling (${row.reference})`,
-          quantity: row.pair_count,
-          unitPrice: 10,
-          discount: 100,
-        }],
-      }, { idempotencyKey: `nm-recycling-order-${id}` });
-      orderId = Number(order.id);
-      await updateSubmission(db, id, { reai_order_id: orderId });
-      await appendEvent(db, id, "order_created", actor, { orderId });
-    }
-
     const requestId = row.label_request_id || crypto.randomUUID();
     if (!row.label_request_id) await updateSubmission(db, id, { label_request_id: requestId });
-    /** @type {Record<string, unknown>} */
-    const shipmentRequest = {
-      requestId,
-      recipient: {
-        name: row.customer_name,
-        email: row.customer_email,
-        phone: row.phone,
-        addressPart1: row.address_line1,
-        addressPart2: row.address_line2,
-        postalCode: row.postal_code,
-        city: row.city,
-        countryCode: row.country_code,
-      },
-    };
-    if (row.country_code !== "NO") shipmentRequest.customsGoodsValue = NOMINAL_CUSTOMS_VALUE_PER_PAIR * row.pair_count;
-    const shipment = await client.post(`/api/orders/${orderId}/return-shipments`, shipmentRequest);
+    const shipment = await client.post("/api/shipments/returns", returnShipmentRequest(row, requestId));
     if (shipment.status && !["booked", "booking"].includes(shipment.status)) {
       throw new Error(`Return shipment status ${shipment.status}${shipment.error ? `: ${shipment.error}` : ""}`);
     }
@@ -400,12 +373,125 @@ export async function issueReturnLabel(env, db, id, actor = "system") {
       label_error: null,
     });
     await appendEvent(db, id, "label_issued", actor, { shipmentId: shipment.id, carrier: shipment.carrierCode, format: shipment.returnLabelFormat });
+    await sendRecyclingEmail(env, db, id, "label", actor);
     return { ok: true };
   } catch (error) {
     const note = apiErrorNote(error);
     await updateSubmission(db, id, { label_error: note });
     await appendEvent(db, id, "label_failed", actor, { error: note });
     return { ok: false, error: note };
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Customer emails through Cloudflare Email Sending (`send_email` binding `EMAIL`)
+
+const SITE_ORIGIN = "https://newmovements.com";
+const LOCALE_PREFIX = { "nb-NO": "/nb", de: "/de", fr: "/fr", en: "" };
+
+function escapeEmailHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+function pick(locale, en, nb, de, fr) {
+  return locale === "nb-NO" ? nb : locale === "de" ? de : locale === "fr" ? fr : en;
+}
+
+function formatEmailDate(value, locale) {
+  try {
+    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Oslo" }).format(new Date(value));
+  } catch {
+    return String(value).slice(0, 10);
+  }
+}
+
+export function recyclingEmail(row, kind) {
+  const locale = ["en", "nb-NO", "de", "fr"].includes(row.locale) ? row.locale : "en";
+  const link = `${SITE_ORIGIN}${LOCALE_PREFIX[locale]}/pages/recycle/status#id=${encodeURIComponent(row.id)}&key=${encodeURIComponent(row.access_key || "")}`;
+  const t = (en, nb, de, fr) => pick(locale, en, nb, de, fr);
+  const name = String(row.customer_name || "").split(/\s+/)[0] || "";
+  /** @type {string[]} */
+  const lines = [];
+  let subject;
+  if (kind === "label") {
+    subject = t(`Your free return label – ${row.reference}`, `Din gratis returlapp – ${row.reference}`, `Dein kostenloses Rücksendeetikett – ${row.reference}`, `Votre étiquette de retour gratuite – ${row.reference}`);
+    lines.push(t(`Hi ${name},`, `Hei ${name},`, `Hallo ${name},`, `Bonjour ${name},`));
+    lines.push(t(
+      `Thank you for recycling ${row.pair_count} pair(s) of New Movements shoes. Your free return label is ready.`,
+      `Takk for at du resirkulerer ${row.pair_count} par New Movements-sko. Den gratis returlappen din er klar.`,
+      `Danke, dass du ${row.pair_count} Paar New Movements Schuhe recycelst. Dein kostenloses Rücksendeetikett ist bereit.`,
+      `Merci de recycler ${row.pair_count} paire(s) de chaussures New Movements. Votre étiquette de retour gratuite est prête.`,
+    ));
+    if (row.label_print_code) {
+      lines.push(t(
+        `Show this code at a PostNord service point. They print the label for you: ${row.label_print_code}`,
+        `Vis denne koden hos PostNord. De skriver ut lappen for deg: ${row.label_print_code}`,
+        `Zeige diesen Code bei PostNord vor. Dort wird das Etikett für dich gedruckt: ${row.label_print_code}`,
+        `Présentez ce code dans un point PostNord, l’étiquette y sera imprimée : ${row.label_print_code}`,
+      ));
+    } else {
+      lines.push(t(
+        `Download and print the DHL label${row.customs_invoice_available ? " and the customs invoice" : ""} from your recycling page, attach it to the parcel and hand it in to DHL.`,
+        `Last ned og skriv ut DHL-lappen${row.customs_invoice_available ? " og tollfakturaen" : ""} fra resirkuleringssiden din, fest den på pakken og lever den til DHL.`,
+        `Lade das DHL-Etikett${row.customs_invoice_available ? " und die Zollrechnung" : ""} auf deiner Recycling-Seite herunter, drucke es aus, klebe es auf das Paket und gib es bei DHL ab.`,
+        `Téléchargez et imprimez l’étiquette DHL${row.customs_invoice_available ? " et la facture douanière" : ""} depuis votre page de recyclage, collez-la sur le colis et déposez-le chez DHL.`,
+      ));
+    }
+    lines.push(t(
+      `As soon as the parcel has been scanned, you get a personal code for ${recyclingPercentage(row.pair_count)}% off shoes. Please hand it in by ${formatEmailDate(row.scan_deadline_at, locale)}.`,
+      `Så snart pakken er skannet, får du en personlig kode på ${recyclingPercentage(row.pair_count)} % rabatt på sko. Lever pakken innen ${formatEmailDate(row.scan_deadline_at, locale)}.`,
+      `Sobald das Paket gescannt wurde, bekommst du einen persönlichen Code über ${recyclingPercentage(row.pair_count)} % Rabatt auf Schuhe. Bitte gib es bis zum ${formatEmailDate(row.scan_deadline_at, locale)} ab.`,
+      `Dès que le colis aura été scanné, vous recevrez un code personnel de ${recyclingPercentage(row.pair_count)} % de réduction sur les chaussures. Merci de le déposer avant le ${formatEmailDate(row.scan_deadline_at, locale)}.`,
+    ));
+  } else {
+    subject = t(`Your ${row.discount_percentage}% code – thank you for recycling`, `Koden din på ${row.discount_percentage} % – takk for at du resirkulerer`, `Dein Code über ${row.discount_percentage} % – danke fürs Recyceln`, `Votre code de ${row.discount_percentage} % – merci d’avoir recyclé`);
+    lines.push(t(`Hi ${name},`, `Hei ${name},`, `Hallo ${name},`, `Bonjour ${name},`));
+    lines.push(t(
+      "Your parcel is on its way to us. Thank you! Here is your personal code:",
+      "Pakken din er på vei til oss. Tusen takk! Her er den personlige koden din:",
+      "Dein Paket ist auf dem Weg zu uns. Vielen Dank! Hier ist dein persönlicher Code:",
+      "Votre colis est en route. Merci ! Voici votre code personnel :",
+    ));
+    lines.push(String(row.discount_code));
+    lines.push(t(
+      `${row.discount_percentage}% off shoes in one order, valid until ${formatEmailDate(row.discount_expires_at, locale)}.`,
+      `${row.discount_percentage} % rabatt på sko i én bestilling, gyldig til ${formatEmailDate(row.discount_expires_at, locale)}.`,
+      `${row.discount_percentage} % Rabatt auf Schuhe in einer Bestellung, gültig bis ${formatEmailDate(row.discount_expires_at, locale)}.`,
+      `${row.discount_percentage} % de réduction sur les chaussures en une commande, valable jusqu’au ${formatEmailDate(row.discount_expires_at, locale)}.`,
+    ));
+  }
+  const linkLabel = t("Open your recycling page", "Åpne resirkuleringssiden din", "Deine Recycling-Seite öffnen", "Ouvrir votre page de recyclage");
+  const text = [...lines, `${linkLabel}: ${link}`, "", "New Movements", "store@newmovements.com"].join("\n\n");
+  const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px">${
+    lines.map((line) => line === String(row.discount_code)
+      ? `<p style="font-size:22px;letter-spacing:.08em;font-weight:600">${escapeEmailHtml(line)}</p>`
+      : `<p>${escapeEmailHtml(line)}</p>`).join("")
+  }<p><a href="${escapeEmailHtml(link)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none">${escapeEmailHtml(linkLabel)}</a></p><p style="color:#555;font-size:13px">New Movements · <a href="mailto:store@newmovements.com" style="color:#555">store@newmovements.com</a></p></div>`;
+  return { subject, text, html };
+}
+
+/** Sends the label or code email once. Without the `EMAIL` binding it is skipped and the status page remains. */
+export async function sendRecyclingEmail(env, db, id, kind, actor = "system") {
+  const column = kind === "label" ? "label_email_sent_at" : "code_email_sent_at";
+  const row = await loadSubmission(db, id);
+  if (!row || row[column] || !row.customer_email) return { ok: false, skipped: true };
+  if (!env?.EMAIL || typeof env.EMAIL.send !== "function") return { ok: false, skipped: true };
+  try {
+    const message = recyclingEmail(row, kind);
+    await env.EMAIL.send({
+      from: { email: env.RECYCLING_EMAIL_FROM || "store@newmovements.com", name: "New Movements" },
+      to: row.customer_email,
+      replyTo: "store@newmovements.com",
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+    await updateSubmission(db, id, { [column]: nowIso() });
+    await appendEvent(db, id, `${kind}_email_sent`, actor, {});
+    return { ok: true };
+  } catch (error) {
+    await appendEvent(db, id, `${kind}_email_failed`, actor, { error: String(error?.message || error).slice(0, 300) });
+    return { ok: false, error: "email_failed" };
   }
 }
 
@@ -451,6 +537,7 @@ export async function issueRecyclingDiscount(env, db, id, actor = "system") {
     discount_expires_at: created.endsAt || body.endsAt,
   });
   await appendEvent(db, id, "discount_issued", actor, { code: created.code || code, percentage });
+  await sendRecyclingEmail(env, db, id, "code", actor);
   return { ok: true };
 }
 
@@ -556,12 +643,12 @@ async function submit(request, env, url) {
     .prepare(`INSERT INTO recycling_submissions (
       id, reference, status, model, locale, customer_name, customer_email, phone,
       address_line1, address_line2, postal_code, city, country_code,
-      pair_count, pairs_json, access_key_hash, photo_mime, photo_bytes
-    ) VALUES (?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      pair_count, pairs_json, access_key_hash, access_key, photo_mime, photo_bytes
+    ) VALUES (?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(
       id, reference, models.join(", ").slice(0, 300), input.locale, input.customerName, input.customerEmail, input.phone,
       input.addressLine1, input.addressLine2, input.postalCode, input.city, input.countryCode,
-      input.pairs.length, JSON.stringify(models), await sha256Hex(accessKey), first?.mime ?? null, first?.photo.bytes ?? null,
+      input.pairs.length, JSON.stringify(models), await sha256Hex(accessKey), accessKey, first?.mime ?? null, first?.photo.bytes ?? null,
     )
     .run();
   await db.batch(input.pairs.map((item) => db

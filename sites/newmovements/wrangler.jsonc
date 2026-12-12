@@ -22,6 +22,10 @@
     // Recycling codes apply to the ReAI "footwear" collection only (shoes, not care products).
     "RECYCLING_COLLECTION_ID": "df3e203a-914a-49c9-8b24-76180fa22913"
   },
+  // Customer emails for the recycling programme (Cloudflare Email Sending, from store@newmovements.com).
+  "send_email": [
+    { "name": "EMAIL" }
+  ],
   "triggers": {
     "crons": ["17 */3 * * *"]
   },
