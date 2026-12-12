@@ -1334,6 +1334,7 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .recycle-flow{max-width:760px}
 .recycle-flow [hidden]{display:none!important}
 .recycle-intro p{max-width:62ch;line-height:1.55}
+.recycle-intro .recycle-terms{font-size:.875em;color:var(--muted,#555);margin-top:-4px}
 .recycle-steps{display:grid;gap:6px;margin:18px 0 28px;padding-left:1.2em;line-height:1.5}
 .recycle-form{display:grid;gap:20px}
 .recycle-form fieldset{display:grid;gap:14px;margin:0;padding:18px;border:1px solid #ddd}
