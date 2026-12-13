@@ -170,6 +170,8 @@ test("full flow: register, label, scan, code", async (t) => {
   assert.equal(discount.collectionId, "shoes");
   const status = await (await handleRecyclingRequest(statusRequest(created.key), env(db))).json();
   assert.equal(status.stage, "scanned");
+  assert.ok(status.parcelScannedAt, "the status page can say when the parcel was handed in");
+  assert.equal(status.parcelReceived, false, "in transit, not yet with us");
   assert.equal(emails.length, 2, "code email after scan");
   assert.match(emails[1].text, new RegExp(status.discountCode));
   await runRecyclingSchedule(env(db));

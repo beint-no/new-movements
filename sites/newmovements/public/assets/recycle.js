@@ -103,6 +103,28 @@ function renderStatus(container, status, id, key) {
   const pairsText = t(`${pairs} ${pairs === 1 ? 'pair' : 'pairs'}`, `${pairs} par`, `${pairs} ${pairs === 1 ? 'Paar' : 'Paare'}`, `${pairs} ${pairs === 1 ? 'paire' : 'paires'}`);
   const norway = status.countryCode === 'NO';
   const saveLink = `<p class="recycle-hint">${t('You can always come back here with the link in your email.', 'Du kommer alltid tilbake hit med lenken i e-posten.', 'Mit dem Link in deiner E-Mail kommst du jederzeit hierher zurück.', 'Le lien dans votre e-mail vous ramène ici à tout moment.')} ${t('Reference', 'Referanse', 'Referenz', 'Référence')}: <strong>${escapeHtml(status.reference)}</strong></p>`;
+  const carrierName = norway ? 'PostNord' : 'DHL';
+  // Where the case is, as five steps; the current one is marked for screen readers too.
+  const stepNames = [
+    t('Registered', 'Registrert', 'Registriert', 'Enregistré'),
+    t('Approved', 'Godkjent', 'Freigegeben', 'Validé'),
+    t('Label ready', 'Returlapp klar', 'Etikett bereit', 'Étiquette prête'),
+    t(`Handed in at ${carrierName}`, `Levert hos ${carrierName}`, `Bei ${carrierName} abgegeben`, `Déposé chez ${carrierName}`),
+    t('Code sent', 'Kode sendt', 'Code gesendet', 'Code envoyé'),
+  ];
+  const reached = status.stage === 'review' ? 1 : status.stage === 'label' ? 3 : status.stage === 'scanned' ? (status.discountCode ? 5 : 4) : 0;
+  const steps = reached ? `<ol class="recycle-progress" aria-label="${t('Progress', 'Fremdrift', 'Fortschritt', 'Progression')}">${stepNames.map((name, index) => {
+    const state = index < reached ? 'done' : index === reached ? 'next' : '';
+    return `<li class="${state}"${index === reached ? ' aria-current="step"' : ''}>${escapeHtml(name)}</li>`;
+  }).join('')}</ol>` : '';
+  const finder = norway
+    ? `<a href="https://my.postnord.no/delivery-locations" target="_blank" rel="noopener">${t('Find your nearest PostNord service point or parcel locker ↗', 'Finn nærmeste PostNord-utleveringssted eller pakkeautomat ↗', 'Nächste PostNord-Annahmestelle finden ↗', 'Trouver le point PostNord le plus proche ↗')}</a>`
+    : `<a href="https://locator.dhl.com/" target="_blank" rel="noopener">${t('Find your nearest DHL service point ↗', 'Finn nærmeste DHL-utleveringssted ↗', 'Nächsten DHL-Servicepoint finden ↗', 'Trouver le point DHL le plus proche ↗')}</a>`;
+  const parcelLine = status.stage === 'scanned'
+    ? `<p class="recycle-parcel">${status.parcelReceived
+      ? t('The parcel has arrived. Thank you!', 'Pakken har kommet frem til oss. Takk!', 'Das Paket ist bei uns angekommen. Danke!', 'Le colis est bien arrivé. Merci !')
+      : `${t(`Handed in at ${carrierName}`, `Levert hos ${carrierName}`, `Bei ${carrierName} abgegeben`, `Déposé chez ${carrierName}`)}${status.parcelScannedAt ? ` ${escapeHtml(formatDate(status.parcelScannedAt))}` : ''}. ${t('It is on its way to us.', 'Den er på vei til oss.', 'Es ist auf dem Weg zu uns.', 'Il est en route vers nous.')}`}${status.trackingUrl ? ` <a href="${escapeHtml(status.trackingUrl)}" target="_blank" rel="noopener">${t('Track the parcel ↗', 'Spor pakken ↗', 'Sendung verfolgen ↗', 'Suivre le colis ↗')}</a>` : ''}</p>`
+    : '';
   let html = '';
   if (status.stage === 'label') {
     const qr = status.labelFormat === 'qr' || (norway && status.labelPrintCode);
@@ -111,6 +133,7 @@ function renderStatus(container, status, id, key) {
         ? t('Pack the shoes in any box or bag. Show the QR code at a PostNord service point or parcel locker, or print the label. Shipping is free.', 'Pakk skoene i en eske eller pose. Vis QR-koden hos et PostNord-utleveringssted eller i en pakkeautomat, eller skriv ut lappen. Frakten er gratis.', 'Verpacke die Schuhe in einem Karton oder Beutel. Zeige den QR-Code bei PostNord oder drucke das Etikett aus. Der Versand ist kostenlos.', 'Emballez les chaussures dans une boîte ou un sac. Présentez le QR code chez PostNord ou imprimez l’étiquette. L’envoi est gratuit.')
         : t('Pack the shoes in any box or bag, print the DHL label and the customs invoice, and hand the parcel in at DHL or book a pickup. Shipping is free.', 'Pakk skoene i en eske eller pose, skriv ut DHL-lappen og tollfakturaen, og lever pakken hos DHL eller bestill henting. Frakten er gratis.', 'Verpacke die Schuhe, drucke das DHL-Etikett und die Zollrechnung aus und gib das Paket bei DHL ab oder buche eine Abholung. Der Versand ist kostenlos.', 'Emballez les chaussures, imprimez l’étiquette DHL et la facture douanière, puis déposez le colis chez DHL ou réservez un enlèvement. L’envoi est gratuit.')}</p>
       ${qr && status.labelPrintCode ? `<p>${t('PostNord code', 'PostNord-kode', 'PostNord-Code', 'Code PostNord')}: <span class="recycle-print-code">${escapeHtml(status.labelPrintCode)}</span></p>` : ''}
+      <p class="recycle-finder">${finder}</p>
       <div class="recycle-actions">
         <button type="button" class="returns-primary-btn" data-recycle-download="label">${qr ? t('Download QR code / label', 'Last ned QR-kode / returlapp', 'QR-Code / Etikett herunterladen', 'Télécharger le QR code / l’étiquette') : t('Download label (PDF)', 'Last ned returlapp (PDF)', 'Etikett herunterladen (PDF)', 'Télécharger l’étiquette (PDF)')}</button>
         ${status.customsInvoiceAvailable ? `<button type="button" class="returns-ghost-btn" data-recycle-download="customs">${t('Download customs invoice', 'Last ned tollfaktura', 'Zollrechnung herunterladen', 'Télécharger la facture douanière')}</button>` : ''}
@@ -131,7 +154,7 @@ function renderStatus(container, status, id, key) {
   } else {
     html = `<h2>${t('This label has expired', 'Returlappen har gått ut', 'Dieses Etikett ist abgelaufen', 'Cette étiquette a expiré')}</h2><p>${t('The parcel was not handed in within 30 days. You are welcome to register the shoes again.', 'Pakken ble ikke levert innen 30 dager. Du kan gjerne registrere skoene på nytt.', 'Das Paket wurde nicht innerhalb von 30 Tagen abgegeben. Du kannst die Schuhe gern neu registrieren.', 'Le colis n’a pas été déposé sous 30 jours. Vous pouvez enregistrer à nouveau les chaussures.')}</p>`;
   }
-  setMarkup(container, `${html}${status.stage === 'rejected' ? '' : saveLink}`);
+  setMarkup(container, `${steps}${html}${parcelLine}${status.stage === 'rejected' ? '' : saveLink}`);
   container.hidden = false;
   container.querySelector('[data-recycle-copy]')?.addEventListener('click', async (event) => {
     const button = event.currentTarget;
