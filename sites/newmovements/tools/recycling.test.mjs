@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
   addressSuggestions,
+  createStoreDropoff,
   checkPhotos,
   handleRecyclingRequest,
   issueReturnLabel,
@@ -361,4 +362,34 @@ test("a label that fails because the carrier does not answer is retried, and sta
   const alerts = staffEmails.filter((email) => /^Returlappen feiler/.test(email.subject));
   assert.equal(alerts.length, 1);
   assert.match(alerts[0].text, /feilet 4 ganger/);
+});
+
+test("store drop-off: received at once, code on email, customer in ReAI without the store's address; used in store shows as used", async (t) => {
+  const db = d1();
+  emails.length = 0;
+  const reai = fakeReai();
+  t.mock.method(globalThis, "fetch", reai.handler);
+  const missing = await createStoreDropoff(env(db), db, { customerName: "Ola", customerEmail: "ola@example", models: ["Zen"] }, "staff");
+  assert.equal(missing.ok, false);
+  const result = await createStoreDropoff(env(db), db, { customerName: "Ola Nordmann", customerEmail: "Ola@Example.com", locale: "nb-NO", models: ["Zen", "", "Allrounder"] }, "staff");
+  assert.equal(result.ok, true);
+  assert.equal(result.codeError, null);
+  const row = db.sqlite.prepare("SELECT * FROM recycling_submissions WHERE id = ?").get(result.id);
+  assert.equal(row.status, "received");
+  assert.equal(row.carrier, "STORE");
+  assert.equal(row.pair_count, 2);
+  assert.equal(row.discount_percentage, 40);
+  assert.ok(!reai.calls.some((call) => call.path === "/api/shipments/returns"), "no return label");
+  assert.equal(emails.length, 1);
+  assert.equal(emails[0].to, "ola@example.com");
+  assert.match(emails[0].text, /leverte skoene i butikken/);
+  assert.match(emails[0].text, new RegExp(row.discount_code));
+  const customer = reai.calls.find((call) => call.path === "/api/customers" && call.method === "POST").body;
+  assert.equal(customer.addressPart1, undefined, "the store's address is not the customer's");
+
+  db.sqlite.prepare("INSERT INTO recycling_events (submission_id, event_type, actor) VALUES (?, 'code_used_in_store', 'staff')").run(result.id);
+  t.mock.method(globalThis, "fetch", fakeReai({ sessionEmail: "ola@example.com" }).handler);
+  const page = await (await handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling/mine", { headers: { Cookie: "reai-customer-session=good" } }), env(db))).json();
+  assert.equal(page.cases[0].codeState, "used");
+  assert.equal(page.cases[0].parcelReceived, true);
 });
