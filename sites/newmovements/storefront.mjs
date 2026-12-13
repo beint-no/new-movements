@@ -43,16 +43,16 @@ const CHRISTMAS_DEADLINE = "2026-12-16T23:00:00Z";
 const CHRISTMAS_SEASON_ENDS = "2026-12-31T23:00:00Z";
 function promoMarquee(store, t, place, now = Date.now()) {
   const norway = (store?.customer?.countryCode || store?.countryCode || "NO") === "NO";
-  // In Norway the band says "free" once: delivery, returns and exchanges share a line, the spray is
-  // "på kjøpet", and taxes go unsaid (Martin, 2026-12-13). Other markets keep every line.
+  // In Norway the band says "free" once: delivery, returns and exchanges (30 days) share a line and
+  // the spray is "på kjøpet". Taxes & duties stay in every market (Martin, 2026-12-13).
   const shipping = shippingCopy(store).summary;
   const freeDelivery = norway && shipping === t("Free delivery", "Gratis levering", "Kostenlose Lieferung", "Livraison gratuite");
   const returns = t("Free returns & exchanges within 30 days", "Gratis retur og bytte innen 30 dager", "Kostenlose Rückgabe & Umtausch innerhalb von 30 Tagen", "Retours et échanges gratuits sous 30 jours");
   const items = [
-    freeDelivery ? t("Free delivery, returns & exchanges", "Gratis levering, retur og bytte", "Kostenlose Lieferung, Rückgabe & Umtausch", "Livraison, retours et échanges gratuits") : shipping,
+    freeDelivery ? t("Free delivery, returns & exchanges within 30 days", "Gratis levering, retur og bytte innen 30 dager", "Kostenlose Lieferung, Rückgabe & Umtausch innerhalb von 30 Tagen", "Livraison, retours et échanges gratuits sous 30 jours") : shipping,
     norway && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 16 December for delivery before Christmas", "Bestill innen 16. desember for levering før jul", "Bis 16. Dezember bestellen, Lieferung vor Weihnachten", "Commandez avant le 16 décembre pour une livraison avant Noël") : "",
     giftOfferActive(store?.currency || "NOK", now) ? t("Waterproofing spray included with every pair of shoes", "Impregneringsspray på kjøpet med hvert par sko", "Imprägnierspray zu jedem Paar Schuhe dazu", "Spray imperméabilisant offert avec chaque paire") : "",
-    norway ? "" : t("Taxes & duties included", "Avgifter og toll inkludert", "Steuern & Zoll inklusive", "Taxes et droits de douane inclus"),
+    t("Taxes & duties included", "Avgifter og toll inkludert", "Steuern & Zoll inklusive", "Taxes et droits de douane inclus"),
     freeDelivery ? "" : returns,
   ].filter(Boolean);
   // Each list repeats the lines to at least eight, so even one line fills a wide screen, and the list
