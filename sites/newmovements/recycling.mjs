@@ -844,6 +844,9 @@ function publicStatus(row) {
     discountCode: row.discount_code,
     discountPercentage: row.discount_percentage,
     discountExpiresAt: row.discount_expires_at,
+    parcelScannedAt: row.parcel_scanned_at,
+    // The parcel has reached us: the carrier says delivered, or staff marked it received.
+    parcelReceived: row.status === "received" || row.status === "completed" || row.tracking_status === "delivered",
     createdAt: row.created_at,
   };
 }
