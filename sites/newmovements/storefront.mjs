@@ -38,18 +38,29 @@ const shippingLead = (store) => `${escapeHtml(shippingCopy(store).summary)} · `
 const BRAND_LOGO = "/brand-assets/logo.svg";
 // Christmas: the announcement bar and a second band above the footer turn red and scroll the store's
 // promises (Martin, 2026-12-13, after Amundsen). Every line is a fact the store already states; the
-// Christmas lines drop off by themselves at Posten's deadline, and the red at New Year.
-const CHRISTMAS_DEADLINE = "2026-12-16T23:00:00Z";
+// Christmas lines change by themselves, and the red goes at New Year (Martin, 2026-12-13):
+// - to 17 December: order by 17 December (Posten);
+// - 18–21 December: order with DHL Express by 21 December, only while ReAI offers DHL in Norway;
+// - from 18 December to Christmas Eve: gift cards by email, and the store at Steen & Strøm.
+const CHRISTMAS_DEADLINE = "2026-12-17T23:00:00Z";
+const CHRISTMAS_DHL_DEADLINE = "2026-12-21T23:00:00Z";
+const CHRISTMAS_EVE_ENDS = "2026-12-24T23:00:00Z";
 const CHRISTMAS_SEASON_ENDS = "2026-12-31T23:00:00Z";
-function promoMarquee(store, t, place, now = Date.now()) {
+export function promoMarquee(store, t, place, now = Date.now()) {
   const norway = (store?.customer?.countryCode || store?.countryCode || "NO") === "NO";
   // In Norway the band says "free" once: delivery, returns and exchanges (30 days) share a line and
   // the spray is "på kjøpet". Taxes & duties stay in every market (Martin, 2026-12-13).
   const shipping = shippingCopy(store).summary;
   const freeDelivery = norway && shipping === t("Free delivery", "Gratis levering", "Kostenlose Lieferung", "Livraison gratuite");
   const returns = t("Free returns & exchanges within 30 days", "Gratis retur og bytte innen 30 dager", "Kostenlose Rückgabe & Umtausch innerhalb von 30 Tagen", "Retours et échanges gratuits sous 30 jours");
+  const market = store?.markets?.find((item) => item.handle === store?.marketHandle);
+  const dhlInNorway = (market?.shippingMethods || []).some((method) => method.carrier === "dhl" && (!method.countries?.length || method.countries.includes("NO")));
+  const late = now >= Date.parse(CHRISTMAS_DEADLINE) && now < Date.parse(CHRISTMAS_EVE_ENDS);
   const christmas = [
-    norway && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 16 December for delivery before Christmas", "Bestill innen 16. desember for levering før jul", "Bis 16. Dezember bestellen, Lieferung vor Weihnachten", "Commandez avant le 16 décembre pour une livraison avant Noël") : "",
+    norway && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 17 December for delivery before Christmas", "Bestill innen 17. desember for levering før jul", "Bis 17. Dezember bestellen, Lieferung vor Weihnachten", "Commandez avant le 17 décembre pour une livraison avant Noël") : "",
+    norway && dhlInNorway && late && now < Date.parse(CHRISTMAS_DHL_DEADLINE) ? t("Order with DHL Express by 21 December for delivery before Christmas", "Bestill med DHL Express innen 21. desember for levering før jul", "Mit DHL Express bis 21. Dezember bestellen, Lieferung vor Weihnachten", "Commandez en DHL Express avant le 21 décembre pour une livraison avant Noël") : "",
+    norway && late ? t("Gift cards by email right after payment – in time for Christmas", "Gavekort på e-post rett etter betaling – rekker frem til jul", "Geschenkkarten per E-Mail direkt nach der Zahlung – rechtzeitig zu Weihnachten", "Cartes cadeaux par e-mail juste après le paiement – à temps pour Noël") : "",
+    norway && late ? t("Shop your Christmas gifts in our store at Steen & Strøm in Oslo", "Handle julegaven i butikken vår på Steen & Strøm i Oslo", "Weihnachtsgeschenke in unserem Store bei Steen & Strøm in Oslo kaufen", "Achetez vos cadeaux dans notre boutique chez Steen & Strøm à Oslo") : "",
     giftOfferActive(store?.currency || "NOK", now) ? t("Waterproofing spray included with every pair of shoes", "Impregneringsspray på kjøpet med hvert par sko", "Imprägnierspray zu jedem Paar Schuhe dazu", "Spray imperméabilisant offert avec chaque paire") : "",
   ].filter(Boolean);
   // The band above the footer carries only the Christmas lines: the promises are in the box right
@@ -237,7 +248,7 @@ function giftOfferNote(store, t) {
   const spray = (store.products || []).find((product) => product.handle === GIFT_OFFER.handle);
   const price = spray?.variants?.length === 1 ? Number(spray.variants[0].price) : NaN;
   const value = Number.isFinite(price) && price > 0 ? formatMoney(price, store.currency || "NOK") : "";
-  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 16 December", "Gave i en begrenset periode · t.o.m. 16. desember", "Geschenk für kurze Zeit · bis 16. Dezember", "Cadeau pour une durée limitée · jusqu'au 16 décembre")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar", "Un spray imperméabilisant offert pour chaque paire")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von", "d'une valeur de")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.", "Ajouté automatiquement à votre panier dans la limite des stocks disponibles.")}</p></div>`;
+  return `<div class="gift-offer-note"><p class="gift-offer-eyebrow">${t("Gift for a limited time · through 17 December", "Gave i en begrenset periode · t.o.m. 17. desember", "Geschenk für kurze Zeit · bis 17. Dezember", "Cadeau pour une durée limitée · jusqu'au 17 décembre")}</p><p><strong>${t("Free waterproofing spray with every pair", "Gratis impregneringsspray med alle sko", "Gratis Imprägnierspray zu jedem Paar", "Un spray imperméabilisant offert pour chaque paire")}</strong>${value ? ` <span>(${t("worth", "verdi", "im Wert von", "d'une valeur de")} ${value})</span>` : ""}</p><p class="gift-offer-small">${t("Added to your bag automatically while stock lasts.", "Legges automatisk i handlekurven så lenge lageret rekker.", "Wird automatisch hinzugefügt, solange der Vorrat reicht.", "Ajouté automatiquement à votre panier dans la limite des stocks disponibles.")}</p></div>`;
 }
 
 function cartUpsells(store) {
