@@ -183,6 +183,18 @@ test("abroad: DHL with a nominal customs value; unscanned labels expire", async 
   assert.equal(item.unitValueExcludingVat, 50);
   assert.equal(item.currencyCode, "NOK");
 
+  // Seven days before the deadline, an unscanned parcel gets one reminder.
+  const reminders = () => emails.filter((email) => /^Påminnelse: lever skoene innen /.test(email.subject));
+  const before = reminders().length;
+  db.sqlite.prepare("UPDATE recycling_submissions SET scan_deadline_at = ?").run(new Date(Date.now() + 10 * 86_400_000).toISOString());
+  assert.equal((await runRecyclingSchedule(env(db))).reminded, 0, "not yet: more than 7 days left");
+  db.sqlite.prepare("UPDATE recycling_submissions SET scan_deadline_at = ?").run(new Date(Date.now() + 5 * 86_400_000).toISOString());
+  assert.equal((await runRecyclingSchedule(env(db))).reminded, 1);
+  assert.equal(reminders().length, before + 1);
+  assert.match(reminders().at(-1).text, /Den gratis returlappen din gjelder til .* personlig kode på 20 % rabatt på sko/);
+  assert.match(reminders().at(-1).text, /Returlappen ligger på resirkuleringssiden din/);
+  assert.equal((await runRecyclingSchedule(env(db))).reminded, 0, "only one reminder");
+
   db.sqlite.prepare("UPDATE recycling_submissions SET scan_deadline_at = '2000-01-01T00:00:00Z'").run();
   const summary = await runRecyclingSchedule(env(db));
   assert.equal(summary.expired, 1);
