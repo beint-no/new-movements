@@ -881,6 +881,13 @@ dialog.store-drawer::backdrop{background:#0005}
 .returns-section-heading{margin:0 0 12px;font-size:1.35rem;font-weight:500;letter-spacing:-.025em}
 .returns-gifts{margin-bottom:28px}
 .returns-gifts>[hidden]{display:none}
+.returns-recycling-code{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.returns-recycling-code.is-spent code{color:var(--muted,#777);text-decoration:line-through}
+.returns-recycling-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.returns-recycling-actions .returns-primary-btn{width:auto;text-decoration:none;display:inline-flex;align-items:center}
+.returns-recycling-actions .returns-ghost-btn{margin-top:0!important}
+.returns-recycling-link{display:inline-block;margin-top:14px;font-size:.9rem}
+.returns-recycling>[data-recycling-new]{display:inline-flex;margin-top:12px;text-decoration:none}
 .returns-gift-status{margin:0 0 12px;color:#555}
 .returns-gift-card .returns-order-header{align-items:start;gap:12px;margin-bottom:0}
 .returns-gift-card code{display:block;margin-bottom:4px;font-size:1rem}

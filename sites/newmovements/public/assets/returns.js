@@ -118,6 +118,8 @@ function initReturnsPortal(portal) {
     currentOrders = [];
     giftFetch?.abort();
     giftList.replaceChildren();
+    recyclingFetch?.abort();
+    recyclingList.replaceChildren();
     if (authView) authView.hidden = false;
     if (signedInView) signedInView.hidden = true;
   }
@@ -134,8 +136,112 @@ function initReturnsPortal(portal) {
         : (customer?.email || "");
     }
     renderOrders(orders);
-    if (loadGifts) void loadGiftCards();
+    if (loadGifts) {
+      void loadGiftCards();
+      void loadRecycling();
+    }
   }
+
+  // Recycled shoes and their codes. The cases live in our own database, matched on the email the
+  // ReAI session has verified; code status (unused / used) comes from ReAI.
+  const recycling = /** @type {HTMLElement} */ (portal.querySelector("[data-recycling]"));
+  const recyclingList = /** @type {HTMLElement} */ (recycling.querySelector("[data-recycling-list]"));
+  const recyclingStatus = /** @type {HTMLElement} */ (recycling.querySelector("[data-recycling-status]"));
+  const recyclingNew = /** @type {HTMLElement} */ (recycling.querySelector("[data-recycling-new]"));
+  /** @type {AbortController | undefined} */
+  let recyclingFetch;
+
+  function recyclingMessage(message) {
+    recyclingStatus.textContent = message;
+    recyclingStatus.hidden = !message;
+  }
+
+  function recyclingStage(item) {
+    if (item.stage === "review") return t("Waiting for photo approval", "Venter på godkjenning av bildene", "Fotos werden geprüft", "Photos en cours de vérification");
+    if (item.stage === "rejected") return t("Photos not approved", "Bildene ble ikke godkjent", "Fotos nicht freigegeben", "Photos non validées");
+    if (item.stage === "label") return item.scanDeadlineAt
+      ? t(`Hand in the parcel by ${formatDate(item.scanDeadlineAt)}`, `Lever pakken innen ${formatDate(item.scanDeadlineAt)}`, `Paket bis ${formatDate(item.scanDeadlineAt)} abgeben`, `Déposez le colis avant le ${formatDate(item.scanDeadlineAt)}`)
+      : t("Return label sent", "Returlapp sendt", "Rücksendeetikett gesendet", "Étiquette de retour envoyée");
+    if (item.stage === "closed") return t("Closed", "Avsluttet", "Abgeschlossen", "Clôturé");
+    return item.parcelReceived
+      ? t("Received by us", "Mottatt hos oss", "Bei uns angekommen", "Reçu chez nous")
+      : t("Parcel scanned", "Pakken er skannet", "Paket gescannt", "Colis scanné");
+  }
+
+  function recyclingCodeState(state) {
+    return {
+      unused: t("Not used yet", "Ikke brukt ennå", "Noch nicht verwendet", "Pas encore utilisé"),
+      used: t("Used", "Brukt", "Verwendet", "Utilisé"),
+      expired: t("Expired", "Utløpt", "Abgelaufen", "Expiré"),
+      disabled: t("No longer valid", "Ikke lenger gyldig", "Nicht mehr gültig", "Plus valable"),
+    }[state] || "";
+  }
+
+  function recyclingCardHtml(item) {
+    const models = (item.models || []).join(", ") || t("Recycled shoes", "Resirkulerte sko", "Recycelte Schuhe", "Chaussures recyclées");
+    const pairs = item.pairCount === 1 ? t("1 pair", "1 par", "1 Paar", "1 paire") : t(`${item.pairCount} pairs`, `${item.pairCount} par`, `${item.pairCount} Paare`, `${item.pairCount} paires`);
+    const unused = item.codeState === "unused";
+    const code = item.discountCode ? `
+        <div class="returns-recycling-code${unused ? "" : " is-spent"}">
+          <code>${escapeHtml(item.discountCode)}</code>
+          <p class="returns-order-meta">${escapeHtml(`${item.discountPercentage ?? item.percentage} % ${t("off shoes", "rabatt på sko", "Rabatt auf Schuhe", "de réduction sur les chaussures")} · ${recyclingCodeState(item.codeState)}`)}${unused && item.discountExpiresAt ? escapeHtml(` · ${t("valid until", "gjelder til", "gültig bis", "valable jusqu’au")} ${formatDate(item.discountExpiresAt)}`) : ""}</p>
+          ${unused ? `<div class="returns-recycling-actions"><a class="returns-primary-btn" href="${escapeHtml(`${prefix}/collections/all?code=${encodeURIComponent(item.discountCode)}`)}">${escapeHtml(t("Shop shoes with the code", "Handle sko med koden", "Mit dem Code Schuhe shoppen", "Acheter des chaussures avec le code"))}</a><button type="button" class="returns-ghost-btn" data-recycling-copy>${escapeHtml(t("Copy code", "Kopier kode", "Code kopieren", "Copier le code"))}</button></div>` : ""}
+        </div>` : "";
+    return `
+      <article class="returns-order-card returns-gift-card returns-recycling-card">
+        <header class="returns-order-header">
+          <div><strong>${escapeHtml(models)}</strong><p class="returns-order-meta">${escapeHtml(`${item.reference} · ${pairs} · ${t("registered", "registrert", "registriert", "enregistré le")} ${formatDate(item.createdAt)}`)}</p></div>
+          <div class="returns-order-total"><span class="returns-item-meta">${escapeHtml(recyclingStage(item))}</span></div>
+        </header>
+        ${code}
+        <a class="returns-recycling-link" href="${escapeHtml(`${prefix}/pages/recycle/status${item.statusHash || ""}`)}">${escapeHtml(item.stage === "label" ? t("Return label and status", "Returlapp og status", "Rücksendeetikett und Status", "Étiquette de retour et suivi") : t("See the case", "Se saken", "Vorgang ansehen", "Voir le dossier"))} →</a>
+        <p class="returns-gift-feedback" data-recycling-feedback role="status" hidden></p>
+      </article>`;
+  }
+
+  async function loadRecycling() {
+    recyclingFetch?.abort();
+    const controller = new AbortController();
+    recyclingFetch = controller;
+    recyclingNew.hidden = true;
+    recyclingList.replaceChildren();
+    recyclingMessage(t("Loading recycled shoes…", "Laster resirkulerte sko …", "Recycelte Schuhe werden geladen…", "Chargement des chaussures recyclées…"));
+    try {
+      const response = await fetch("/reai/recycling/mine", { credentials: "same-origin", signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (response.status === 401) {
+        showSignedOut();
+        return;
+      }
+      if (response.status === 403) {
+        recyclingMessage(t("Use a one-time email link to see your recycled shoes and discount codes.", "Bruk en engangslenke på e-post for å se resirkulerte sko og rabattkoder.", "Nutze einen einmaligen Link per E-Mail, um deine recycelten Schuhe und Rabattcodes zu sehen.", "Utilisez un lien à usage unique envoyé par e-mail pour voir vos chaussures recyclées et vos codes de réduction."));
+        return;
+      }
+      if (!response.ok) throw new Error("Recycling unavailable");
+      const { cases } = await response.json();
+      recyclingList.append(...parseFragmentNodes((cases || []).map(recyclingCardHtml).join("")));
+      recyclingMessage(recyclingList.childElementCount ? "" : t("You have not recycled any shoes with us yet. Every pair you send back gives 20 % off new shoes.", "Du har ikke resirkulert sko hos oss ennå. Hvert par du sender tilbake, gir 20 % rabatt på nye sko.", "Du hast noch keine Schuhe bei uns recycelt. Jedes Paar, das du zurückschickst, bringt 20 % Rabatt auf neue Schuhe.", "Vous n’avez encore recyclé aucune paire chez nous. Chaque paire renvoyée vous donne 20 % de réduction sur de nouvelles chaussures."));
+      recyclingNew.hidden = false;
+    } catch {
+      if (controller.signal.aborted) return;
+      recyclingMessage(t("Could not load your recycled shoes.", "Kunne ikke hente de resirkulerte skoene dine.", "Deine recycelten Schuhe konnten nicht geladen werden.", "Impossible de charger vos chaussures recyclées."));
+    }
+  }
+
+  recycling.addEventListener("click", async (event) => {
+    const button = /** @type {HTMLElement | null} */ (event.target)?.closest("[data-recycling-copy]");
+    if (!button) return;
+    const card = button.closest(".returns-recycling-card");
+    const code = card?.querySelector("code")?.textContent || "";
+    const feedback = /** @type {HTMLElement} */ (card?.querySelector("[data-recycling-feedback]"));
+    try {
+      await navigator.clipboard.writeText(code);
+      feedback.textContent = t("Code copied", "Koden er kopiert", "Code kopiert", "Code copié");
+    } catch {
+      feedback.textContent = t("Select the code to copy it.", "Merk koden for å kopiere den.", "Markiere den Code, um ihn zu kopieren.", "Sélectionnez le code pour le copier.");
+    }
+    feedback.hidden = false;
+  });
 
   function giftMessage(message) {
     giftStatus.textContent = message;

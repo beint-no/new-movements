@@ -8,6 +8,7 @@
 // sees that PostNord or DHL has scanned the parcel, so a code is never given for shoes that
 // were not sent (Martin, 2026-12-11).
 
+import { ReaiSiteClient } from "../../reai/client/index.mjs";
 import { ReaiPublicApiError, createPublicApiClientFromEnv, isSameOriginRequest, verifyTurnstileToken } from "../../reai/sdk/index.mjs";
 
 export const RECYCLING_PERCENT_PER_PAIR = 20;
@@ -408,6 +409,7 @@ export async function issueReturnLabel(env, db, id, actor = "system") {
     });
     await appendEvent(db, id, "label_issued", actor, { shipmentId: shipment.id, carrier: shipment.carrierCode, format: shipment.returnLabelFormat });
     await sendRecyclingEmail(env, db, id, "label", actor);
+    await ensureReaiCustomer(env, db, id, actor);
     return { ok: true };
   } catch (error) {
     const note = apiErrorNote(error);
@@ -655,6 +657,40 @@ export async function issueRecyclingDiscount(env, db, id, actor = "system") {
   await appendEvent(db, id, "discount_issued", actor, { code: created.code || code, percentage });
   await sendRecyclingEmail(env, db, id, "code", actor);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------------------------
+// ReAI customer record, so the email sign-in link on /pages/returns works for someone who has
+// only recycled and never ordered (ReAI sends links only to emails it knows; Greg, 2026-12-13).
+
+export async function ensureReaiCustomer(env, db, id, actor = "system") {
+  const row = await loadSubmission(db, id);
+  const client = publicApi(env);
+  if (!row || !client) return { ok: false };
+  try {
+    const found = await client.get("/api/customers", { query: { email: row.customer_email, pageSize: 1 } });
+    const items = Array.isArray(found?.items) ? found.items : Array.isArray(found) ? found : [];
+    if (items.length) return { ok: true, existing: true };
+    const created = await client.post("/api/customers", {
+      name: row.customer_name,
+      email: row.customer_email,
+      phone: row.phone || null,
+      privateContact: true,
+      skipRegistryLookup: true,
+      addressPart1: row.address_line1,
+      addressPart2: row.address_line2 || null,
+      postalCode: row.postal_code,
+      city: row.city,
+      countryCode: row.country_code,
+      locale: row.locale,
+    });
+    await appendEvent(db, id, "reai_customer_created", actor, { customerId: created?.id ?? null });
+    return { ok: true, created: true };
+  } catch (error) {
+    // Never holds up the case: the customer can still follow it from the status link in the email.
+    await appendEvent(db, id, "reai_customer_failed", actor, { error: apiErrorNote(error) });
+    return { ok: false, error: apiErrorNote(error) };
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -949,10 +985,91 @@ async function addressLookup(request, env, url) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// The signed-in customer's recycling cases and codes for /pages/returns. The customer is who the
+// ReAI customer session says; like gift cards, codes are shown only to a session that came from an
+// email link, since an order number alone does not prove the inbox.
+
+const CUSTOMER_SESSION_COOKIE = "reai-customer-session";
+const CODE_STATES = { active: "unused", scheduled: "unused", used_up: "used", expired: "expired", disabled: "disabled" };
+
+function customerSessionToken(request) {
+  const raw = (request.headers.get("Cookie") || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${CUSTOMER_SESSION_COOKIE}=`))
+    ?.slice(CUSTOMER_SESSION_COOKIE.length + 1);
+  if (!raw) return null;
+  try {
+    const value = decodeURIComponent(raw).trim();
+    return value && value.length <= 200 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseModels(value) {
+  try {
+    const parsed = JSON.parse(String(value || "[]"));
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function customerCases(request, env) {
+  const db = env?.DB;
+  if (!db || !env?.REAI_SITE_TOKEN) return json({ error: "unavailable" }, 503);
+  const token = customerSessionToken(request);
+  if (!token) return json({ error: "signed_out" }, 401);
+  const site = new ReaiSiteClient({ baseUrl: env.REAI_BASE_URL || undefined, token: env.REAI_SITE_TOKEN });
+  const session = (await site.customerSession(token)).response;
+  if (session.status === 401) return json({ error: "signed_out" }, 401);
+  if (!session.ok) return json({ error: "unavailable" }, 502);
+  const email = String((await session.json())?.email || "").trim().toLowerCase();
+  if (!email) return json({ error: "signed_out" }, 401);
+  const proof = (await site.customerGiftCards(token, 0)).response;
+  if (proof.status === 401) return json({ error: "signed_out" }, 401);
+  if (proof.status === 403) return json({ error: "email_link_required" }, 403);
+  if (!proof.ok) return json({ error: "unavailable" }, 502);
+
+  const result = await db
+    .prepare("SELECT * FROM recycling_submissions WHERE customer_email = ? ORDER BY created_at DESC LIMIT 50")
+    .bind(email)
+    .all();
+  const rows = Array.isArray(result?.results) ? result.results : [];
+  const client = publicApi(env);
+  const siteId = typeof env?.REAI_SITE_ID === "string" ? env.REAI_SITE_ID : "";
+  const cases = await Promise.all(rows.map(async (row) => {
+    let codeState = null;
+    if (row.discount_code) {
+      codeState = row.discount_disabled_at ? "disabled" : "unused";
+      if (row.reai_discount_id && client && siteId) {
+        try {
+          const discount = await client.get(`/api/sites/${encodeURIComponent(siteId)}/commerce/discounts/${encodeURIComponent(row.reai_discount_id)}`);
+          codeState = CODE_STATES[/** @type {keyof typeof CODE_STATES} */ (String(discount?.status || "").toLowerCase())] || codeState;
+        } catch {
+          // Keep what we know locally; the code itself still works or fails at checkout.
+        }
+      }
+      if (codeState === "unused" && row.discount_expires_at && Date.parse(row.discount_expires_at) < Date.now()) codeState = "expired";
+    }
+    return {
+      ...publicStatus(row),
+      models: parseModels(row.pairs_json),
+      codeState,
+      // The page adds its own language prefix in front of /pages/recycle/status.
+      statusHash: `#id=${encodeURIComponent(row.id)}&key=${encodeURIComponent(row.access_key || "")}`,
+    };
+  }));
+  return json({ cases });
+}
+
 export async function handleRecyclingRequest(request, env) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/reai/recycling")) return null;
   if (url.pathname === "/reai/recycling/address" && request.method === "GET") return addressLookup(request, env, url);
+  if (url.pathname === "/reai/recycling/mine" && request.method === "GET") return customerCases(request, env);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!isSameOriginRequest(request)) return json({ error: "forbidden" }, 403);
   if (url.pathname === "/reai/recycling") return submit(request, env, url);
