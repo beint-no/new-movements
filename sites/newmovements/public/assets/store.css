@@ -1411,3 +1411,8 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .announcement:has(.promo-marquee) .announcement-spacer{display:none}
 /* On phones the language links live in the menu, so the band gets the room. */
 @media(max-width:760px){.announcement:has(.promo-marquee) .announcement-tools .language-switch{display:none}.announcement:has(.promo-marquee){padding-right:14px}}
+
+.returns-store-note{margin-top:26px;padding-top:20px;border-top:1px solid var(--line);color:#444;font-size:.92rem;line-height:1.55}
+.returns-store-note h3{margin:0 0 6px;font-size:1rem;font-weight:500;color:#111}
+.returns-store-note p{margin:0}
+.returns-store-note a{text-decoration:underline;text-underline-offset:3px}
