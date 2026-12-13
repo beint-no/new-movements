@@ -1343,6 +1343,13 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .recycle-form input:not([type=checkbox]),.recycle-form select{width:100%;min-height:48px;padding:10px 14px;border:1px solid #bbb;border-radius:0;background:#fff;color:var(--ink);font-size:.95rem;letter-spacing:0;text-transform:none}
 .recycle-form input:focus,.recycle-form select:focus{border-color:var(--ink);outline:none}
 .recycle-row{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.recycle-hint{display:block;margin-top:6px;font-size:.8rem;color:var(--muted,#666);letter-spacing:0;text-transform:none}
+.recycle-combobox{position:relative}
+.recycle-suggestions{position:absolute;z-index:10;left:0;right:0;top:calc(100% + 4px);margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #d9d6d1;border-radius:8px;box-shadow:0 8px 28px #25232220;max-height:300px;overflow:auto}
+.recycle-suggestions li{padding:10px 12px;border-radius:4px;cursor:pointer;letter-spacing:0;text-transform:none}
+.recycle-suggestions li:hover,.recycle-suggestions li[aria-selected=true]{background:#f0eee9}
+.recycle-suggestions span{display:block;font-weight:500}
+.recycle-suggestions small{display:block;color:#68645f;font-size:12px;margin-top:2px}
 .recycle-hint{margin:0;font-size:.85rem;color:#555}
 .recycle-preview{width:120px;height:120px;object-fit:cover;border:1px solid #ddd}
 .recycle-remove{justify-self:start;padding:0;border:0;background:none;color:#555;text-decoration:underline;cursor:pointer}

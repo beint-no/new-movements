@@ -166,11 +166,30 @@ function apiErrorNote(error) {
 // ---------------------------------------------------------------------------------------------
 // Validation of the customer's form
 
+// Calling codes for the countries most customers write from, so a local number ("912 34 567")
+// can be entered without the country code. Other countries still need the +code.
+export const CALLING_CODES = {
+  NO: "47", SE: "46", DK: "45", FI: "358", IS: "354", DE: "49", AT: "43", CH: "41", NL: "31", BE: "32",
+  LU: "352", FR: "33", GB: "44", IE: "353", ES: "34", PT: "351", IT: "39", PL: "48", CZ: "420", EE: "372",
+  LV: "371", LT: "370", US: "1", CA: "1", AU: "61", NZ: "64", SG: "65", JP: "81", KR: "82", HK: "852",
+};
+
+export function normalizePhone(value, countryCode) {
+  let phone = String(value || "").replace(/[\s().-]/g, "");
+  if (phone.startsWith("00")) phone = `+${phone.slice(2)}`;
+  if (phone.startsWith("+")) return phone;
+  const code = CALLING_CODES[countryCode];
+  if (!code || !/^\d{4,14}$/.test(phone)) return phone;
+  const national = countryCode === "IT" ? phone : phone.replace(/^0+/, "");
+  return `+${code}${national}`;
+}
+
 export function validateSubmission(body) {
   if (!body || typeof body !== "object") return { error: "invalid_body" };
   const customerName = text(body.customerName, 120);
   const customerEmail = text(body.customerEmail, 254).toLowerCase();
-  const phone = text(body.phone, 20).replace(/[\s()-]/g, "");
+  const countryCodeRaw = text(body.countryCode, 2).toUpperCase();
+  const phone = normalizePhone(text(body.phone, 24), countryCodeRaw);
   const addressLine1 = text(body.addressLine1, 120);
   const addressLine2 = text(body.addressLine2, 120) || null;
   const postalCode = text(body.postalCode, 16);
@@ -417,10 +436,10 @@ export function recyclingEmail(row, kind) {
     subject = t(`Your free return label – ${row.reference}`, `Din gratis returlapp – ${row.reference}`, `Dein kostenloses Rücksendeetikett – ${row.reference}`, `Votre étiquette de retour gratuite – ${row.reference}`);
     lines.push(t(`Hi ${name},`, `Hei ${name},`, `Hallo ${name},`, `Bonjour ${name},`));
     lines.push(t(
-      `Thank you for recycling ${row.pair_count} pair(s) of New Movements shoes. Your free return label is ready.`,
+      `Thank you for recycling ${row.pair_count === 1 ? "a pair" : `${row.pair_count} pairs`} of New Movements shoes. Your free return label is ready.`,
       `Takk for at du resirkulerer ${row.pair_count} par New Movements-sko. Den gratis returlappen din er klar.`,
       `Danke, dass du ${row.pair_count} Paar New Movements Schuhe recycelst. Dein kostenloses Rücksendeetikett ist bereit.`,
-      `Merci de recycler ${row.pair_count} paire(s) de chaussures New Movements. Votre étiquette de retour gratuite est prête.`,
+      `Merci de recycler ${row.pair_count === 1 ? "une paire" : `${row.pair_count} paires`} de chaussures New Movements. Votre étiquette de retour gratuite est prête.`,
     ));
     if (row.label_print_code) {
       lines.push(t(
@@ -748,9 +767,61 @@ async function shipmentDocument(request, env) {
   });
 }
 
+// ---------------------------------------------------------------------------------------------
+// Norwegian address suggestions (Kartverket's open address register), like checkout
+
+const KARTVERKET_SEARCH = "https://ws.geonorge.no/adresser/v1/sok";
+const LOWER_WORDS = new Set(["i", "på", "og", "ved", "under", "over"]);
+
+function placeName(value) {
+  return String(value || "").toLocaleLowerCase("nb-NO").split(/(\s+|-)/)
+    .map((part, index) => (index > 0 && LOWER_WORDS.has(part)) ? part : part.charAt(0).toLocaleUpperCase("nb-NO") + part.slice(1))
+    .join("");
+}
+
+export async function addressSuggestions(url, fetchImpl = fetch) {
+  const query = (url.searchParams.get("q") || "").trim().slice(0, 120);
+  const postalCode = (url.searchParams.get("postalCode") || "").trim();
+  const search = new URL(KARTVERKET_SEARCH);
+  if (/^\d{4}$/.test(postalCode)) {
+    search.searchParams.set("postnummer", postalCode);
+    search.searchParams.set("treffPerSide", "1");
+  } else if (query.length >= 3) {
+    search.searchParams.set("sok", query);
+    search.searchParams.set("fuzzy", "true");
+    search.searchParams.set("treffPerSide", "6");
+  } else {
+    return [];
+  }
+  search.searchParams.set("filtrer", "adresser.adressetekst,adresser.postnummer,adresser.poststed");
+  const response = await fetchImpl(search, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+  if (!response.ok) return [];
+  const body = await response.json();
+  const seen = new Set();
+  return (Array.isArray(body?.adresser) ? body.adresser : [])
+    .map((item) => ({ streetAddress: String(item.adressetekst || ""), postalCode: String(item.postnummer || ""), city: placeName(item.poststed) }))
+    .filter((item) => item.postalCode && !seen.has(`${item.streetAddress}|${item.postalCode}`) && seen.add(`${item.streetAddress}|${item.postalCode}`));
+}
+
+async function addressLookup(request, env, url) {
+  if (request.headers.get("Sec-Fetch-Site") === "cross-site") return json({ error: "forbidden" }, 403);
+  const limiter = env?.CHECKOUT_RATE_LIMIT;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (limiter && typeof limiter.limit === "function") {
+    const result = await limiter.limit({ key: `recycle-address:${ip}` }).catch(() => ({ success: true }));
+    if (!result.success) return json({ error: "rate_limited" }, 429);
+  }
+  try {
+    return json({ addresses: await addressSuggestions(url) });
+  } catch {
+    return json({ addresses: [] });
+  }
+}
+
 export async function handleRecyclingRequest(request, env) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/reai/recycling")) return null;
+  if (url.pathname === "/reai/recycling/address" && request.method === "GET") return addressLookup(request, env, url);
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!isSameOriginRequest(request)) return json({ error: "forbidden" }, 403);
   if (url.pathname === "/reai/recycling") return submit(request, env, url);

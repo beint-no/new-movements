@@ -85,14 +85,14 @@ export function renderRecycleRegisterBody(store, models, turnstileSiteKey) {
         <legend>${t("Where we send the label", "Hvor vi sender returlappen", "Wohin wir das Etikett senden", "Où envoyer l’étiquette")}</legend>
         <label><span>${t("Full name", "Fullt navn", "Vollständiger Name", "Nom complet")}</span><input name="customerName" autocomplete="name" maxlength="120" required></label>
         <label><span>${t("Email address", "E-postadresse", "E-Mail-Adresse", "Adresse e-mail")}</span><input type="email" name="customerEmail" autocomplete="email" maxlength="254" required></label>
-        <label><span>${t("Mobile number with country code", "Mobilnummer med landskode", "Handynummer mit Ländervorwahl", "Numéro de mobile avec indicatif")}</span><input type="tel" name="phone" autocomplete="tel" maxlength="20" placeholder="+47 912 34 567" required></label>
-        <label><span>${t("Address", "Adresse", "Adresse", "Adresse")}</span><input name="addressLine1" autocomplete="address-line1" maxlength="120" required></label>
+        <label><span>${t("Mobile number", "Mobilnummer", "Handynummer", "Numéro de mobile")}</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="24" ${country === "NO" ? 'placeholder="912 34 567" ' : ""} required><small class="recycle-hint">${t("For the carrier. We add the country code from the country you choose.", "Til fraktselskapet. Landskoden legges til ut fra landet du velger.", "Für den Versanddienst. Die Ländervorwahl ergänzen wir aus dem gewählten Land.", "Pour le transporteur. L’indicatif est ajouté selon le pays choisi.")}</small></label>
+        <label><span>${t("Country", "Land", "Land", "Pays")}</span><select name="countryCode" autocomplete="country" required><option value="">${t("Choose country", "Velg land", "Land wählen", "Choisir le pays")}</option>${countryOptions(store?.locale, country)}</select></label>
+        <label><span>${t("Address", "Adresse", "Adresse", "Adresse")}</span><input name="addressLine1" autocomplete="address-line1" maxlength="120" data-recycle-address required></label>
         <label><span>${t("Address line 2 (optional)", "Adresselinje 2 (valgfritt)", "Adresszeile 2 (optional)", "Complément d’adresse (facultatif)")}</span><input name="addressLine2" autocomplete="address-line2" maxlength="120"></label>
         <div class="recycle-row">
           <label><span>${t("Postcode", "Postnummer", "Postleitzahl", "Code postal")}</span><input name="postalCode" autocomplete="postal-code" maxlength="16" required></label>
           <label><span>${t("City", "Sted", "Ort", "Ville")}</span><input name="city" autocomplete="address-level2" maxlength="80" required></label>
         </div>
-        <label><span>${t("Country", "Land", "Land", "Pays")}</span><select name="countryCode" autocomplete="country" required><option value="">${t("Choose country", "Velg land", "Land wählen", "Choisir le pays")}</option>${countryOptions(store?.locale, country)}</select></label>
       </fieldset>
       <label class="recycle-consent"><input type="checkbox" name="consent" required> <span>${t(
         "I agree that New Movements checks the photos and keeps them for up to 90 days after the case is closed. See our <a href=\"/policies/privacy-policy\">privacy policy</a>.",
