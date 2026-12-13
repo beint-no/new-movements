@@ -1409,3 +1409,5 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 @media(prefers-reduced-motion:reduce){.promo-marquee-track{animation:none}.promo-marquee ul[aria-hidden]{display:none}}
 .announcement:has(.promo-marquee){grid-template-columns:minmax(0,1fr) auto;gap:16px;padding-left:0}
 .announcement:has(.promo-marquee) .announcement-spacer{display:none}
+/* On phones the language links live in the menu, so the band gets the room. */
+@media(max-width:760px){.announcement:has(.promo-marquee) .announcement-tools .language-switch{display:none}.announcement:has(.promo-marquee){padding-right:14px}}
