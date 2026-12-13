@@ -67,10 +67,10 @@ export function renderRecycleRegisterBody(store, models, turnstileSiteKey) {
         `Hast du deine New Movements Schuhe abgetragen? Schick sie uns kostenlos zurück, egal wo du wohnst. Sie werden Teil eines Forschungsprojekts und gehen zurück zu unseren Herstellern, wo die Materialien getrennt und wiederverwendet werden. Als Dankeschön bekommst du für jedes Paar ${RECYCLING_PERCENT_PER_PAIR} % Rabatt auf neue Schuhe, bis zu 100 %.`,
         `Vos chaussures New Movements sont usées ? Renvoyez-les-nous gratuitement, où que vous habitiez. Elles rejoignent un projet de recherche et retournent chez nos fabricants, où les matériaux sont séparés et réutilisés. Pour vous remercier, chaque paire vous donne ${RECYCLING_PERCENT_PER_PAIR} % de réduction sur de nouvelles chaussures, jusqu’à 100 %.`)}</p>
       <p class="recycle-terms">${t(
-        "The code is personal, valid for 24 months and used in one order.",
-        "Koden er personlig, gjelder i 24 måneder og brukes i én bestilling.",
-        "Der Code ist persönlich, 24 Monate gültig und gilt für eine Bestellung.",
-        "Le code est personnel, valable 24 mois et utilisable pour une commande.")}</p>
+        "The code is personal, valid for 24 months and used in one order. Follow the status and find your code on <a href=\"/pages/returns\">My account</a>.",
+        "Koden er personlig, gjelder i 24 måneder og brukes i én bestilling. Følg status og finn koden din på <a href=\"/pages/returns\">Min side</a>.",
+        "Der Code ist persönlich, 24 Monate gültig und gilt für eine Bestellung. Status und Code findest du unter <a href=\"/pages/returns\">Mein Konto</a>.",
+        "Le code est personnel, valable 24 mois et utilisable pour une commande. Suivez le statut et retrouvez votre code dans <a href=\"/pages/returns\">Mon compte</a>.")}</p>
       <p class="recycle-jump"><a class="returns-primary-btn" href="#recycle-form">${t("Register your shoes", "Registrer skoene", "Schuhe registrieren", "Enregistrer vos chaussures")}</a></p>
       <ol class="recycle-steps">
         <li>${t("Register each pair with a photo of the logo or name", "Registrer hvert par med et bilde av logoen eller navnet", "Registriere jedes Paar mit einem Foto des Logos oder Namens", "Enregistrez chaque paire avec une photo du logo ou du nom")}</li>
