@@ -517,7 +517,8 @@ function renderReviewTeaser(locale = "") {
 
 // Low Cloud first, then Space Boot (camel to break up the dark tones), then Cloud Boot in dark grey
 // (Martin, 2026-12-09). Later handles fill in when an earlier one is sold out.
-const AUTUMN_WINTER_HANDLES = ["low-cloud-macchiato-brown", "low-cloud-black", "space-boot-camel-brown", "space-boot-black", "cloud-boot-dark-grey", "cloud-boot-macchiato-brown", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
+// Cloud Boot grey and macchiato lead the boots rail (Martin, 2026-12-13).
+const AUTUMN_WINTER_HANDLES = ["cloud-boot-dark-grey", "cloud-boot-macchiato-brown", "low-cloud-macchiato-brown", "low-cloud-black", "space-boot-camel-brown", "space-boot-black", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
 const seasonalProducts = (store) => AUTUMN_WINTER_HANDLES.map((handle) => productByHandle(store, handle)).filter(Boolean);
 // The homepage rail under the boots shows the winter sneakers: Allrounder Y and Norwegian Sneaker, alternating (Martin, 2026-12-13).
 const WINTER_SNEAKER_PREFIXES = ["allrounder-y-", "norwegian-sneaker-"];
