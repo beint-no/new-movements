@@ -399,6 +399,18 @@ test("recycling overview groups cases by who acts next, with steps, photos and a
   assert.match(action, /Fraktselskapet svarte ikke\. Prøv igjen om litt\./);
   assert.match(action, /Prøv returlappen igjen/);
   assert.match(action, /Zen, Cloud Boot <span class="muted">· 2 par = 40 %/);
+  // Contact details are visible without opening anything; only editing is folded away.
+  assert.match(action, /<p class="case-contact"><a href="mailto:kari@example.com">kari@example.com<\/a> · \+4791234567<br>Storgata 1, 0155 Oslo, NO · e-post på norsk<\/p>/);
+  assert.match(action, /<summary>Endre status, sporing eller notat<\/summary>/);
+
+  // After an action, staff land on that case with a Norwegian message.
+  const reject = await handleAdminRequest(new Request("https://newmovements.com/admin/actions/recycling-reject", {
+    method: "POST",
+    headers: { Authorization: "Bearer super-secret-admin-token", Origin: "https://newmovements.com", "Content-Type": "application/x-www-form-urlencoded" },
+    body: "id=a1",
+  }), env);
+  assert.equal(reject?.status, 303);
+  assert.equal(reject?.headers.get("location"), "/admin?q=RCY-1&notice=Bildene%20er%20avvist.");
 
   // Waiting for the customer: days left to the scan deadline; no approve button.
   const customer = await get("?view=customer");

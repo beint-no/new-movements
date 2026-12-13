@@ -130,6 +130,9 @@ details[open] summary { margin-bottom: 12px; }
 .case-actions form { margin: 0; }
 .case-more { background: none; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); }
 .case-more summary { font-weight: 400; color: var(--muted); font-size: 12px; }
+.case-contact { margin: 0; font-size: 13px; line-height: 1.5; }
+.case-contact a { color: inherit; }
+.small { font-size: 12px; }
 .case-photos { display: flex; gap: 8px; align-items: flex-start; }
 .case-photos img { width: 112px; height: 112px; object-fit: cover; border: 1px solid var(--line); background: var(--soft); display: block; }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 13px; }
@@ -1046,12 +1049,28 @@ function osloTime(value) {
 }
 
 /** Carrier errors from ReAI in words staff can act on; the raw text stays under "Detaljer". */
+/**
+ * Redirect back to the case just acted on, so staff see its new state at once.
+ * @param {Request} request @param {D1Database} db @param {string} id @param {"notice" | "error"} kind @param {string} message
+ */
+async function caseRedirect(request, db, id, kind, message) {
+  const row = /** @type {{ reference?: string } | null} */ (await db.prepare("SELECT reference FROM recycling_submissions WHERE id = ?").bind(id).first().catch(() => null));
+  const q = row?.reference ? `q=${encodeURIComponent(row.reference)}&` : "";
+  return adminRedirect(request, `/admin?${q}${kind}=${encodeURIComponent(message)}`);
+}
+
+/** @param {unknown} locale */
+function languageName(locale) {
+  const code = String(locale || "").slice(0, 2).toLowerCase();
+  return { nb: "norsk", no: "norsk", nn: "norsk", en: "engelsk", de: "tysk", fr: "fransk" }[code] || String(locale || "ukjent språk");
+}
+
 function friendlyLabelError(error) {
   const text = String(error || "");
   if (/pristjeneste|timeout|timed out|HTTP 5\d\d|unavailable/i.test(text)) return "Fraktselskapet svarte ikke. Prøv igjen om litt.";
   if (/REAI_API_TOKEN/.test(text)) return "ReAI er ikke koblet til Worker-en.";
   if (/HTTP 403|scope/i.test(text)) return "ReAI-nøkkelen mangler tilgang til frakt.";
-  return "Returlappen kunne ikke lages. Se detaljer.";
+  return "Se feilmeldingen fra ReAI på saken.";
 }
 
 const RECYCLING_STEPS = ["Registrert", "Godkjent", "Returlapp sendt", "Skannet", "Kode sendt"];
@@ -1129,13 +1148,13 @@ function renderRecyclingCase(item, publicApiConfigured) {
       ${item.labelError && !item.reaiShipmentId ? `<p class="case-error">${escapeHtml(friendlyLabelError(item.labelError))}</p>` : ""}
       ${facts.length ? `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>` : ""}
       ${actions.length ? `<div class="case-actions">${actions.join("")}</div>` : ""}
+      <p class="case-contact"><a href="mailto:${escapeHtml(String(item.customerEmail))}">${escapeHtml(String(item.customerEmail))}</a>${item.phone ? ` · ${escapeHtml(String(item.phone))}` : ""}<br>${escapeHtml(String(item.addressLine1))}${item.addressLine2 ? `, ${escapeHtml(String(item.addressLine2))}` : ""}, ${escapeHtml(String(item.postalCode))} ${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))} · e-post på ${escapeHtml(languageName(item.locale))}</p>
+      ${item.trackingStatus ? `<p class="muted">Sporingsstatus: ${escapeHtml(String(item.trackingStatus))}</p>` : ""}
+      ${item.aiNote && !/not configured/i.test(String(item.aiNote)) ? `<p class="muted">Bildesjekk: ${escapeHtml(String(item.aiNote))}</p>` : ""}
+      ${item.labelError && !item.reaiShipmentId ? `<p class="muted small">Feil fra ReAI: ${escapeHtml(String(item.labelError))}</p>` : ""}
       <details class="case-more">
-        <summary>Detaljer og redigering</summary>
+        <summary>Endre status, sporing eller notat</summary>
         <div class="stack-sm">
-          <p class="muted">${escapeHtml(String(item.customerEmail))}${item.phone ? ` · ${escapeHtml(String(item.phone))}` : ""}<br>${escapeHtml(String(item.addressLine1))}${item.addressLine2 ? `, ${escapeHtml(String(item.addressLine2))}` : ""}, ${escapeHtml(String(item.postalCode))} ${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))} · språk ${escapeHtml(String(item.locale))}</p>
-          ${item.labelError ? `<p class="muted">Feil fra ReAI: ${escapeHtml(String(item.labelError))}</p>` : ""}
-          ${item.aiNote ? `<p class="muted">Bildesjekk: ${escapeHtml(String(item.aiNote))}</p>` : ""}
-          ${item.trackingStatus ? `<p class="muted">Sporingsstatus: ${escapeHtml(String(item.trackingStatus))}</p>` : ""}
           <form method="post" action="/admin/actions/recycling-update" class="inline-form">
             ${hidden}
             <select name="status" aria-label="Status">${statusOptions}</select>
@@ -1189,13 +1208,17 @@ function renderDashboardPage(model) {
     ? `<p class="empty">${escapeHtml(emptyText)}</p>`
     : model.submissions.map((item) => renderRecyclingCase(item, model.publicApiConfigured)).join("");
 
+  // Per-case recycling codes (PANT-XXXX-XXXX) are shown on each case, not mixed with the store's own codes.
+  const isRecyclingCode = (/** @type {Record<string, unknown>} */ d) => /^PANT-/i.test(String(d["code"] || ""));
+  const storeDiscounts = model.discounts.filter((d) => !isRecyclingCode(d));
+  const recyclingCodeCount = model.discounts.length - storeDiscounts.length;
   const discountRows = !model.publicApiConfigured
     ? `<tr><td colspan="5" class="muted">Attach a scoped <code>REAI_API_TOKEN</code> Worker secret to list and manage ReAI discount codes live.</td></tr>`
     : model.discountsError
       ? `<tr><td colspan="5" class="muted">Could not load discounts: ${escapeHtml(model.discountsError)}</td></tr>`
-      : model.discounts.length === 0
-        ? `<tr><td colspan="5" class="muted">No discount codes returned from ReAI.</td></tr>`
-        : model.discounts.slice(0, 30)
+      : storeDiscounts.length === 0
+        ? `<tr><td colspan="5" class="muted">Ingen rabattkoder fra ReAI.</td></tr>`
+        : storeDiscounts.slice(0, 50)
           .map((d) => {
             const id = String(d["id"] || "");
             const code = String(d["code"] || "");
@@ -1260,7 +1283,8 @@ function renderDashboardPage(model) {
       <div class="cases">${submissionCards}</div>
     </section>
     <section>
-      <h2>ReAI discount codes (Public API)</h2>
+      <h2>Rabattkoder i ReAI</h2>
+      ${recyclingCodeCount ? `<p class="muted">${recyclingCodeCount} personlige resirkuleringskoder (PANT-…) er holdt utenfor listen. De vises på hver sak over.</p>` : ""}
       <div class="card">
         <form method="post" action="/admin/actions/discount-create" class="inline-form">
           <input type="text" name="code" placeholder="Auto: RESIRK-XXXX-XXXX">
@@ -1677,7 +1701,7 @@ export async function handleAdminRequest(request, env, options = {}) {
         if (!result.ok) {
           return adminRedirect(request, "/admin?error=" + encodeURIComponent(result.error || "Update failed"));
         }
-        return adminRedirect(request, "/admin?notice=" + encodeURIComponent(`Updated case ${result.submission?.reference || ""}`));
+        return caseRedirect(request, db, id, "notice", `Saken ${result.submission?.reference || ""} er oppdatert.`);
       }
 
       if (pathname === "/admin/actions/recycling-approve" || pathname === "/admin/actions/recycling-issue-label") {
@@ -1691,9 +1715,9 @@ export async function handleAdminRequest(request, env, options = {}) {
           await appendRecyclingEvent(db, id, "photo_approved", actor, null);
         }
         const result = await issueReturnLabel(env, db, id, actor);
-        return adminRedirect(request, result.ok
-          ? "/admin?notice=" + encodeURIComponent("Return label issued")
-          : "/admin?error=" + encodeURIComponent(`Label not issued: ${result.error || "unknown error"}`));
+        return result.ok
+          ? caseRedirect(request, db, id, "notice", "Returlappen er laget og sendt til kunden på e-post.")
+          : caseRedirect(request, db, id, "error", `Returlappen ble ikke laget: ${friendlyLabelError(result.error || "")}`);
       }
 
       if (pathname === "/admin/actions/recycling-reject") {
@@ -1704,16 +1728,16 @@ export async function handleAdminRequest(request, env, options = {}) {
           .bind(new Date().toISOString(), id)
           .run();
         await appendRecyclingEvent(db, id, "photo_rejected", actor, null);
-        return adminRedirect(request, "/admin?notice=" + encodeURIComponent("Photos rejected"));
+        return caseRedirect(request, db, id, "notice", "Bildene er avvist.");
       }
 
       if (pathname === "/admin/actions/recycling-issue-code") {
         if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
         const id = trimOrEmpty(String(form.get("id") ?? ""));
         const result = await issueRecyclingDiscount(env, db, id, actor);
-        return adminRedirect(request, result.ok
-          ? "/admin?notice=" + encodeURIComponent("Discount code issued")
-          : "/admin?error=" + encodeURIComponent(`Code not issued: ${result.error || "unknown error"}`));
+        return result.ok
+          ? caseRedirect(request, db, id, "notice", "Rabattkoden er laget og sendt til kunden på e-post.")
+          : caseRedirect(request, db, id, "error", `Rabattkoden ble ikke laget: ${result.error || "ukjent feil"}`);
       }
 
       if (pathname === "/admin/actions/recycling-disable-discount") {
@@ -1723,10 +1747,7 @@ export async function handleAdminRequest(request, env, options = {}) {
         if (!result.ok) {
           return adminRedirect(request, "/admin?error=" + encodeURIComponent(result.error || "Could not disable discount"));
         }
-        return adminRedirect(
-          request,
-          "/admin?notice=" + encodeURIComponent(`Disabled discount code for ${result.submission?.reference || id}`),
-        );
+        return caseRedirect(request, db, id, "notice", "Rabattkoden er deaktivert i ReAI.");
       }
 
       if (pathname === "/admin/actions/discount-create") {
