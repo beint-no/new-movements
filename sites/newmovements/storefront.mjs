@@ -48,10 +48,16 @@ function promoMarquee(store, t, place, now = Date.now()) {
   const shipping = shippingCopy(store).summary;
   const freeDelivery = norway && shipping === t("Free delivery", "Gratis levering", "Kostenlose Lieferung", "Livraison gratuite");
   const returns = t("Free returns & exchanges within 30 days", "Gratis retur og bytte innen 30 dager", "Kostenlose Rückgabe & Umtausch innerhalb von 30 Tagen", "Retours et échanges gratuits sous 30 jours");
-  const items = [
-    freeDelivery ? t("Free delivery, returns & exchanges within 30 days", "Gratis levering, retur og bytte innen 30 dager", "Kostenlose Lieferung, Rückgabe & Umtausch innerhalb von 30 Tagen", "Livraison, retours et échanges gratuits sous 30 jours") : shipping,
+  const christmas = [
     norway && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 16 December for delivery before Christmas", "Bestill innen 16. desember for levering før jul", "Bis 16. Dezember bestellen, Lieferung vor Weihnachten", "Commandez avant le 16 décembre pour une livraison avant Noël") : "",
     giftOfferActive(store?.currency || "NOK", now) ? t("Waterproofing spray included with every pair of shoes", "Impregneringsspray på kjøpet med hvert par sko", "Imprägnierspray zu jedem Paar Schuhe dazu", "Spray imperméabilisant offert avec chaque paire") : "",
+  ].filter(Boolean);
+  // The band above the footer carries only the Christmas lines: the promises are in the box right
+  // below it (Martin, 2026-12-13). With no Christmas line left, it is not shown.
+  if (place === "footer" && !christmas.length) return "";
+  const items = place === "footer" ? christmas : [
+    freeDelivery ? t("Free delivery, returns & exchanges within 30 days", "Gratis levering, retur og bytte innen 30 dager", "Kostenlose Lieferung, Rückgabe & Umtausch innerhalb von 30 Tagen", "Livraison, retours et échanges gratuits sous 30 jours") : shipping,
+    ...christmas,
     t("Taxes & duties included", "Avgifter og toll inkludert", "Steuern & Zoll inklusive", "Taxes et droits de douane inclus"),
     freeDelivery ? "" : returns,
   ].filter(Boolean);
