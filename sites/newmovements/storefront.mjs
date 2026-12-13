@@ -643,7 +643,7 @@ function renderReturnsPage(store, page) {
     </div>
     <div class="returns-portal" id="customer-portal" data-returns-portal>
       <section class="returns-auth-card" data-returns-auth aria-labelledby="returns-auth-heading">
-        <h2 id="returns-auth-heading">${t("Orders and gift cards", "Bestillinger og gavekort", "Bestellungen und Geschenkkarten", "Commandes et cartes cadeaux")}</h2>
+        <h2 id="returns-auth-heading">${t("Orders, gift cards and recycling", "Bestillinger, gavekort og resirkulering", "Bestellungen, Geschenkkarten und Recycling", "Commandes, cartes cadeaux et recyclage")}</h2>
         <form class="returns-auth-form" data-returns-order-form>
           <p class="returns-auth-lead">${t("Enter the email address and order number from your order confirmation.", "Skriv inn e-postadressen og ordrenummeret fra ordrebekreftelsen.", "Gib die E-Mail-Adresse und Bestellnummer aus deiner Bestellbestätigung ein.", "Saisissez l'adresse e-mail et le numéro de commande indiqués dans votre confirmation de commande.")}</p>
           <label>
@@ -658,7 +658,7 @@ function renderReturnsPage(store, page) {
           <button type="button" class="returns-mode-toggle" data-returns-show-link>${t("Sign in with an email link", "Logg inn med lenke på e-post", "Mit einem E-Mail-Link anmelden", "Se connecter avec un lien par e-mail")}</button>
         </form>
         <form class="returns-auth-form" data-returns-link-form hidden>
-          <p class="returns-auth-lead">${t("Use a one-time email link to see your gift cards and orders.", "Bruk en engangslenke på e-post for å se gavekortene og bestillingene dine.", "Sieh mit einem einmaligen E-Mail-Link deine Geschenkkarten und Bestellungen.", "Utilisez un lien à usage unique reçu par e-mail pour voir vos cartes cadeaux et vos commandes.")}</p>
+          <p class="returns-auth-lead">${t("Use a one-time email link to see your orders, gift cards, recycled shoes and discount codes.", "Bruk en engangslenke på e-post for å se bestillinger, gavekort, resirkulerte sko og rabattkoder.", "Sieh mit einem einmaligen E-Mail-Link deine Bestellungen, Geschenkkarten, recycelten Schuhe und Rabattcodes.", "Utilisez un lien à usage unique reçu par e-mail pour voir vos commandes, cartes cadeaux, chaussures recyclées et codes de réduction.")}</p>
           <label>
             <span>${t("Email address", "E-postadresse", "E-Mail-Adresse", "Adresse e-mail")}</span>
             <input type="email" name="email" autocomplete="email" maxlength="254" required>
@@ -683,6 +683,12 @@ function renderReturnsPage(store, page) {
           <div class="returns-orders" data-gifts-list></div>
           <button type="button" class="returns-ghost-btn" data-gifts-login hidden>${t("Send me a sign-in link", "Send meg en innloggingslenke", "Anmeldelink senden", "M'envoyer un lien de connexion")}</button>
           <button type="button" class="returns-ghost-btn" data-gifts-more hidden></button>
+        </section>
+        <section class="returns-gifts returns-recycling" data-recycling aria-labelledby="returns-recycling-heading">
+          <h2 id="returns-recycling-heading" class="returns-section-heading">${t("Recycled shoes", "Resirkulerte sko", "Recycelte Schuhe", "Chaussures recyclées")}</h2>
+          <p class="returns-gift-status" data-recycling-status role="status" hidden></p>
+          <div class="returns-orders" data-recycling-list></div>
+          <a class="returns-ghost-btn" href="${store?.pathPrefix || ""}/pages/recycle/register" data-recycling-new hidden>${t("Recycle a pair", "Resirkuler et par", "Ein Paar recyceln", "Recycler une paire")}</a>
         </section>
         <h2 id="returns-orders-heading" class="returns-section-heading">${t("Your orders", "Bestillingene dine", "Deine Bestellungen", "Vos commandes")}</h2>
         <div class="returns-orders" data-returns-orders></div>

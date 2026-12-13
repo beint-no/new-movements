@@ -53,7 +53,7 @@ function anthropicReply(verdicts) {
 }
 
 // A tiny ReAI Public API: customers, orders, return shipments, tracking and discounts.
-function fakeReai({ trackingStatus = "in_transit" } = {}) {
+function fakeReai({ trackingStatus = "in_transit", existingCustomer = false, sessionEmail = "kari@example.com", emailLinkSession = true, discountStatus = "active" } = {}) {
   const calls = [];
   const handler = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url);
@@ -67,6 +67,12 @@ function fakeReai({ trackingStatus = "in_transit" } = {}) {
     }
     if (url.pathname === "/api/shipments/77/tracking/refresh") return reply({ id: 77, tracking: { status: trackingStatus, carrierUpdatedAt: "2026-12-12T10:00:00Z" } });
     if (url.pathname.endsWith("/commerce/discounts") && init.method === "POST") return reply({ id: "disc-1", code: body.code, endsAt: body.endsAt }, 201);
+    if (url.pathname.endsWith("/commerce/discounts/disc-1")) return reply({ id: "disc-1", status: discountStatus, maxUses: 1, usedCount: discountStatus === "used_up" ? 1 : 0 });
+    if (url.pathname === "/api/customers" && (init.method || "GET") === "GET") return reply({ items: existingCustomer ? [{ id: 4 }] : [] });
+    if (url.pathname === "/api/customers" && init.method === "POST") return reply({ id: 5 }, 201);
+    const session = new Headers(init.headers).get("X-Customer-Session");
+    if (url.pathname === "/site/v1/customer/session") return session === "good" ? reply({ email: sessionEmail, expiresAt: "2027-01-01T00:00:00Z" }) : reply({ error: "expired" }, 401);
+    if (url.pathname === "/site/v1/customer/gift-cards") return emailLinkSession ? reply({ giftCards: [] }) : reply({ error: "link required" }, 403);
     return reply({ error: "unexpected" }, 404);
   };
   return { calls, handler };
@@ -77,7 +83,7 @@ const emails = [];
 /** @type {any[]} Emails to staff (store@), kept apart from customer emails. */
 const staffEmails = [];
 const EMAIL = { send: async (message) => { (message.to === "store@newmovements.com" ? staffEmails : emails).push(message); return { messageId: `m${emails.length}` }; } };
-const env = (db, extra = {}) => ({ DB: db, REAI_API_TOKEN: "test", REAI_SITE_ID: "site-1", RECYCLING_COLLECTION_ID: "shoes", ANTHROPIC_API_KEY: "test", EMAIL, RECYCLING_LABEL_RETRY_MS: 0, ...extra });
+const env = (db, extra = {}) => ({ DB: db, REAI_API_TOKEN: "test", REAI_SITE_TOKEN: "site-test", REAI_SITE_ID: "site-1", RECYCLING_COLLECTION_ID: "shoes", ANTHROPIC_API_KEY: "test", EMAIL, RECYCLING_LABEL_RETRY_MS: 0, ...extra });
 
 test("validation normalizes the form and rejects bad input", () => {
   const { value } = validateSubmission(validBody(2));
@@ -138,7 +144,12 @@ test("full flow: register, label, scan, code", async (t) => {
   assert.equal(created.percentage, 40);
   assert.equal(created.discountCode, null, "no code before the parcel is scanned");
 
-  assert.ok(!reai.calls.some((call) => call.path.startsWith("/api/orders") || call.path.startsWith("/api/customers")), "no customer or order in ReAI");
+  assert.ok(!reai.calls.some((call) => call.path.startsWith("/api/orders")), "no order in ReAI");
+  // A customer record, so the email sign-in link on the customer page works for this person.
+  const customer = reai.calls.find((call) => call.path === "/api/customers" && call.method === "POST")?.body;
+  assert.equal(customer?.email, "kari@example.com");
+  assert.equal(customer?.privateContact, true);
+  assert.equal(customer?.name, "Kari Nordmann");
   const shipment = reai.calls.find((call) => call.path === "/api/shipments/returns").body;
   assert.equal(shipment.sender.phone, "+4791234567");
   assert.match(shipment.reference, /^RECYCLE-RCY-/);
@@ -177,6 +188,52 @@ test("full flow: register, label, scan, code", async (t) => {
   await runRecyclingSchedule(env(db));
   assert.equal(emails.length, 2, "each email is sent once");
   assert.equal(status.discountCode, await recyclingCodeFor(created.id));
+
+  // The customer page: cases for the email the ReAI session has verified, with live code status.
+  const mine = (cookie) => handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling/mine", { headers: cookie ? { Cookie: `reai-customer-session=${cookie}` } : {} }), env(db));
+  assert.equal((await mine(null)).status, 401);
+  assert.equal((await mine("expired")).status, 401);
+  const page = await (await mine("good")).json();
+  assert.equal(page.cases.length, 1);
+  assert.equal(page.cases[0].discountCode, status.discountCode);
+  assert.equal(page.cases[0].codeState, "unused");
+  assert.deepEqual(page.cases[0].models, ["Allrounder", "Raw Loafer Suede"]);
+  assert.match(page.cases[0].statusHash, new RegExp(`^#id=${created.id}&key=${created.key}$`));
+});
+
+test("the customer page shows codes only to email-link sessions and only the signed-in customer's cases", async (t) => {
+  const db = d1();
+  const reaiUsed = fakeReai({ discountStatus: "used_up" });
+  t.mock.method(globalThis, "fetch", reaiUsed.handler);
+  const request = new Request("https://newmovements.com/reai/recycling", {
+    method: "POST",
+    headers: { Origin: "https://newmovements.com", "Content-Type": "application/json" },
+    body: JSON.stringify(validBody(1)),
+  });
+  await handleRecyclingRequest(request, env(db));
+  await runRecyclingSchedule(env(db));
+  const mine = () => handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling/mine", { headers: { Cookie: "reai-customer-session=good" } }), env(db));
+  const used = await (await mine()).json();
+  assert.equal(used.cases[0].codeState, "used");
+
+  t.mock.method(globalThis, "fetch", fakeReai({ emailLinkSession: false }).handler);
+  assert.equal((await mine()).status, 403, "an order-number session does not see codes");
+
+  t.mock.method(globalThis, "fetch", fakeReai({ sessionEmail: "someone.else@example.com" }).handler);
+  assert.deepEqual((await (await mine()).json()).cases, [], "another customer's cases stay hidden");
+});
+
+test("an existing ReAI customer is not created twice", async (t) => {
+  const db = d1();
+  const reai = fakeReai({ existingCustomer: true });
+  t.mock.method(globalThis, "fetch", reai.handler);
+  await handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling", {
+    method: "POST",
+    headers: { Origin: "https://newmovements.com", "Content-Type": "application/json" },
+    body: JSON.stringify(validBody(1)),
+  }), env(db));
+  assert.ok(reai.calls.some((call) => call.path === "/api/customers" && call.method === "GET" && /email=kari%40example.com/.test(call.query)));
+  assert.ok(!reai.calls.some((call) => call.path === "/api/customers" && call.method === "POST"));
 });
 
 test("abroad: DHL with a nominal customs value; unscanned labels expire", async (t) => {
