@@ -74,8 +74,10 @@ function fakeReai({ trackingStatus = "in_transit" } = {}) {
 
 /** @type {any[]} */
 const emails = [];
-const EMAIL = { send: async (message) => { emails.push(message); return { messageId: `m${emails.length}` }; } };
-const env = (db, extra = {}) => ({ DB: db, REAI_API_TOKEN: "test", REAI_SITE_ID: "site-1", RECYCLING_COLLECTION_ID: "shoes", ANTHROPIC_API_KEY: "test", EMAIL, ...extra });
+/** @type {any[]} Emails to staff (store@), kept apart from customer emails. */
+const staffEmails = [];
+const EMAIL = { send: async (message) => { (message.to === "store@newmovements.com" ? staffEmails : emails).push(message); return { messageId: `m${emails.length}` }; } };
+const env = (db, extra = {}) => ({ DB: db, REAI_API_TOKEN: "test", REAI_SITE_ID: "site-1", RECYCLING_COLLECTION_ID: "shoes", ANTHROPIC_API_KEY: "test", EMAIL, RECYCLING_LABEL_RETRY_MS: 0, ...extra });
 
 test("validation normalizes the form and rejects bad input", () => {
   const { value } = validateSubmission(validBody(2));
@@ -120,6 +122,7 @@ test("AI verdicts: approved, rejected, uncertain and failures", async () => {
 test("full flow: register, label, scan, code", async (t) => {
   const db = d1();
   emails.length = 0;
+  staffEmails.length = 0;
   const reai = fakeReai();
   t.mock.method(globalThis, "fetch", reai.handler);
   const request = new Request("https://newmovements.com/reai/recycling", {
@@ -145,6 +148,11 @@ test("full flow: register, label, scan, code", async (t) => {
   assert.equal(emails[0].to, "kari@example.com");
   assert.match(emails[0].text, /70712345678/);
   assert.match(emails[0].text, /pages\/recycle\/status#id=/);
+  // Staff hear about every new case, with a link straight to it in admin.
+  assert.equal(staffEmails.length, 1);
+  assert.match(staffEmails[0].subject, /^Ny resirkulering: RCY-\d{4}-\w+ – Kari Nordmann, 2 par$/);
+  assert.match(staffEmails[0].text, /kunden har fått returlappen/);
+  assert.match(staffEmails[0].text, /https:\/\/newmovements.com\/admin\?q=RCY-/);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM recycling_photos").get().n, 2);
 
   const statusRequest = (key) => new Request("https://newmovements.com/reai/recycling/status", {
@@ -258,4 +266,40 @@ test("Norwegian address suggestions come from Kartverket, with tidy town names",
   assert.match(calls[1], /postnummer=0375/);
   assert.deepEqual(await addressSuggestions(new URL("https://x.test/reai/recycling/address?q=ab"), fakeFetch), []);
   assert.equal(calls.length, 2);
+});
+
+test("a label that fails because the carrier does not answer is retried, and staff are told when we give up", async (t) => {
+  const db = d1();
+  emails.length = 0;
+  staffEmails.length = 0;
+  let failNext = 2;
+  const reai = fakeReai();
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    if (url.pathname === "/api/shipments/returns" && failNext > 0) {
+      failNext--;
+      return new Response(JSON.stringify({ detail: "Kunne ikke nå transportørens pristjeneste. Prøv igjen." }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }
+    return reai.handler(input, init);
+  });
+  const response = await handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling", { method: "POST", headers: { Origin: "https://newmovements.com" }, body: JSON.stringify(validBody(1)) }), env(db));
+  const created = await response.json();
+  // Both attempts in the request failed: the case waits, staff know the system will try again.
+  assert.equal(created.stage, "review");
+  assert.match(staffEmails[0].text, /Systemet prøver igjen av seg selv/);
+  // The scheduled job books it on the next run.
+  const summary = await runRecyclingSchedule(env(db));
+  assert.equal(summary.labelsRetried, 1);
+  assert.equal(db.sqlite.prepare("SELECT status FROM recycling_submissions").get().status, "label_issued");
+  assert.equal(emails.length, 1, "label email after the retry");
+
+  // A label that keeps failing stops after LABEL_MAX_FAILURES, with one email to staff.
+  db.sqlite.prepare("UPDATE recycling_submissions SET status = 'photo_verified', reai_shipment_id = NULL, label_error = 'HTTP 503'").run();
+  failNext = 100;
+  for (let run = 0; run < 4; run++) await runRecyclingSchedule(env(db));
+  const failures = db.sqlite.prepare("SELECT COUNT(*) AS n FROM recycling_events WHERE event_type = 'label_failed'").get().n;
+  assert.equal(failures, 4);
+  const alerts = staffEmails.filter((email) => /^Returlappen feiler/.test(email.subject));
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0].text, /feilet 4 ganger/);
 });

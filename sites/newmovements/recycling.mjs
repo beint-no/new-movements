@@ -16,6 +16,10 @@ export const RECYCLING_CODE_VALID_MONTHS = 24;
 export const RECYCLING_SCAN_DAYS = 30;
 // Days before the scan deadline that customers who have not handed in the parcel get one reminder.
 export const REMINDER_DAYS_BEFORE_DEADLINE = 7;
+// A label request that fails because the carrier did not answer is retried: once in the same request,
+// then by the scheduled job, up to this many failures in all before staff are told.
+export const LABEL_MAX_FAILURES = 4;
+const TRANSIENT_LABEL_ERROR = /pristjeneste|timeout|timed out|HTTP 5\d\d|unavailable|fetch failed|network/i;
 const PHOTO_RETENTION_DAYS = 90;
 const MAX_BODY_BYTES = 4_000_000;
 const MAX_PHOTO_BYTES = 650_000;
@@ -376,7 +380,16 @@ export async function issueReturnLabel(env, db, id, actor = "system") {
   try {
     const requestId = row.label_request_id || crypto.randomUUID();
     if (!row.label_request_id) await updateSubmission(db, id, { label_request_id: requestId });
-    const shipment = await client.post("/api/shipments/returns", returnShipmentRequest(row, requestId));
+    const book = () => client.post("/api/shipments/returns", returnShipmentRequest(row, requestId));
+    let shipment;
+    try {
+      shipment = await book();
+    } catch (error) {
+      if (!TRANSIENT_LABEL_ERROR.test(apiErrorNote(error))) throw error;
+      // The carrier's price service sometimes fails for a moment: wait and try once more with the same request id.
+      await new Promise((resolve) => setTimeout(resolve, Number(env?.RECYCLING_LABEL_RETRY_MS ?? 5000)));
+      shipment = await book();
+    }
     if (shipment.status && !["booked", "booking"].includes(shipment.status)) {
       throw new Error(`Return shipment status ${shipment.status}${shipment.error ? `: ${shipment.error}` : ""}`);
     }
@@ -529,6 +542,45 @@ export function recyclingEmail(row, kind) {
   return { subject, text, html };
 }
 
+/**
+ * Tells staff about a case, by email to store@ with a link straight to it in /admin. Never throws.
+ * @param {"new" | "label_failed"} kind
+ */
+export async function sendStaffEmail(env, db, id, kind) {
+  if (!env?.EMAIL || typeof env.EMAIL.send !== "function") return { ok: false, skipped: true };
+  const row = await loadSubmission(db, id);
+  if (!row) return { ok: false, skipped: true };
+  const adminLink = `${SITE_ORIGIN}/admin?q=${encodeURIComponent(row.reference)}`;
+  const who = `${row.customer_name} (${row.city}, ${row.country_code}) · ${row.pair_count} par`;
+  const subject = kind === "new"
+    ? `Ny resirkulering: ${row.reference} – ${row.customer_name}, ${row.pair_count} par`
+    : `Returlappen feiler: ${row.reference} – ${row.customer_name}`;
+  const lead = kind === "new"
+    ? row.status === "label_issued"
+      ? "Bildene ble godkjent automatisk, og kunden har fått returlappen."
+      : row.status === "photo_rejected"
+        ? "Bildene ble avvist automatisk. Sjekk gjerne at det var riktig."
+        : row.label_error
+          ? "Saken er godkjent, men returlappen kunne ikke lages ennå. Systemet prøver igjen av seg selv."
+          : "Saken venter på at du ser på bildene og godkjenner den."
+    : `Returlappen har feilet ${LABEL_MAX_FAILURES} ganger, og systemet prøver ikke mer. Siste feil: ${row.label_error || "ukjent"}. Prøv igjen i admin, eller kontakt ReAI.`;
+  const lines = [lead, who, row.customer_email];
+  try {
+    await env.EMAIL.send({
+      from: { email: env.RECYCLING_EMAIL_FROM || "store@newmovements.com", name: "New Movements resirkulering" },
+      to: env.RECYCLING_STAFF_EMAIL || "store@newmovements.com",
+      subject,
+      text: [...lines, `Åpne saken: ${adminLink}`].join("\n\n"),
+      html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px">${lines.map((line) => `<p>${escapeEmailHtml(line)}</p>`).join("")}<p><a href="${escapeEmailHtml(adminLink)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none">Åpne saken i admin</a></p></div>`,
+    });
+    await appendEvent(db, id, `staff_${kind}_email_sent`, "system", {});
+    return { ok: true };
+  } catch (error) {
+    await appendEvent(db, id, `staff_${kind}_email_failed`, "system", { error: String(error?.message || error).slice(0, 300) });
+    return { ok: false, error: "email_failed" };
+  }
+}
+
 /** Sends the label or code email once. Without the `EMAIL` binding it is skipped and the status page remains. */
 export async function sendRecyclingEmail(env, db, id, kind, actor = "system") {
   // The reminder has no column of its own: its event in recycling_events marks it as sent.
@@ -613,7 +665,7 @@ export async function runRecyclingSchedule(env, options = {}) {
   const client = publicApi(env);
   if (!db || !client) return { checked: 0 };
   const now = new Date();
-  const summary = { checked: 0, scanned: 0, expired: 0, received: 0, reminded: 0 };
+  const summary = { checked: 0, scanned: 0, expired: 0, received: 0, reminded: 0, labelsRetried: 0 };
   const { results = [] } = await db
     .prepare(`SELECT * FROM recycling_submissions
       WHERE status IN ('label_issued', 'shipped') AND reai_shipment_id IS NOT NULL
@@ -657,6 +709,24 @@ export async function runRecyclingSchedule(env, options = {}) {
     .prepare("SELECT id FROM recycling_submissions WHERE status IN ('shipped', 'received') AND discount_code IS NULL LIMIT 20")
     .all();
   for (const row of missing) await issueRecyclingDiscount(env, db, row.id, "cron");
+  // Labels that failed because the carrier did not answer are tried again; staff hear about it once when we give up.
+  const { results: failedLabels = [] } = await db
+    .prepare(`SELECT s.id, s.label_error,
+        (SELECT COUNT(*) FROM recycling_events e WHERE e.submission_id = s.id AND e.event_type = 'label_failed') AS failures,
+        EXISTS (SELECT 1 FROM recycling_events e WHERE e.submission_id = s.id AND e.event_type = 'staff_label_failed_email_sent') AS alerted
+      FROM recycling_submissions s
+      WHERE s.status = 'photo_verified' AND s.reai_shipment_id IS NULL AND s.label_error IS NOT NULL
+      LIMIT 20`)
+    .all();
+  for (const row of failedLabels) {
+    let failures = Number(row.failures);
+    if (failures < LABEL_MAX_FAILURES && TRANSIENT_LABEL_ERROR.test(String(row.label_error))) {
+      const result = await issueReturnLabel(env, db, row.id, "cron");
+      if (result.ok) { summary.labelsRetried++; continue; }
+      failures++;
+    }
+    if (failures >= LABEL_MAX_FAILURES && !row.alerted) await sendStaffEmail(env, db, row.id, "label_failed");
+  }
   // One reminder per case, 7 days before the scan deadline, while the parcel is still not scanned.
   const { results: due = [] } = await db
     .prepare(`SELECT id FROM recycling_submissions s
@@ -742,6 +812,7 @@ async function submit(request, env, url) {
   } else {
     await updateSubmission(db, id, { ai_verdict: "uncertain", ai_note: check.note });
   }
+  await sendStaffEmail(env, db, id, "new");
   const row = await loadSubmission(db, id);
   return json({ id, key: accessKey, ...publicStatus(row) }, 201);
 }
