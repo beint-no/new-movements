@@ -114,6 +114,12 @@ details[open] summary { margin-bottom: 12px; }
 .search input[type=search] { min-width: 280px; }
 .inline-form input[type=checkbox] { min-width: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--line); }
+.section-nav { display: flex; gap: 20px; }
+.section-nav a { color: var(--muted); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; font-size: 14px; }
+.section-nav a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.summary { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.summary strong { color: var(--ink); }
+.more { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .tab { padding: 10px 16px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; }
 .tab .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 11px; text-align: center; }
 .tab.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
@@ -553,7 +559,7 @@ async function appendRecyclingEvent(db, submissionId, eventType, actor, payload)
 
 /**
  * @param {D1Database} db
- * @param {{ status?: string | null, statuses?: readonly string[], q?: string | null, overdueUnscanned?: boolean, limit?: number, offset?: number }} filters
+ * @param {{ status?: string | null, statuses?: readonly string[], q?: string | null, overdueUnscanned?: boolean, limit?: number, offset?: number, oldestFirst?: boolean }} filters
  */
 async function listSubmissions(db, filters) {
   /** @type {string[]} */
@@ -590,7 +596,7 @@ async function listSubmissions(db, filters) {
       `SELECT ${SUBMISSION_SELECT_COLUMNS}
        FROM recycling_submissions
        ${whereClause}
-       ORDER BY created_at DESC
+       ORDER BY created_at ${filters.oldestFirst ? "ASC" : "DESC"}
        LIMIT ? OFFSET ?`,
     )
     .bind(...binds, limit, offset)
@@ -632,10 +638,23 @@ async function getSubmissionStats(db) {
       .first()
   );
 
+  const totalsRow = /** @type {Record<string, unknown> | null} */ (
+    await db
+      .prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN status IN ('shipped', 'received', 'completed') THEN pair_count ELSE 0 END), 0) AS pairs,
+           COUNT(discount_code) AS codes
+         FROM recycling_submissions`,
+      )
+      .first()
+  );
+
   return {
     total,
     byStatus,
     overdueUnscanned: Number(overdueRow?.["count"] || 0),
+    pairsRecycled: Number(totalsRow?.["pairs"] || 0),
+    codesSent: Number(totalsRow?.["codes"] || 0),
   };
 }
 
@@ -647,7 +666,7 @@ async function getSubmissionStats(db) {
 async function createReaiDiscount(client, siteId, payload) {
   const now = new Date();
   const code = optionalTrimmedString(payload["code"])?.toUpperCase() || generateUniqueRecyclingCode(
-    optionalTrimmedString(payload["prefix"]) || "RESIRK",
+    optionalTrimmedString(payload["prefix"]) || "NM",
   );
   const rawPct = payload["percentage"];
   const percentage = rawPct === undefined || rawPct === null || rawPct === ""
@@ -1009,7 +1028,7 @@ async function disableSubmissionDiscount(db, env, id, actor, nextStatus, customF
  */
 function renderLoginPage(errorMessage) {
   return `<!doctype html>
-<html lang="en">
+<html lang="nb">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1020,14 +1039,14 @@ function renderLoginPage(errorMessage) {
 <body>
   <div class="login-wrap">
     <h1 class="login-title">New Movements Admin</h1>
-    <p class="muted no-margin">Internal Worker workspace (D1 + ReAI Public API). Sign in with the Worker admin token.</p>
+    <p class="muted no-margin">Logg inn med admin-passordet.</p>
     ${errorMessage ? `<div class="banner err">${escapeHtml(errorMessage)}</div>` : ""}
     <form method="post" action="/admin/login" class="stack-sm">
       <label>
-        Admin token
+        Passord
         <input type="password" name="token" autocomplete="current-password" required autofocus>
       </label>
-      <button type="submit">Sign in</button>
+      <button type="submit">Logg inn</button>
     </form>
   </div>
 </body>
@@ -1102,6 +1121,10 @@ function renderRecyclingCase(item, publicApiConfigured) {
 
   /** @type {string[]} */
   const facts = [];
+  if ((status === "submitted" || (status === "photo_verified" && !item.reaiShipmentId)) && item.createdAt) {
+    const days = Math.floor((Date.now() - new Date(String(item.createdAt)).getTime()) / 86_400_000);
+    facts.push(`<span class="${days >= 2 ? "warn-text" : ""}">${days === 0 ? "Kom inn i dag" : days === 1 ? "Har ventet i 1 dag" : `Har ventet i ${days} dager`}</span>`);
+  }
   if (item.labelPrintCode || item.trackingNumber) {
     facts.push(`${escapeHtml(item.carrier === "DHL" ? "DHL" : "PostNord")}${item.labelPrintCode ? ` · kode <strong>${escapeHtml(String(item.labelPrintCode))}</strong>` : ""}${item.trackingNumber ? ` · sporing <code>${escapeHtml(String(item.trackingNumber))}</code>` : ""}`);
   }
@@ -1176,7 +1199,9 @@ function renderRecyclingCase(item, publicApiConfigured) {
 /**
  * @param {{
  *   d1Connected: boolean,
- *   stats: { total: number, byStatus: Record<string, number>, overdueUnscanned: number } | null,
+ *   stats: { total: number, byStatus: Record<string, number>, overdueUnscanned: number, pairsRecycled?: number, codesSent?: number } | null,
+ *   section?: "recycling" | "codes",
+ *   limit?: number,
  *   submissions: ReturnType<typeof serializeSubmission>[],
  *   publicApiConfigured: boolean,
  *   discounts: Record<string, unknown>[],
@@ -1210,15 +1235,32 @@ function renderDashboardPage(model) {
   const submissionCards = model.submissions.length === 0
     ? `<p class="empty">${escapeHtml(emptyText)}</p>`
     : model.submissions.map((item) => renderRecyclingCase(item, model.publicApiConfigured)).join("");
+  const viewCount = (/** @type {string} */ key) => {
+    const view = RECYCLING_VIEWS.find((item) => item.key === key);
+    return !view ? 0 : view.statuses.length ? view.statuses.reduce((sum, status) => sum + (counts[status] || 0), 0) : model.stats?.total || 0;
+  };
+  const summary = model.stats
+    ? `<p class="summary"><strong>${model.stats.pairsRecycled ?? 0}</strong> par resirkulert · <strong>${model.stats.codesSent ?? 0}</strong> koder sendt · <strong>${viewCount("action")}</strong> venter på deg · <strong>${viewCount("customer")}</strong> venter på kunden</p>`
+    : "";
+  const limit = model.limit ?? 50;
+  const moreParams = new URLSearchParams({ view: activeView, ...(model.filters.q ? { q: model.filters.q } : {}), ...(model.filters.status ? { status: model.filters.status } : {}), ...(model.filters.overdueUnscanned ? { overdueUnscanned: "1" } : {}), limit: String(Math.min(200, limit * 2)) });
+  const showMore = model.submissions.length >= limit && limit < 200
+    ? `<p class="more"><a class="btn secondary" href="/admin?${escapeHtml(moreParams.toString())}">Vis flere saker</a> <span class="muted">Viser de ${limit} ${activeView === "action" ? "eldste" : "nyeste"}.</span></p>`
+    : "";
+  const section = model.section || "recycling";
+  const sectionNav = `<nav class="section-nav" aria-label="Admin">
+      <a href="/admin"${section === "recycling" ? ' aria-current="page"' : ""}>Resirkulering</a>
+      <a href="/admin?section=codes"${section === "codes" ? ' aria-current="page"' : ""}>Rabattkoder</a>
+    </nav>`;
 
   // Per-case recycling codes (PANT-XXXX-XXXX) are shown on each case, not mixed with the store's own codes.
   const isRecyclingCode = (/** @type {Record<string, unknown>} */ d) => /^PANT-/i.test(String(d["code"] || ""));
   const storeDiscounts = model.discounts.filter((d) => !isRecyclingCode(d));
   const recyclingCodeCount = model.discounts.length - storeDiscounts.length;
   const discountRows = !model.publicApiConfigured
-    ? `<tr><td colspan="5" class="muted">Attach a scoped <code>REAI_API_TOKEN</code> Worker secret to list and manage ReAI discount codes live.</td></tr>`
+    ? `<tr><td colspan="5" class="muted">ReAI er ikke koblet til (REAI_API_TOKEN mangler), så kodene kan ikke vises.</td></tr>`
     : model.discountsError
-      ? `<tr><td colspan="5" class="muted">Could not load discounts: ${escapeHtml(model.discountsError)}</td></tr>`
+      ? `<tr><td colspan="5" class="muted">Kunne ikke hente kodene fra ReAI: ${escapeHtml(model.discountsError)}</td></tr>`
       : storeDiscounts.length === 0
         ? `<tr><td colspan="5" class="muted">Ingen rabattkoder fra ReAI.</td></tr>`
         : storeDiscounts.slice(0, 50)
@@ -1228,17 +1270,17 @@ function renderDashboardPage(model) {
             const status = String(d["status"] || "");
             const enabled = Boolean(d["enabled"]);
             const pct = d["percentage"] ? `${d["percentage"]}%` : (d["amount"] ? `${d["amount"]}` : "—");
-            const endsAt = d["endsAt"] ? String(d["endsAt"]).slice(0, 10) : "No end";
+            const endsAt = d["endsAt"] ? String(d["endsAt"]).slice(0, 10) : "Ingen sluttdato";
             return `<tr>
               <td><code>${escapeHtml(code)}</code></td>
               <td>${escapeHtml(pct)}</td>
-              <td><span class="pill ${status === "active" ? "ok" : ""}">${escapeHtml(status)}</span></td>
+              <td><span class="pill ${status === "active" ? "ok" : ""}">${escapeHtml({ active: "Aktiv", disabled: "Deaktivert", expired: "Utløpt", scheduled: "Planlagt" }[status] || status)}</span></td>
               <td class="muted">${escapeHtml(endsAt)}</td>
               <td>
                 <form method="post" action="/admin/actions/discount-toggle" class="inline-block">
                   <input type="hidden" name="discountId" value="${escapeHtml(id)}">
                   <input type="hidden" name="enabled" value="${enabled ? "false" : "true"}">
-                  <button type="submit" class="${enabled ? "danger" : "secondary"}">${enabled ? "Disable" : "Enable"}</button>
+                  <button type="submit" class="${enabled ? "danger" : "secondary"}">${enabled ? "Deaktiver" : "Aktiver"}</button>
                 </form>
               </td>
             </tr>`;
@@ -1246,7 +1288,7 @@ function renderDashboardPage(model) {
           .join("");
 
   return `<!doctype html>
-<html lang="en">
+<html lang="nb">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1256,11 +1298,12 @@ function renderDashboardPage(model) {
 </head>
 <body>
   <header>
-    <h1>New Movements · Internal Admin</h1>
+    <h1>New Movements · Admin</h1>
+    ${sectionNav}
     <div class="bar">
-      <a class="btn secondary" href="/">Storefront</a>
+      <a class="btn secondary" href="/">Til nettbutikken</a>
       <form method="post" action="/admin/logout" class="no-margin">
-        <button type="submit" class="secondary">Sign out</button>
+        <button type="submit" class="secondary">Logg ut</button>
       </form>
     </div>
   </header>
@@ -1269,7 +1312,8 @@ function renderDashboardPage(model) {
     ${model.notice ? `<div class="banner ok">${escapeHtml(model.notice)}</div>` : ""}
     ${model.error ? `<div class="banner err">${escapeHtml(model.error)}</div>` : ""}
 
-    <section>
+    ${section === "recycling" ? `<section>
+      ${summary}
       <div class="section-head">
         <h2>Resirkulering</h2>
         <form method="get" action="/admin" class="inline-form search">
@@ -1284,33 +1328,33 @@ function renderDashboardPage(model) {
       </div>
       <nav class="tabs" aria-label="Saker etter steg">${viewTabs}</nav>
       <div class="cases">${submissionCards}</div>
-    </section>
-    <section>
-      <h2>Rabattkoder i ReAI</h2>
-      ${recyclingCodeCount ? `<p class="muted">${recyclingCodeCount} personlige resirkuleringskoder (PANT-…) er holdt utenfor listen. De vises på hver sak over.</p>` : ""}
+      ${showMore}
+    </section>` : `<section>
+      <h2>Butikkens rabattkoder i ReAI</h2>
+      <p class="muted">Kampanje- og partnerkoder. ${recyclingCodeCount ? `${recyclingCodeCount} personlige resirkuleringskoder (PANT-…) er holdt utenfor listen; de står på hver sak under Resirkulering.` : "De personlige resirkuleringskodene står på hver sak under Resirkulering."}</p>
       <div class="card">
         <form method="post" action="/admin/actions/discount-create" class="inline-form">
-          <input type="text" name="code" placeholder="Auto: RESIRK-XXXX-XXXX">
-          <input type="number" name="percentage" value="20" min="0" max="100" aria-label="Percentage">
-          <input type="number" name="validMonths" value="24" min="1" max="60" aria-label="Valid months">
-          <button type="submit"${model.publicApiConfigured ? "" : " disabled"}>Generate discount code</button>
+          <label>Kode <input type="text" name="code" placeholder="Tom = lages automatisk"></label>
+          <label>Rabatt (%) <input type="number" name="percentage" min="1" max="100" required></label>
+          <label>Gyldig (måneder) <input type="number" name="validMonths" value="12" min="1" max="60" required></label>
+          <button type="submit"${model.publicApiConfigured ? "" : " disabled"}>Lag rabattkode</button>
         </form>
       </div>
       <div class="card scroll-x">
         <table>
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Value</th>
+              <th>Kode</th>
+              <th>Rabatt</th>
               <th>Status</th>
-              <th>Ends</th>
-              <th>Action</th>
+              <th>Slutter</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>${discountRows}</tbody>
         </table>
       </div>
-    </section>
+    </section>`}
 
     <details>
       <summary>Systemstatus og manuell sak</summary>
@@ -1321,6 +1365,7 @@ function renderDashboardPage(model) {
           <span class="pill">Site ID: <code>${escapeHtml(model.siteId || "unset")}</code></span>
           ${model.stats ? `<span class="pill">Saker totalt: ${model.stats.total}</span>` : ""}
         </div>
+        <p class="muted">For skript og Claude: JSON-API under <code>/admin/api/</code> (start med <code>/admin/api/health</code>), med <code>Authorization: Bearer</code> og admin-passordet.</p>
         <form method="post" action="/admin/actions/recycling-create" class="stack-sm">
           <p class="muted">Lag en sak for hånd, for eksempel når en kunde leverer sko i butikken.</p>
           <div class="grid-2">
@@ -1343,20 +1388,6 @@ function renderDashboardPage(model) {
       </div>
     </details>
 
-    <details>
-      <summary>Admin JSON API (for Codex / Claude / scripts)</summary>
-      <p class="muted">Send <code>Authorization: Bearer &lt;ADMIN_TOKEN&gt;</code> against any endpoint below:</p>
-      <ul class="muted api-list">
-        <li><code>GET /admin/api/health</code> — D1 + ReAI Public API status and case counts</li>
-        <li><code>GET /admin/api/recycling?status=&amp;q=&amp;overdueUnscanned=1</code> — list recycling submissions</li>
-        <li><code>POST /admin/api/recycling</code> — create case (optional <code>photoBase64</code>/<code>photoMime</code>, optional <code>issueDiscount: true</code>)</li>
-        <li><code>GET /admin/api/recycling/:id</code> — submission details + audit <code>events</code></li>
-        <li><code>PATCH /admin/api/recycling/:id</code> — update status, photo verification, tracking, scan timestamp, notes</li>
-        <li><code>GET /admin/api/recycling/:id/photo</code> — stream stored photo bytes</li>
-        <li><code>POST /admin/api/recycling/:id/disable-discount</code> — disable linked ReAI discount code + record audit event</li>
-        <li><code>GET /admin/api/discounts</code>, <code>POST /admin/api/discounts</code>, <code>PATCH /admin/api/discounts/:discountId</code> — ReAI Public API discounts</li>
-      </ul>
-    </details>
   </main>
 </body>
 </html>`;
@@ -1756,7 +1787,7 @@ export async function handleAdminRequest(request, env, options = {}) {
       if (pathname === "/admin/actions/discount-create") {
         const client = getPublicApiClient(env, options.fetch);
         if (!client || !siteId) {
-          return adminRedirect(request, "/admin?error=" + encodeURIComponent("REAI_API_TOKEN is not configured"));
+          return adminRedirect(request, "/admin?section=codes&error=" + encodeURIComponent("ReAI er ikke koblet til (REAI_API_TOKEN mangler)."));
         }
         const created = await createReaiDiscount(client, siteId, {
           code: form.get("code"),
@@ -1765,14 +1796,14 @@ export async function handleAdminRequest(request, env, options = {}) {
         });
         return adminRedirect(
           request,
-          "/admin?notice=" + encodeURIComponent(`Created ReAI discount code ${created["code"] || ""}`),
+          "/admin?section=codes&notice=" + encodeURIComponent(`Rabattkoden ${created["code"] || ""} er laget i ReAI.`),
         );
       }
 
       if (pathname === "/admin/actions/discount-toggle") {
         const client = getPublicApiClient(env, options.fetch);
         if (!client || !siteId) {
-          return adminRedirect(request, "/admin?error=" + encodeURIComponent("REAI_API_TOKEN is not configured"));
+          return adminRedirect(request, "/admin?section=codes&error=" + encodeURIComponent("ReAI er ikke koblet til (REAI_API_TOKEN mangler)."));
         }
         const discountId = trimOrEmpty(String(form.get("discountId") ?? ""));
         const enabled = form.get("enabled") === "true";
@@ -1784,7 +1815,7 @@ export async function handleAdminRequest(request, env, options = {}) {
         );
         return adminRedirect(
           request,
-          "/admin?notice=" + encodeURIComponent(`${enabled ? "Enabled" : "Disabled"} code ${updated["code"] || discountId}`),
+          "/admin?section=codes&notice=" + encodeURIComponent(`Koden ${updated["code"] || discountId} er ${enabled ? "aktivert" : "deaktivert"}.`),
         );
       }
     } catch (err) {
@@ -1802,6 +1833,8 @@ export async function handleAdminRequest(request, env, options = {}) {
     const overdueUnscanned = url.searchParams.get("overdueUnscanned") === "1";
     // Without a view, open on what needs staff; a search or status filter looks across all cases.
     const requestedView = trimOrEmpty(url.searchParams.get("view") || "");
+    const section = url.searchParams.get("section") === "codes" ? "codes" : "recycling";
+    const listLimit = Math.max(1, Math.min(200, Number(url.searchParams.get("limit")) || 50));
     const view = RECYCLING_VIEWS.find((item) => item.key === requestedView)
       || RECYCLING_VIEWS.find((item) => item.key === (qFilter || statusFilter || overdueUnscanned ? "all" : "action"));
 
@@ -1822,7 +1855,9 @@ export async function handleAdminRequest(request, env, options = {}) {
             statuses: view?.statuses ?? [],
             q: qFilter || null,
             overdueUnscanned,
-            limit: 50,
+            limit: listLimit,
+            // What needs staff is worked oldest first.
+            oldestFirst: view?.key === "action",
           }),
         ]);
         d1Connected = true;
@@ -1837,7 +1872,7 @@ export async function handleAdminRequest(request, env, options = {}) {
     let discounts = [];
     /** @type {string | null} */
     let discountsError = null;
-    if (client && siteId) {
+    if (client && siteId && section === "codes") {
       try {
         const res = await client.get(`/api/sites/${encodeURIComponent(siteId)}/commerce/discounts`);
         discounts = Array.isArray(res) ? /** @type {Record<string, unknown>[]} */ (res) : [];
@@ -1859,6 +1894,8 @@ export async function handleAdminRequest(request, env, options = {}) {
         notice: optionalTrimmedString(url.searchParams.get("notice")),
         error,
         siteId,
+        section,
+        limit: listLimit,
       }),
     );
   }

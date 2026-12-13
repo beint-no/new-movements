@@ -71,13 +71,14 @@ export function renderRecycleRegisterBody(store, models, turnstileSiteKey) {
         "Koden er personlig, gjelder i 24 måneder og brukes i én bestilling.",
         "Der Code ist persönlich, 24 Monate gültig und gilt für eine Bestellung.",
         "Le code est personnel, valable 24 mois et utilisable pour une commande.")}</p>
+      <p class="recycle-jump"><a class="returns-primary-btn" href="#recycle-form">${t("Register your shoes", "Registrer skoene", "Schuhe registrieren", "Enregistrer vos chaussures")}</a></p>
       <ol class="recycle-steps">
         <li>${t("Register each pair with a photo of the logo or name", "Registrer hvert par med et bilde av logoen eller navnet", "Registriere jedes Paar mit einem Foto des Logos oder Namens", "Enregistrez chaque paire avec une photo du logo ou du nom")}</li>
         <li>${t("We email you a free return label, usually within two working days", "Vi sender deg en gratis returlapp på e-post, vanligvis innen to virkedager", "Wir schicken dir ein kostenloses Rücksendeetikett per E-Mail, meist innerhalb von zwei Werktagen", "Nous vous envoyons une étiquette de retour gratuite par e-mail, généralement sous deux jours ouvrés")}</li>
         <li>${t("Drop the parcel off at PostNord or DHL. Your code arrives by email once it has been scanned", "Lever pakken hos PostNord eller DHL. Koden kommer på e-post når den er skannet", "Gib das Paket bei PostNord oder DHL ab. Dein Code kommt per E-Mail, sobald es gescannt wurde", "Déposez le colis chez PostNord ou DHL. Votre code arrive par e-mail dès qu’il a été scanné")}</li>
       </ol>
     </div>
-    <form class="recycle-form" data-recycle-form data-turnstile="${escape(turnstileSiteKey)}" data-turnstile-action="recycle" data-max-pairs="${RECYCLING_MAX_PAIRS}" novalidate>
+    <form class="recycle-form" id="recycle-form" data-recycle-form data-turnstile="${escape(turnstileSiteKey)}" data-turnstile-action="recycle" data-max-pairs="${RECYCLING_MAX_PAIRS}" novalidate>
       <div data-recycle-pairs>${pair}</div>
       <button type="button" class="returns-ghost-btn recycle-add" data-recycle-add>${t("Add another pair", "Legg til et par til", "Weiteres Paar hinzufügen", "Ajouter une autre paire")}</button>
       <p class="recycle-total" data-recycle-total aria-live="polite"></p>

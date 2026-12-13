@@ -1334,6 +1334,9 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .recycle-flow{max-width:760px}
 .recycle-flow [hidden]{display:none!important}
 .recycle-intro p{max-width:62ch;line-height:1.55}
+.recycle-flow h1{hyphens:manual;overflow-wrap:normal}
+.recycle-jump{margin:4px 0 8px}
+#recycle-form{scroll-margin-top:110px}
 .recycle-intro .recycle-terms{font-size:.875em;color:var(--muted,#555);margin-top:-4px}
 .recycle-steps{display:grid;gap:6px;margin:18px 0 28px;padding-left:1.2em;line-height:1.5}
 .recycle-progress{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 22px;padding:0;list-style:none;font-size:.85rem;color:#8a8680}
