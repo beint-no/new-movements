@@ -67,6 +67,11 @@ function initReturnsPortal(portal) {
   const productCache = new Map();
   let currentCustomer = null;
   let currentOrders = [];
+  /** Data the overview at the top is built from; null while a part is still loading. */
+  let overviewRecycling = null;
+  let overviewGiftCards = null;
+  const terms = /** @type {HTMLElement | null} */ (portal.querySelector("[data-returns-terms]"));
+  const overview = /** @type {HTMLElement} */ (portal.querySelector("[data-overview]"));
 
   const formatMoney = (value, currency = "NOK") => {
     const amount = Number(value);
@@ -120,6 +125,11 @@ function initReturnsPortal(portal) {
     giftList.replaceChildren();
     recyclingFetch?.abort();
     recyclingList.replaceChildren();
+    overviewRecycling = null;
+    overviewGiftCards = null;
+    overview.hidden = true;
+    overview.replaceChildren();
+    if (terms) terms.hidden = false;
     if (authView) authView.hidden = false;
     if (signedInView) signedInView.hidden = true;
   }
@@ -129,6 +139,7 @@ function initReturnsPortal(portal) {
     currentCustomer = customer;
     currentOrders = orders;
     if (authView) authView.hidden = true;
+    if (terms) terms.hidden = true;
     if (signedInView) signedInView.hidden = false;
     if (customerEmailEl) {
       customerEmailEl.textContent = customer?.name
@@ -136,6 +147,7 @@ function initReturnsPortal(portal) {
         : (customer?.email || "");
     }
     renderOrders(orders);
+    renderOverview();
     if (loadGifts) {
       void loadGiftCards();
       void loadRecycling();
@@ -199,6 +211,37 @@ function initReturnsPortal(portal) {
       </article>`;
   }
 
+  // What needs the customer or is worth money, before the details: unused codes, a parcel to hand
+  // in, orders on the way, gift card balance.
+  function renderOverview() {
+    const items = [];
+    for (const item of overviewRecycling || []) {
+      if (item.codeState === "unused" && item.discountCode) {
+        items.push(`<li><span>${escapeHtml(t(`You have an unused discount code: ${item.discountPercentage ?? item.percentage} % off shoes`, `Du har en ubrukt rabattkode: ${item.discountPercentage ?? item.percentage} % på sko`, `Du hast einen unbenutzten Rabattcode: ${item.discountPercentage ?? item.percentage} % auf Schuhe`, `Vous avez un code de réduction inutilisé : ${item.discountPercentage ?? item.percentage} % sur les chaussures`))}</span><a class="returns-primary-btn" href="${escapeHtml(`${prefix}/collections/all?code=${encodeURIComponent(item.discountCode)}`)}">${escapeHtml(t("Shop shoes", "Handle sko", "Schuhe shoppen", "Acheter"))}</a></li>`);
+      } else if (item.stage === "label") {
+        const by = item.scanDeadlineAt ? formatDate(item.scanDeadlineAt) : "";
+        items.push(`<li><span>${escapeHtml(by ? t(`Your recycling label is waiting. Hand in the parcel by ${by}`, `Returlappen for resirkulering venter. Lever pakken innen ${by}`, `Dein Recycling-Etikett wartet. Gib das Paket bis ${by} ab`, `Votre étiquette de recyclage vous attend. Déposez le colis avant le ${by}`) : t("Your recycling label is waiting", "Returlappen for resirkulering venter", "Dein Recycling-Etikett wartet", "Votre étiquette de recyclage vous attend"))}</span><a class="returns-ghost-btn" href="${escapeHtml(`${prefix}/pages/recycle/status${item.statusHash || ""}`)}">${escapeHtml(t("Show label", "Vis returlapp", "Etikett zeigen", "Voir l’étiquette"))}</a></li>`);
+      }
+    }
+    for (const order of currentOrders || []) {
+      const moving = (order.shipments || []).find((shipment) => ["in_transit", "out_for_delivery", "ready_for_pickup"].includes(String(shipment.trackingStatus || "").toLowerCase()));
+      if (!moving) continue;
+      const pickup = String(moving.trackingStatus).toLowerCase() === "ready_for_pickup";
+      const text = pickup
+        ? t(`Order ${order.orderNumber} is ready for pickup`, `Bestilling ${order.orderNumber} kan hentes`, `Bestellung ${order.orderNumber} liegt zur Abholung bereit`, `La commande ${order.orderNumber} est prête à être retirée`)
+        : t(`Order ${order.orderNumber} is on its way`, `Bestilling ${order.orderNumber} er på vei`, `Bestellung ${order.orderNumber} ist unterwegs`, `La commande ${order.orderNumber} est en route`);
+      items.push(`<li><span>${escapeHtml(text)}</span>${moving.trackingUrl ? `<a class="returns-ghost-btn" href="${escapeHtml(moving.trackingUrl)}" target="_blank" rel="noopener">${escapeHtml(t("Track", "Spor", "Verfolgen", "Suivre"))} ↗</a>` : ""}</li>`);
+    }
+    const balances = (overviewGiftCards || []).filter((card) => card.status === "ACTIVE" && Number(card.balance) > 0);
+    if (balances.length) {
+      const currency = balances[0].currency;
+      const total = balances.filter((card) => card.currency === currency).reduce((sum, card) => sum + Number(card.balance), 0);
+      items.push(`<li><span>${escapeHtml(t(`Gift card balance: ${formatMoney(total, currency)}`, `Saldo på gavekort: ${formatMoney(total, currency)}`, `Guthaben auf Geschenkkarten: ${formatMoney(total, currency)}`, `Solde des cartes cadeaux : ${formatMoney(total, currency)}`))}</span><a class="returns-ghost-btn" href="#returns-gifts-heading">${escapeHtml(t("See gift cards", "Se gavekort", "Geschenkkarten ansehen", "Voir les cartes"))}</a></li>`);
+    }
+    overview.replaceChildren(...parseFragmentNodes(items.length ? `<ul class="returns-overview-list">${items.join("")}</ul>` : ""));
+    overview.hidden = !items.length;
+  }
+
   async function loadRecycling() {
     recyclingFetch?.abort();
     const controller = new AbortController();
@@ -219,6 +262,8 @@ function initReturnsPortal(portal) {
       }
       if (!response.ok) throw new Error("Recycling unavailable");
       const { cases } = await response.json();
+      overviewRecycling = cases || [];
+      renderOverview();
       recyclingList.append(...parseFragmentNodes((cases || []).map(recyclingCardHtml).join("")));
       recyclingMessage(recyclingList.childElementCount ? "" : t("You have not recycled any shoes with us yet. Every pair you send back gives 20 % off new shoes.", "Du har ikke resirkulert sko hos oss ennå. Hvert par du sender tilbake, gir 20 % rabatt på nye sko.", "Du hast noch keine Schuhe bei uns recycelt. Jedes Paar, das du zurückschickst, bringt 20 % Rabatt auf neue Schuhe.", "Vous n’avez encore recyclé aucune paire chez nous. Chaque paire renvoyée vous donne 20 % de réduction sur de nouvelles chaussures."));
       recyclingNew.hidden = false;
@@ -306,7 +351,12 @@ function initReturnsPortal(portal) {
       const { giftCards, nextOffset } = await response.json();
       if (controller.signal.aborted) return;
       giftList.append(...parseFragmentNodes(giftCards.map(giftCardHtml).join("")));
-      giftMessage(giftList.childElementCount ? "" : t("You have no gift cards from online purchases.", "Du har ingen gavekort fra kjøp i nettbutikken.", "Du hast keine Geschenkkarten aus Online-Käufen.", "Vous n’avez aucune carte cadeau issue d’achats en ligne."));
+      overviewGiftCards = [...(offset ? overviewGiftCards || [] : []), ...giftCards];
+      renderOverview();
+      giftMessage("");
+      if (!giftList.childElementCount) {
+        giftList.append(...parseFragmentNodes(`<p class="returns-empty">${escapeHtml(t("You have no gift cards from online purchases.", "Du har ingen gavekort fra kjøp i nettbutikken.", "Du hast keine Geschenkkarten aus Online-Käufen.", "Vous n’avez aucune carte cadeau issue d’achats en ligne."))} <a href="${escapeHtml(`${prefix}/pages/gift-cards`)}">${escapeHtml(t("Give a gift card →", "Gi bort et gavekort →", "Geschenkkarte verschenken →", "Offrir une carte cadeau →"))}</a></p>`));
+      }
       if (nextOffset != null) {
         giftOffset = nextOffset;
         giftMore.textContent = t("Show more gift cards", "Vis flere gavekort", "Weitere Geschenkkarten anzeigen", "Afficher plus de cartes cadeaux");
@@ -833,7 +883,7 @@ function initReturnsPortal(portal) {
     if (!ordersContainer) return;
     if (!orders.length) {
       ordersContainer.replaceChildren(
-        h("p", { class: "returns-empty" }, t("We could not find any orders for this email address.", "Vi fant ingen bestillinger for denne e-postadressen.", "Wir konnten keine Bestellungen für diese E-Mail-Adresse finden.", "Nous n’avons trouvé aucune commande pour cette adresse e-mail.")),
+        h("p", { class: "returns-empty" }, t("No online orders for this email address yet. ", "Ingen bestillinger på nett for denne e-postadressen ennå. ", "Noch keine Online-Bestellungen für diese E-Mail-Adresse. ", "Aucune commande en ligne pour cette adresse e-mail pour l’instant. "), h("a", { href: `${prefix}/collections/all` }, t("See the shoes →", "Se skoene →", "Schuhe ansehen →", "Voir les chaussures →"))),
       );
       return;
     }
@@ -1359,8 +1409,8 @@ function initReturnsPortal(portal) {
         return;
       }
       setAuthMessage(t(
-        "Check your email. If we found orders for this address, we’ve sent a one-time sign-in link valid for 30 minutes.",
-        "Sjekk e-posten din. Hvis vi fant bestillinger for denne adressen, har vi sendt en engangslenke som er gyldig i 30 minutter.", "Prüfe dein E-Mail-Postfach. Falls wir Bestellungen für diese Adresse gefunden haben, haben wir dir einen einmaligen Anmeldelink gesendet, der 30 Minuten gültig ist.", "Consultez votre boîte e-mail. Si nous avons trouvé des commandes pour cette adresse, nous vous avons envoyé un lien de connexion à usage unique, valable 30 minutes.",
+        "Check your email. If you have shopped or recycled with us using this address, we’ve sent a one-time sign-in link valid for 30 minutes.",
+        "Sjekk e-posten din. Har du handlet eller resirkulert hos oss med denne adressen, har vi sendt en engangslenke som er gyldig i 30 minutter.", "Prüfe dein E-Mail-Postfach. Wenn du mit dieser Adresse bei uns eingekauft oder recycelt hast, haben wir dir einen einmaligen Anmeldelink gesendet, der 30 Minuten gültig ist.", "Consultez votre boîte e-mail. Si vous avez acheté ou recyclé chez nous avec cette adresse, nous vous avons envoyé un lien de connexion à usage unique, valable 30 minutes.",
       ), false);
     } catch {
       setAuthMessage(t("Connection error. Please try again.", "Tilkoblingsfeil. Prøv igjen.", "Verbindungsfehler. Bitte versuche es erneut.", "Erreur de connexion. Veuillez réessayer."), true);
@@ -1372,7 +1422,7 @@ function initReturnsPortal(portal) {
   logoutBtn?.addEventListener("click", async () => {
     await fetch(apiUrl("/reai/customer/logout"), { method: "POST", credentials: "same-origin" }).catch(() => null);
     showSignedOut();
-    showAuthMode("order");
+    showAuthMode("link");
   });
 
   const url = new URL(window.location.href);

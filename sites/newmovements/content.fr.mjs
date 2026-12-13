@@ -25,10 +25,10 @@ export const CONTENT_PAGES = {
     copy: `<div class="contact-layout"><img src="/brand-assets/contact-store.jpg" alt="L’équipe New Movements devant la boutique d’Oslo" width="1600" height="1067" loading="eager" decoding="async"><div class="contact-details"><h2>Boutique à Oslo</h2><p>Rendez-vous au NM Community Center, chez Steen &amp; Strøm, le plus ancien grand magasin du monde, pour découvrir nos produits et prendre part au chemin vers un avenir circulaire.</p><p>Nous avons hâte de vous accueillir !</p><address><strong>NM Community Center</strong><br>Steen &amp; Strøm, 1er étage<br>Nedre Slottsgate 8<br>0157 Oslo, Norvège</address><p class="contact-actions"><a href="https://maps.app.goo.gl/JyTiyQNqa8r14vX38" rel="external">⌖ Itinéraire</a><a href="mailto:store@newmovements.com">◌ Nous contacter</a></p><h2>Service client</h2><p>Pour toute question sur les pointures, la livraison, les retours ou une commande, écrivez-nous à <a href="mailto:store@newmovements.com">store@newmovements.com</a> ou passez à la boutique. Vous pouvez aussi utiliser « Besoin d’aide ? » en bas de chaque page.</p><p class="contact-company">New Movements AS · Org. : 920 443 664</p></div></div>`,
   },
   "/pages/returns": {
-    title: "Retours et échanges de chaussures",
-    eyebrow: "Retours",
-    heading: "Assurez-vous que l’ajustement est le bon.",
-    copy: `<p>Retours gratuits sous 30 jours et échanges gratuits. Essayez vos chaussures à l’intérieur et conservez-les à l’état neuf, avec leur emballage d’origine, jusqu’à être certain de l’ajustement. Identifiez-vous ci-dessous avec votre adresse e-mail et votre numéro de commande pour enregistrer un retour ou un échange contre une autre pointure ou un autre modèle — les commandes en Norvège reçoivent immédiatement un code QR de retour PostNord, sans imprimante.</p><p><a href="/policies/refund-policy">Lire la politique de remboursement →</a></p>`,
+    title: "Mon compte : commandes, retours et échanges",
+    eyebrow: "",
+    heading: "Mon compte",
+    copy: `<p>Consultez vos commandes, retournez ou échangez des chaussures, et retrouvez vos cartes cadeaux et vos codes de réduction issus du recyclage.</p>`,
   },
   "/pages/terms-and-conditions": {
     title: "Conditions générales de vente",
