@@ -215,6 +215,10 @@ test("emails follow the shopper's language and escape HTML", () => {
   const code = recyclingEmail({ ...row, locale: "nb-NO", discount_code: "PANT-AAAA-BBBB", discount_percentage: 40, discount_expires_at: "2028-12-12T00:00:00Z" }, "code");
   assert.match(code.subject, /40 %/);
   assert.match(code.text, /PANT-AAAA-BBBB/);
+  // The code email leads with shopping; the link carries the code for checkout.
+  assert.match(code.html, /<a href="https:\/\/newmovements.com\/nb\/collections\/all\?code=PANT-AAAA-BBBB" style="[^"]*background:#111[^"]*">Se sko med koden din<\/a>/);
+  assert.match(code.text, /Koden legges til i kassen/);
+  assert.ok(!label.html.includes("collections/all?code="));
 });
 
 test("cross-site posts are refused", async () => {
