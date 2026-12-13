@@ -110,3 +110,26 @@ test("the Norwegian storefront renders no English interface copy", () => {
     assert.deepEqual(englishPhrases(html), [], `English copy on /nb${path}`);
   }
 });
+
+test("the Christmas bands change by date, and DHL shows only when ReAI offers it in Norway", async () => {
+  const { promoMarquee } = await import("../storefront.mjs");
+  const { translator } = await import("../locales.mjs");
+  const t = translator("nb-NO");
+  const store = (carriers) => ({
+    locale: "nb-NO", currency: "NOK", countryCode: "NO", marketHandle: "default",
+    markets: [{ handle: "default", currency: "NOK", shippingMethods: carriers.map((carrier) => ({ carrier, countries: ["NO"], amount: 0 })) }],
+  });
+  const lines = (html) => [...new Set([...html.matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]))];
+  const at = (iso) => Date.parse(iso);
+
+  assert.deepEqual(lines(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-14T12:00:00Z"))), [
+    "Bestill innen 17. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko",
+  ]);
+  assert.deepEqual(lines(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-17T12:00:00Z"))), ["Bestill innen 17. desember for levering før jul"]);
+  const late = ["Gavekort på e-post rett etter betaling – rekker frem til jul", "Handle julegaven i butikken vår på Steen &amp; Strøm i Oslo"];
+  assert.deepEqual(lines(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-19T12:00:00Z"))), late);
+  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-19T12:00:00Z"))), ["Bestill med DHL Express innen 21. desember for levering før jul", ...late]);
+  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-22T12:00:00Z"))), late);
+  assert.equal(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-25T12:00:00Z")), "");
+  assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-19T12:00:00Z")), /Avgifter og toll inkludert/);
+});
