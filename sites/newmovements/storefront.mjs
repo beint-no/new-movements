@@ -53,7 +53,8 @@ const NAV_HINTS = [
 ];
 const NON_INDEXABLE_PATHS = new Set(["/cart", "/search", "/checkout", "/order/complete", "/404.html", "/pages/recycle/status"]);
 // The newsletter pop-up must never cover the bag or checkout buttons.
-const NO_POPUP_PATHS = new Set(["/pages/join", "/cart", "/checkout", "/order/complete"]);
+// No newsletter popup where it would cover a form or a task: joining, the bag, checkout and the recycling pages.
+const NO_POPUP_PATHS = new Set(["/pages/join", "/cart", "/checkout", "/order/complete", "/pages/recycle/register", "/pages/recycle/status"]);
 const STATIC_PATHS = [
   "/", "/collections", "/cart", "/search", "/pages/evensen-story", "/pages/our-philosophy",
   "/pages/recycle", "/pages/recycle/register", "/pages/recycle/status", "/pages/materials", "/pages/contact-us", "/pages/returns",
