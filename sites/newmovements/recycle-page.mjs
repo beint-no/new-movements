@@ -74,7 +74,7 @@ export function renderRecycleRegisterBody(store, models, turnstileSiteKey) {
       <p class="recycle-jump"><a class="returns-primary-btn" href="#recycle-form">${t("Register your shoes", "Registrer skoene", "Schuhe registrieren", "Enregistrer vos chaussures")}</a></p>
       <ol class="recycle-steps">
         <li>${t("Register each pair with a photo of the logo or name", "Registrer hvert par med et bilde av logoen eller navnet", "Registriere jedes Paar mit einem Foto des Logos oder Namens", "Enregistrez chaque paire avec une photo du logo ou du nom")}</li>
-        <li>${t("We email you a free return label, usually within two working days", "Vi sender deg en gratis returlapp på e-post, vanligvis innen to virkedager", "Wir schicken dir ein kostenloses Rücksendeetikett per E-Mail, meist innerhalb von zwei Werktagen", "Nous vous envoyons une étiquette de retour gratuite par e-mail, généralement sous deux jours ouvrés")}</li>
+        <li>${t("We email you a free return label, usually within 1–2 working days", "Vi sender deg en gratis returlapp på e-post, vanligvis innen 1–2 virkedager", "Wir schicken dir ein kostenloses Rücksendeetikett per E-Mail, meist innerhalb von 1–2 Werktagen", "Nous vous envoyons une étiquette de retour gratuite par e-mail, généralement sous 1 à 2 jours ouvrés")}</li>
         <li>${t("Drop the parcel off at PostNord or DHL. Your code arrives by email once it has been scanned", "Lever pakken hos PostNord eller DHL. Koden kommer på e-post når den er skannet", "Gib das Paket bei PostNord oder DHL ab. Dein Code kommt per E-Mail, sobald es gescannt wurde", "Déposez le colis chez PostNord ou DHL. Votre code arrive par e-mail dès qu’il a été scanné")}</li>
       </ol>
     </div>
