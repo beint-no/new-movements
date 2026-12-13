@@ -138,7 +138,7 @@ test("rejects unauthenticated requests and authenticates via login cookie + Bear
     assert.equal(dashboardRes?.status, 200);
     assert.equal(dashboardRes?.headers.get("X-Robots-Tag"), "noindex, nofollow");
     const html = await dashboardRes?.text();
-    assert.match(html || "", /New Movements · Internal Admin/);
+    assert.match(html || "", /New Movements · Admin/);
     assert.match(html || "", /Database: Tilkoblet/);
 
     // Cookie-based mutation rejects cross-origin CSRF
@@ -395,6 +395,17 @@ test("recycling overview groups cases by who acts next, with steps, photos and a
   assert.match(action, /Kunde RCY-2/);
   assert.doesNotMatch(action, /Kunde RCY-3/);
   assert.match(action, /Godkjenn og send returlapp/);
+  // Overview line, waiting time, oldest first; the store's discount codes live on their own tab.
+  assert.match(action, /<strong>0<\/strong> par resirkulert · <strong>0<\/strong> koder sendt · <strong>2<\/strong> venter på deg · <strong>1<\/strong> venter på kunden/);
+  assert.match(action, /Kom inn i dag/);
+  assert.ok(action.indexOf("Kunde RCY-1") < action.indexOf("Kunde RCY-2"), "oldest first in Venter på deg");
+  assert.doesNotMatch(action, /Butikkens rabattkoder/);
+  assert.doesNotMatch(action, /Admin JSON API/);
+  const codesPage = await get("?section=codes");
+  assert.match(codesPage, /<a href="\/admin\?section=codes" aria-current="page">Rabattkoder<\/a>/);
+  assert.match(codesPage, /Butikkens rabattkoder i ReAI/);
+  assert.match(codesPage, /<input type="number" name="percentage" min="1" max="100" required>/);
+  assert.doesNotMatch(codesPage, /Kunde RCY-1/);
   assert.match(action, /<img src="\/admin\/api\/recycling\/a1\/photo\?pair=1"/);
   assert.match(action, /Fraktselskapet svarte ikke\. Prøv igjen om litt\./);
   assert.match(action, /Prøv returlappen igjen/);
