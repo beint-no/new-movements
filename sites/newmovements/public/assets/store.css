@@ -1343,7 +1343,7 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .recycle-progress li.done::before{background:currentColor}
 .recycle-progress li.next{color:var(--ink);font-weight:600}
 .recycle-finder,.recycle-parcel{line-height:1.5}
-.recycle-finder a,.recycle-parcel a{color:inherit}
+.recycle-finder a,.recycle-parcel a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .recycle-form{display:grid;gap:20px}
 .recycle-form fieldset{display:grid;gap:14px;margin:0;padding:18px;border:1px solid #ddd}
 .recycle-form legend{padding:0 6px;font-weight:600}
