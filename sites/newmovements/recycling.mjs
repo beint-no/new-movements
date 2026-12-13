@@ -14,6 +14,8 @@ export const RECYCLING_PERCENT_PER_PAIR = 20;
 export const RECYCLING_MAX_PAIRS = 5;
 export const RECYCLING_CODE_VALID_MONTHS = 24;
 export const RECYCLING_SCAN_DAYS = 30;
+// Days before the scan deadline that customers who have not handed in the parcel get one reminder.
+export const REMINDER_DAYS_BEFORE_DEADLINE = 7;
 const PHOTO_RETENTION_DAYS = 90;
 const MAX_BODY_BYTES = 4_000_000;
 const MAX_PHOTO_BYTES = 650_000;
@@ -462,6 +464,36 @@ export function recyclingEmail(row, kind) {
       `Sobald das Paket gescannt wurde, bekommst du einen persönlichen Code über ${recyclingPercentage(row.pair_count)} % Rabatt auf Schuhe. Bitte gib es bis zum ${formatEmailDate(row.scan_deadline_at, locale)} ab.`,
       `Dès que le colis aura été scanné, vous recevrez un code personnel de ${recyclingPercentage(row.pair_count)} % de réduction sur les chaussures. Merci de le déposer avant le ${formatEmailDate(row.scan_deadline_at, locale)}.`,
     ));
+  } else if (kind === "reminder") {
+    const deadline = formatEmailDate(row.scan_deadline_at, locale);
+    const percent = recyclingPercentage(row.pair_count);
+    subject = t(`Reminder: hand in your shoes by ${deadline}`, `Påminnelse: lever skoene innen ${deadline}`, `Erinnerung: Gib deine Schuhe bis zum ${deadline} ab`, `Rappel : déposez vos chaussures avant le ${deadline}`);
+    lines.push(t(`Hi ${name},`, `Hei ${name},`, `Hallo ${name},`, `Bonjour ${name},`));
+    lines.push(t(
+      `Your free return label is valid until ${deadline}. Hand in the parcel before then and you get a personal code for ${percent}% off shoes.`,
+      `Den gratis returlappen din gjelder til ${deadline}. Lever pakken før det, så får du en personlig kode på ${percent} % rabatt på sko.`,
+      `Dein kostenloses Rücksendeetikett gilt bis zum ${deadline}. Gib das Paket vorher ab, dann bekommst du einen persönlichen Code über ${percent} % Rabatt auf Schuhe.`,
+      `Votre étiquette de retour gratuite est valable jusqu’au ${deadline}. Déposez le colis avant cette date et recevez un code personnel de ${percent} % de réduction sur les chaussures.`,
+    ));
+    lines.push(row.label_print_code
+      ? t(
+        `Show this code at a PostNord service point. They print the label for you: ${row.label_print_code}`,
+        `Vis denne koden hos PostNord. De skriver ut lappen for deg: ${row.label_print_code}`,
+        `Zeige diesen Code bei PostNord vor. Dort wird das Etikett für dich gedruckt: ${row.label_print_code}`,
+        `Présentez ce code dans un point PostNord, l’étiquette y sera imprimée : ${row.label_print_code}`,
+      )
+      : t(
+        "Your label is on your recycling page.",
+        "Returlappen ligger på resirkuleringssiden din.",
+        "Dein Etikett findest du auf deiner Recycling-Seite.",
+        "Votre étiquette se trouve sur votre page de recyclage.",
+      ));
+    lines.push(t(
+      "Already handed it in? Then you can ignore this email. The code comes as soon as the parcel has been scanned.",
+      "Har du allerede levert den? Da kan du se bort fra denne e-posten. Koden kommer så snart pakken er skannet.",
+      "Schon abgegeben? Dann kannst du diese E-Mail ignorieren. Der Code kommt, sobald das Paket gescannt wurde.",
+      "Déjà déposé ? Vous pouvez ignorer cet e-mail. Le code arrive dès que le colis est scanné.",
+    ));
   } else {
     subject = t(`Your ${row.discount_percentage}% code – thank you for recycling`, `Koden din på ${row.discount_percentage} % – takk for at du resirkulerer`, `Dein Code über ${row.discount_percentage} % – danke fürs Recyceln`, `Votre code de ${row.discount_percentage} % – merci d’avoir recyclé`);
     lines.push(t(`Hi ${name},`, `Hei ${name},`, `Hallo ${name},`, `Bonjour ${name},`));
@@ -499,9 +531,14 @@ export function recyclingEmail(row, kind) {
 
 /** Sends the label or code email once. Without the `EMAIL` binding it is skipped and the status page remains. */
 export async function sendRecyclingEmail(env, db, id, kind, actor = "system") {
-  const column = kind === "label" ? "label_email_sent_at" : "code_email_sent_at";
+  // The reminder has no column of its own: its event in recycling_events marks it as sent.
+  const column = kind === "label" ? "label_email_sent_at" : kind === "code" ? "code_email_sent_at" : null;
   const row = await loadSubmission(db, id);
-  if (!row || row[column] || !row.customer_email) return { ok: false, skipped: true };
+  if (!row || (column && row[column]) || !row.customer_email) return { ok: false, skipped: true };
+  if (!column) {
+    const sent = await db.prepare("SELECT 1 FROM recycling_events WHERE submission_id = ? AND event_type = ?").bind(id, `${kind}_email_sent`).first();
+    if (sent) return { ok: false, skipped: true };
+  }
   if (!env?.EMAIL || typeof env.EMAIL.send !== "function") return { ok: false, skipped: true };
   try {
     const message = recyclingEmail(row, kind);
@@ -513,7 +550,7 @@ export async function sendRecyclingEmail(env, db, id, kind, actor = "system") {
       text: message.text,
       html: message.html,
     });
-    await updateSubmission(db, id, { [column]: nowIso() });
+    if (column) await updateSubmission(db, id, { [column]: nowIso() });
     await appendEvent(db, id, `${kind}_email_sent`, actor, {});
     return { ok: true };
   } catch (error) {
@@ -576,7 +613,7 @@ export async function runRecyclingSchedule(env, options = {}) {
   const client = publicApi(env);
   if (!db || !client) return { checked: 0 };
   const now = new Date();
-  const summary = { checked: 0, scanned: 0, expired: 0, received: 0 };
+  const summary = { checked: 0, scanned: 0, expired: 0, received: 0, reminded: 0 };
   const { results = [] } = await db
     .prepare(`SELECT * FROM recycling_submissions
       WHERE status IN ('label_issued', 'shipped') AND reai_shipment_id IS NOT NULL
@@ -620,6 +657,18 @@ export async function runRecyclingSchedule(env, options = {}) {
     .prepare("SELECT id FROM recycling_submissions WHERE status IN ('shipped', 'received') AND discount_code IS NULL LIMIT 20")
     .all();
   for (const row of missing) await issueRecyclingDiscount(env, db, row.id, "cron");
+  // One reminder per case, 7 days before the scan deadline, while the parcel is still not scanned.
+  const { results: due = [] } = await db
+    .prepare(`SELECT id FROM recycling_submissions s
+      WHERE status = 'label_issued' AND scan_deadline_at > ? AND scan_deadline_at <= ?
+        AND NOT EXISTS (SELECT 1 FROM recycling_events e WHERE e.submission_id = s.id AND e.event_type = 'reminder_email_sent')
+      LIMIT 20`)
+    .bind(now.toISOString(), addDays(now, REMINDER_DAYS_BEFORE_DEADLINE))
+    .all();
+  for (const row of due) {
+    const sent = await sendRecyclingEmail(env, db, row.id, "reminder", "cron");
+    if (sent.ok) summary.reminded++;
+  }
   await db
     .prepare(`DELETE FROM recycling_photos WHERE submission_id IN (
       SELECT id FROM recycling_submissions

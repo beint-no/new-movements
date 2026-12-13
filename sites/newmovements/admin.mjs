@@ -499,6 +499,7 @@ function serializeSubmission(row) {
     labelPrintCode: row["label_print_code"] ?? null,
     labelEmailSentAt: row["label_email_sent_at"] ?? null,
     codeEmailSentAt: row["code_email_sent_at"] ?? null,
+    reminderEmailSentAt: row["reminder_email_sent_at"] ?? null,
     createdAt: row["created_at"] ?? null,
     updatedAt: row["updated_at"] ?? null,
   };
@@ -529,6 +530,7 @@ const SUBMISSION_SELECT_COLUMNS = `
   scan_deadline_at, parcel_scanned_at, staff_notes,
   phone, pair_count, pairs_json, ai_verdict, ai_note, label_error, return_label_format, tracking_status,
   label_print_code, label_email_sent_at, code_email_sent_at,
+  (SELECT MAX(e.created_at) FROM recycling_events e WHERE e.submission_id = recycling_submissions.id AND e.event_type = 'reminder_email_sent') AS reminder_email_sent_at,
   created_at, updated_at
 `;
 
@@ -1112,6 +1114,7 @@ function renderRecyclingCase(item, publicApiConfigured) {
     facts.push(`Rabattkode <code>${escapeHtml(String(item.discountCode))}</code> · ${escapeHtml(String(item.discountPercentage ?? percent))} %${item.discountExpiresAt ? ` · gyldig til ${escapeHtml(osloTime(item.discountExpiresAt).slice(0, 10))}` : ""}${item.discountDisabledAt ? ` · <span class="err-text">deaktivert</span>` : ""}`);
   }
   if (item.labelEmailSentAt) facts.push(`E-post med returlapp sendt ${escapeHtml(osloTime(item.labelEmailSentAt))}`);
+  if (item.reminderEmailSentAt) facts.push(`Påminnelse om fristen sendt ${escapeHtml(osloTime(item.reminderEmailSentAt))}`);
   if (item.codeEmailSentAt) facts.push(`E-post med kode sendt ${escapeHtml(osloTime(item.codeEmailSentAt))}`);
   if (item.staffNotes) facts.push(`Notat: ${escapeHtml(String(item.staffNotes))}`);
 
