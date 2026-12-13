@@ -44,7 +44,7 @@ async function shrinkPhoto(file) {
 const errorText = {
   missing_fields: () => t('Please fill in all required fields.', 'Fyll ut alle feltene som må være med.', 'Bitte fülle alle Pflichtfelder aus.', 'Veuillez remplir tous les champs obligatoires.'),
   invalid_email: () => t('Please check the email address.', 'Sjekk e-postadressen.', 'Bitte prüfe die E-Mail-Adresse.', 'Veuillez vérifier l’adresse e-mail.'),
-  invalid_phone: () => t('Write the mobile number with country code, for example +47 912 34 567.', 'Skriv mobilnummeret med landskode, for eksempel +47 912 34 567.', 'Gib die Handynummer mit Ländervorwahl an, z. B. +49 151 2345678.', 'Indiquez le numéro avec l’indicatif, par exemple +33 6 12 34 56 78.'),
+  invalid_phone: () => t('Check the mobile number. If the country code is missing, add it, for example +46 70 123 45 67.', 'Sjekk mobilnummeret. Bor du utenfor Norge, skriv det med landskode, for eksempel +46 70 123 45 67.', 'Prüf die Handynummer. Fehlt die Ländervorwahl, ergänze sie, z. B. +49 151 2345678.', 'Vérifiez le numéro. S’il manque l’indicatif, ajoutez-le, par exemple +33 6 12 34 56 78.'),
   invalid_country: () => t('Please choose a country.', 'Velg land.', 'Bitte wähle ein Land.', 'Veuillez choisir un pays.'),
   missing_consent: () => t('Please accept how we handle the photos.', 'Godta hvordan vi behandler bildene.', 'Bitte stimme der Verarbeitung der Fotos zu.', 'Veuillez accepter le traitement des photos.'),
   missing_model: () => t('Choose a model for every pair.', 'Velg modell for hvert par.', 'Wähle für jedes Paar ein Modell.', 'Choisissez un modèle pour chaque paire.'),
@@ -160,6 +160,116 @@ async function initStatus(page) {
 // ---------------------------------------------------------------------------------------------
 // Register form
 
+// Norwegian addresses: suggestions while typing and the town from the postcode, from
+// Kartverket via /reai/recycling/address. Other countries rely on the browser's autofill.
+function initAddress(form) {
+  const country = form.elements.countryCode;
+  const street = form.elements.addressLine1;
+  const postal = form.elements.postalCode;
+  const city = form.elements.city;
+  const phone = form.elements.phone;
+  const norway = () => country.value === 'NO';
+  const lookup = async (params, signal) => {
+    const response = await fetch(`/reai/recycling/address?${new URLSearchParams(params)}`, { signal, credentials: 'same-origin' });
+    if (!response.ok) return [];
+    return (await response.json()).addresses || [];
+  };
+
+  const syncCountry = () => {
+    postal.inputMode = norway() ? 'numeric' : 'text';
+    postal.maxLength = norway() ? 4 : 16;
+    phone.placeholder = norway() ? '912 34 567' : '';
+  };
+  country.addEventListener('change', syncCountry);
+  syncCountry();
+
+  let cityFilled = '';
+  postal.addEventListener('input', async () => {
+    if (!norway() || !/^\d{4}$/.test(postal.value.trim())) return;
+    try {
+      const [match] = await lookup({ postalCode: postal.value.trim() });
+      if (match?.city && (!city.value || city.value === cityFilled)) { city.value = match.city; cityFilled = match.city; }
+    } catch { /* The town can still be typed by hand. */ }
+  });
+
+  const wrap = document.createElement('div');
+  wrap.className = 'recycle-combobox';
+  street.replaceWith(wrap);
+  wrap.append(street);
+  const listbox = document.createElement('ul');
+  listbox.className = 'recycle-suggestions';
+  listbox.id = 'recycle-address-suggestions';
+  listbox.setAttribute('role', 'listbox');
+  listbox.hidden = true;
+  wrap.append(listbox);
+  street.setAttribute('role', 'combobox');
+  street.setAttribute('aria-autocomplete', 'list');
+  street.setAttribute('aria-controls', listbox.id);
+  street.setAttribute('aria-expanded', 'false');
+
+  let items = [];
+  let active = -1;
+  let timer;
+  let controller;
+  const close = () => { listbox.hidden = true; street.setAttribute('aria-expanded', 'false'); street.removeAttribute('aria-activedescendant'); active = -1; };
+  const highlight = (index) => {
+    active = index;
+    [...listbox.children].forEach((row, i) => row.setAttribute('aria-selected', String(i === index)));
+    if (index >= 0) street.setAttribute('aria-activedescendant', listbox.children[index].id);
+  };
+  const choose = (index) => {
+    const item = items[index];
+    if (!item) return;
+    street.value = item.streetAddress;
+    postal.value = item.postalCode;
+    city.value = item.city;
+    cityFilled = item.city;
+    close();
+    form.elements.addressLine2.focus();
+  };
+  const show = () => {
+    listbox.replaceChildren(...items.map((item, i) => {
+      const row = document.createElement('li');
+      row.id = `${listbox.id}-${i}`;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      const name = document.createElement('span');
+      name.textContent = item.streetAddress;
+      const place = document.createElement('small');
+      place.textContent = `${item.postalCode} ${item.city}`;
+      row.append(name, place);
+      // Keep focus in the field on mouse down; touch scrolling still works.
+      row.addEventListener('pointerdown', (event) => { if (event.pointerType !== 'touch') event.preventDefault(); });
+      row.addEventListener('click', (event) => { event.preventDefault(); choose(i); });
+      return row;
+    }));
+    listbox.hidden = !items.length;
+    street.setAttribute('aria-expanded', String(Boolean(items.length)));
+    active = -1;
+  };
+  street.addEventListener('input', () => {
+    clearTimeout(timer);
+    controller?.abort();
+    const query = street.value.trim();
+    if (!norway() || query.length < 3) { items = []; close(); return; }
+    timer = setTimeout(async () => {
+      controller = new AbortController();
+      try {
+        items = await lookup({ q: query }, controller.signal);
+        if (document.activeElement === street) show();
+      } catch { /* Typing the address by hand still works. */ }
+    }, 200);
+  });
+  street.addEventListener('keydown', (event) => {
+    if (listbox.hidden) return;
+    if (event.key === 'ArrowDown') { event.preventDefault(); highlight(Math.min(active + 1, items.length - 1)); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); highlight(Math.max(active - 1, 0)); }
+    else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); choose(active); }
+    else if (event.key === 'Escape') close();
+  });
+  street.addEventListener('blur', () => setTimeout(close, 150));
+}
+
 function initRegister(page) {
   const form = page.querySelector('[data-recycle-form]');
   const list = form.querySelector('[data-recycle-pairs]');
@@ -223,6 +333,7 @@ function initRegister(page) {
     refresh();
     pair.querySelector('select').focus();
   });
+  initAddress(form);
   form.addEventListener('focusin', () => humanCheck(form), { once: true });
   refresh();
 
@@ -247,7 +358,7 @@ function initRegister(page) {
       pairs,
       customerName: String(data.get('customerName') || ''),
       customerEmail: String(data.get('customerEmail') || ''),
-      phone: String(data.get('phone') || '').replace(/[\s()-]/g, ''),
+      phone: String(data.get('phone') || '').trim(),
       addressLine1: String(data.get('addressLine1') || ''),
       addressLine2: String(data.get('addressLine2') || ''),
       postalCode: String(data.get('postalCode') || ''),
@@ -263,22 +374,24 @@ function initRegister(page) {
       const response = await fetch('/reai/recycling', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, ...(turnstileToken ? { turnstileToken } : {}) }) });
       spendHumanToken(form);
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) return showError(body.error);
+      if (!response.ok) return showError(body.error, undefined, `${response.status}${body.error ? ` ${body.error}` : ''}`);
       history.replaceState(null, '', `${prefix}/pages/recycle/status#id=${encodeURIComponent(body.id)}&key=${encodeURIComponent(body.key)}`);
       form.hidden = true;
       page.querySelector('.recycle-intro').hidden = true;
       renderStatus(result, body, body.id, body.key);
       result.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch {
-      showError('default');
+    } catch (error) {
+      console.error('Recycling submission failed', error);
+      showError('default', undefined, error?.name || 'network');
     } finally {
       submitButton.disabled = false;
-      submitButton.textContent = t('Get my return label', 'Få returlappen min', 'Rücksendeetikett erhalten', 'Obtenir mon étiquette');
+      submitButton.textContent = t('Register my shoes', 'Registrer skoene', 'Schuhe registrieren', 'Enregistrer mes chaussures');
     }
   });
 
-  function showError(code, field) {
-    errorBox.textContent = describeError(code);
+  // Unknown errors show a short reference (status or error name) so a screenshot tells us what failed.
+  function showError(code, field, detail) {
+    errorBox.textContent = describeError(code) + (detail && (code === 'default' || !errorText[code]) ? ` (${detail})` : '');
     errorBox.hidden = false;
     (field || errorBox).scrollIntoView({ behavior: 'smooth', block: 'center' });
     field?.focus?.();

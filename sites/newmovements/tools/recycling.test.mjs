@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
+  addressSuggestions,
   checkPhotos,
   handleRecyclingRequest,
   issueReturnLabel,
@@ -83,7 +84,11 @@ test("validation normalizes the form and rejects bad input", () => {
   assert.equal(value.countryCode, "NO");
   assert.equal(value.pairs.length, 2);
   assert.equal(value.pairs[0].referenceImage, "https://cdn.shopify.com/a.jpg");
-  assert.equal(validateSubmission({ ...validBody(), phone: "91234567" }).error, "invalid_phone");
+  assert.equal(validateSubmission({ ...validBody(), phone: "912 34 567" }).value.phone, "+4791234567");
+  assert.equal(validateSubmission({ ...validBody(), phone: "0047 912 34 567" }).value.phone, "+4791234567");
+  assert.equal(validateSubmission({ ...validBody(), countryCode: "SE", phone: "070-123 45 67" }).value.phone, "+46701234567");
+  assert.equal(validateSubmission({ ...validBody(), countryCode: "BR", phone: "11 91234 5678" }).error, "invalid_phone");
+  assert.equal(validateSubmission({ ...validBody(), phone: "12" }).error, "invalid_phone");
   assert.equal(validateSubmission({ ...validBody(), consent: false }).error, "missing_consent");
   assert.equal(validateSubmission(validBody(6)).error, "invalid_pairs");
   assert.equal(validateSubmission({ ...validBody(), pairs: [{ model: "X", photoBase64: PHOTO, photoMime: "image/gif" }] }).error, "invalid_photo");
@@ -215,4 +220,26 @@ test("emails follow the shopper's language and escape HTML", () => {
 test("cross-site posts are refused", async () => {
   const response = await handleRecyclingRequest(new Request("https://newmovements.com/reai/recycling", { method: "POST", headers: { Origin: "https://evil.example" }, body: "{}" }), {});
   assert.equal(response.status, 403);
+});
+
+test("Norwegian address suggestions come from Kartverket, with tidy town names", async () => {
+  const calls = [];
+  const fakeFetch = async (url) => {
+    calls.push(String(url));
+    return new Response(JSON.stringify({ adresser: [
+      { adressetekst: "Hjørungveien 5A", postnummer: "0375", poststed: "OSLO" },
+      { adressetekst: "Hjørungveien 5A", postnummer: "0375", poststed: "OSLO" },
+      { adressetekst: "Storgata 1", postnummer: "2390", poststed: "MOELV" },
+    ] }), { headers: { "Content-Type": "application/json" } });
+  };
+  const rows = await addressSuggestions(new URL("https://x.test/reai/recycling/address?q=Hj%C3%B8rungveien%205"), fakeFetch);
+  assert.deepEqual(rows, [
+    { streetAddress: "Hjørungveien 5A", postalCode: "0375", city: "Oslo" },
+    { streetAddress: "Storgata 1", postalCode: "2390", city: "Moelv" },
+  ]);
+  assert.match(calls[0], /^https:\/\/ws\.geonorge\.no\/adresser\/v1\/sok\?sok=/);
+  await addressSuggestions(new URL("https://x.test/reai/recycling/address?postalCode=0375"), fakeFetch);
+  assert.match(calls[1], /postnummer=0375/);
+  assert.deepEqual(await addressSuggestions(new URL("https://x.test/reai/recycling/address?q=ab"), fakeFetch), []);
+  assert.equal(calls.length, 2);
 });
