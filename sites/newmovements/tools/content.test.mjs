@@ -137,3 +137,10 @@ test("the Christmas bands change by date, and DHL shows only when ReAI offers it
   assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-19T12:00:00Z")), /Gratis levering, retur og bytte til 31\. januar/);
   assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-26T12:00:00Z")), /Gratis levering, retur og bytte innen 30 dager/);
 });
+
+test("the first-order pop-up is paused until 27 December", async () => {
+  const { newsletterPopupPaused } = await import("../storefront.mjs");
+  assert.equal(newsletterPopupPaused(Date.parse("2026-12-13T12:00:00Z")), true);
+  assert.equal(newsletterPopupPaused(Date.parse("2026-12-26T22:59:00Z")), true);
+  assert.equal(newsletterPopupPaused(Date.parse("2026-12-26T23:00:00Z")), false);
+});
