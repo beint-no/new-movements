@@ -1395,3 +1395,17 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .recycle-print-code{font-family:ui-monospace,monospace;font-size:1.1rem;letter-spacing:.05em}
 .recycle-actions{display:flex;flex-wrap:wrap;gap:12px}
 @media (max-width:700px){.recycle-row{grid-template-columns:1fr}.recycle-form fieldset{padding:14px}}
+/* Scrolling promise bands: in the announcement bar and above the footer. Red at Christmas (Martin, 2026-12-13). */
+.promo-marquee{min-width:0;overflow:hidden;white-space:nowrap}
+.promo-marquee-track{display:flex;width:max-content;animation:promo-scroll 60s linear infinite}
+.promo-marquee:hover .promo-marquee-track{animation-play-state:paused}
+.promo-marquee ul{display:flex;margin:0;padding:0;list-style:none}
+.promo-marquee li{padding:0 28px;font-size:.72rem;font-weight:500;letter-spacing:.02em}
+.promo-marquee li::after{content:"·";position:relative;left:28px;opacity:.7}
+.promo-marquee--footer{display:flex;min-height:30px;align-items:center;color:#fff;background:#000}
+.announcement:has(.promo-marquee--christmas),.promo-marquee--footer.promo-marquee--christmas{background:#7a1c14}
+.announcement .promo-marquee{align-self:stretch;display:flex;align-items:center}
+@keyframes promo-scroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.promo-marquee-track{animation:none}.promo-marquee ul[aria-hidden]{display:none}}
+.announcement:has(.promo-marquee){grid-template-columns:minmax(0,1fr) auto;gap:16px;padding-left:0}
+.announcement:has(.promo-marquee) .announcement-spacer{display:none}
