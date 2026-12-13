@@ -139,7 +139,7 @@ test("rejects unauthenticated requests and authenticates via login cookie + Bear
     assert.equal(dashboardRes?.headers.get("X-Robots-Tag"), "noindex, nofollow");
     const html = await dashboardRes?.text();
     assert.match(html || "", /New Movements · Internal Admin/);
-    assert.match(html || "", /D1 database: Connected/);
+    assert.match(html || "", /Database: Tilkoblet/);
 
     // Cookie-based mutation rejects cross-origin CSRF
     const csrfRes = await handleAdminRequest(
@@ -367,6 +367,52 @@ test("D1 recycling CRUD, photo streaming, audit events, and ReAI Public API disc
   } finally {
     db.close();
   }
+});
+
+test("recycling overview groups cases by who acts next, with steps, photos and actions", async () => {
+  const db = createTestD1();
+  const env = { DB: db, ADMIN_TOKEN: "super-secret-admin-token" };
+  const insert = (id, reference, status, extra = "") => db.prepare(`INSERT INTO recycling_submissions
+    (id, reference, status, model, locale, customer_name, customer_email, phone, address_line1, postal_code, city, country_code, pair_count, pairs_json, access_key_hash${extra ? `, ${extra.split("=")[0]}` : ""})
+    VALUES (?, ?, ?, 'Zen', 'nb-NO', ?, 'kari@example.com', '+4791234567', 'Storgata 1', '0155', 'Oslo', 'NO', 2, '["Zen","Cloud Boot"]', 'x'${extra ? ", ?" : ""})`)
+    .bind(id, reference, status, `Kunde ${reference}`, ...(extra ? [extra.split("=")[1]] : [])).run();
+  await insert("a1", "RCY-1", "submitted");
+  await insert("a2", "RCY-2", "photo_verified", "label_error=ReAI Public API POST /api/shipments/returns failed with HTTP 400: Kunne ikke nå transportørens pristjeneste. Prøv igjen.");
+  await insert("c1", "RCY-3", "label_issued", `scan_deadline_at=${new Date(Date.now() + 10 * 86_400_000).toISOString()}`);
+  await insert("d1", "RCY-4", "expired");
+  const get = async (query = "") => {
+    const res = await handleAdminRequest(new Request(`https://newmovements.com/admin${query}`, { headers: { Authorization: "Bearer super-secret-admin-token" } }), env);
+    assert.equal(res?.status, 200);
+    return res?.text() ?? "";
+  };
+
+  // Default view: what needs staff, with counts on every tab.
+  const action = await get();
+  assert.match(action, /class="tab active urgent" href="\/admin\?view=action" aria-current="page">Venter på deg <span class="count">2<\/span>/);
+  assert.match(action, /Venter på kunden <span class="count">1<\/span>/);
+  assert.match(action, /Avsluttet <span class="count">1<\/span>/);
+  assert.match(action, /Kunde RCY-1/);
+  assert.match(action, /Kunde RCY-2/);
+  assert.doesNotMatch(action, /Kunde RCY-3/);
+  assert.match(action, /Godkjenn og send returlapp/);
+  assert.match(action, /<img src="\/admin\/api\/recycling\/a1\/photo\?pair=1"/);
+  assert.match(action, /Fraktselskapet svarte ikke\. Prøv igjen om litt\./);
+  assert.match(action, /Prøv returlappen igjen/);
+  assert.match(action, /Zen, Cloud Boot <span class="muted">· 2 par = 40 %/);
+
+  // Waiting for the customer: days left to the scan deadline; no approve button.
+  const customer = await get("?view=customer");
+  assert.match(customer, /Kunde RCY-3/);
+  assert.match(customer, /(9|10) dager igjen til fristen/);
+  assert.match(customer, /<li class="done">Returlapp sendt<\/li><li class="next">Skannet<\/li>/);
+  assert.doesNotMatch(customer, /Godkjenn og send returlapp/);
+
+  // A search looks across every step.
+  const search = await get("?q=RCY-4");
+  assert.match(search, /Kunde RCY-4/);
+  assert.match(search, /Utløpt, ikke levert/);
+  assert.match(search, /<ol class="steps stopped">/);
+  db.close();
 });
 
 test("worker routes /admin cleanly and disallows /admin in live robots.txt", async () => {
