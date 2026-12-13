@@ -32,6 +32,29 @@ export const RECYCLING_STATUSES = /** @type {const} */ ([
 /** @typedef {typeof RECYCLING_STATUSES[number]} RecyclingStatus */
 const RECYCLING_STATUS_SET = new Set(/** @type {readonly string[]} */ (RECYCLING_STATUSES));
 
+// The recycling overview groups cases by who has to act next. "photo_verified" only lasts
+// while the return label is missing (a failed booking), so it needs staff too.
+export const RECYCLING_VIEWS = /** @type {const} */ ([
+  { key: "action", label: "Venter på deg", statuses: ["submitted", "photo_verified"] },
+  { key: "customer", label: "Venter på kunden", statuses: ["label_issued"] },
+  { key: "scanned", label: "Skannet", statuses: ["shipped", "received"] },
+  { key: "closed", label: "Avsluttet", statuses: ["completed", "expired", "cancelled", "photo_rejected"] },
+  { key: "all", label: "Alle", statuses: [] },
+]);
+
+/** Norwegian label and tone for each status, used by the overview. */
+const RECYCLING_STATUS_LABELS = {
+  submitted: ["Venter på godkjenning", "warn"],
+  photo_verified: ["Godkjent, mangler returlapp", "err"],
+  photo_rejected: ["Bildene avvist", ""],
+  label_issued: ["Returlapp sendt", ""],
+  shipped: ["Skannet", "ok"],
+  received: ["Mottatt", "ok"],
+  completed: ["Fullført", "ok"],
+  expired: ["Utløpt, ikke levert", ""],
+  cancelled: ["Avbrutt", ""],
+};
+
 const ADMIN_HTML_CSP = [
   "default-src 'none'",
   "style-src 'unsafe-inline'",
@@ -87,6 +110,40 @@ details[open] summary { margin-bottom: 12px; }
 .mb-xs { margin-bottom: 6px; }
 .scroll-x { overflow-x: auto; }
 .api-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.section-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.search input[type=search] { min-width: 280px; }
+.inline-form input[type=checkbox] { min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--line); }
+.tab { padding: 10px 16px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; }
+.tab .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 11px; text-align: center; }
+.tab.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.tab.urgent .count { background: #fde68a; color: var(--warn); }
+.cases { display: grid; gap: 12px; }
+.empty { padding: 32px; text-align: center; color: var(--muted); border: 1px dashed var(--line); margin: 0; }
+.case { border: 1px solid var(--line); padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 16px; }
+.case-main { display: grid; gap: 10px; min-width: 0; }
+.case-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline; }
+.case-name { font-size: 15px; }
+.case-line { margin: 0; }
+.case-error { margin: 0; padding: 8px 12px; background: #fef2f2; color: var(--err); border: 1px solid #fecaca; font-size: 13px; }
+.case-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.case-actions form { margin: 0; }
+.case-more { background: none; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); }
+.case-more summary { font-weight: 400; color: var(--muted); font-size: 12px; }
+.case-photos { display: flex; gap: 8px; align-items: flex-start; }
+.case-photos img { width: 112px; height: 112px; object-fit: cover; border: 1px solid var(--line); background: var(--soft); display: block; }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 13px; }
+.steps { display: flex; flex-wrap: wrap; gap: 0; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.steps li { padding: 3px 10px 3px 0; color: #9a9a9a; }
+.steps li::before { content: "○ "; }
+.steps li.done { color: var(--ok); }
+.steps li.done::before { content: "● "; }
+.steps li.next { color: var(--ink); font-weight: 600; }
+.steps li + li::after { content: none; }
+.steps.stopped li:not(.done) { text-decoration: line-through; }
+.warn-text { color: var(--warn); }
+.err-text { color: var(--err); }
+@media (max-width: 700px) { .case { grid-template-columns: 1fr; } .case-photos img { width: 88px; height: 88px; } .search input[type=search] { min-width: 0; } }
 `;
 
 /**
@@ -436,6 +493,9 @@ function serializeSubmission(row) {
     labelError: row["label_error"] ?? null,
     labelFormat: row["return_label_format"] ?? null,
     trackingStatus: row["tracking_status"] ?? null,
+    labelPrintCode: row["label_print_code"] ?? null,
+    labelEmailSentAt: row["label_email_sent_at"] ?? null,
+    codeEmailSentAt: row["code_email_sent_at"] ?? null,
     createdAt: row["created_at"] ?? null,
     updatedAt: row["updated_at"] ?? null,
   };
@@ -465,6 +525,7 @@ const SUBMISSION_SELECT_COLUMNS = `
   reai_order_id, reai_shipment_id, carrier, tracking_number, label_url,
   scan_deadline_at, parcel_scanned_at, staff_notes,
   phone, pair_count, pairs_json, ai_verdict, ai_note, label_error, return_label_format, tracking_status,
+  label_print_code, label_email_sent_at, code_email_sent_at,
   created_at, updated_at
 `;
 
@@ -487,7 +548,7 @@ async function appendRecyclingEvent(db, submissionId, eventType, actor, payload)
 
 /**
  * @param {D1Database} db
- * @param {{ status?: string | null, q?: string | null, overdueUnscanned?: boolean, limit?: number, offset?: number }} filters
+ * @param {{ status?: string | null, statuses?: readonly string[], q?: string | null, overdueUnscanned?: boolean, limit?: number, offset?: number }} filters
  */
 async function listSubmissions(db, filters) {
   /** @type {string[]} */
@@ -498,6 +559,10 @@ async function listSubmissions(db, filters) {
   if (filters.status && RECYCLING_STATUS_SET.has(filters.status)) {
     where.push("status = ?");
     binds.push(filters.status);
+  } else if (filters.statuses?.length) {
+    const statuses = filters.statuses.filter((status) => RECYCLING_STATUS_SET.has(status));
+    where.push(`status IN (${statuses.map(() => "?").join(", ")})`);
+    binds.push(...statuses);
   }
   if (filters.q) {
     const like = `%${escapeSqlLike(filters.q)}%`;
@@ -964,6 +1029,128 @@ function renderLoginPage(errorMessage) {
 </html>`;
 }
 
+/** @param {string} status */
+function statusLabel(status) {
+  return (RECYCLING_STATUS_LABELS[/** @type {keyof typeof RECYCLING_STATUS_LABELS} */ (status)] || [status])[0];
+}
+
+/** Date and time in Oslo, e.g. "13.12.2026 kl. 06:26". */
+function osloTime(value) {
+  if (!value) return "";
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return String(value);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("nb-NO", {
+    timeZone: "Europe/Oslo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return `${parts["day"]}.${parts["month"]}.${parts["year"]} kl. ${parts["hour"]}:${parts["minute"]}`;
+}
+
+/** Carrier errors from ReAI in words staff can act on; the raw text stays under "Detaljer". */
+function friendlyLabelError(error) {
+  const text = String(error || "");
+  if (/pristjeneste|timeout|timed out|HTTP 5\d\d|unavailable/i.test(text)) return "Fraktselskapet svarte ikke. Prøv igjen om litt.";
+  if (/REAI_API_TOKEN/.test(text)) return "ReAI er ikke koblet til Worker-en.";
+  if (/HTTP 403|scope/i.test(text)) return "ReAI-nøkkelen mangler tilgang til frakt.";
+  return "Returlappen kunne ikke lages. Se detaljer.";
+}
+
+const RECYCLING_STEPS = ["Registrert", "Godkjent", "Returlapp sendt", "Skannet", "Kode sendt"];
+
+/**
+ * One recycling case as a card: who, where in the process, photos and the next action.
+ * @param {ReturnType<typeof serializeSubmission>} item
+ * @param {boolean} publicApiConfigured
+ */
+function renderRecyclingCase(item, publicApiConfigured) {
+  const status = String(item.status);
+  const [label, tone] = RECYCLING_STATUS_LABELS[/** @type {keyof typeof RECYCLING_STATUS_LABELS} */ (status)] || [status, ""];
+  // Furthest step reached, from the case's data or its status (cases edited by hand may lack the data).
+  const byStatus = { photo_verified: 1, label_issued: 2, shipped: 3, received: 3, completed: 3 }[status] ?? 0;
+  const byData = item.discountCode ? 4 : item.parcelScannedAt ? 3 : item.reaiShipmentId ? 2 : item.photoVerified ? 1 : 0;
+  const reached = Math.max(byStatus, byData);
+  const stopped = ["photo_rejected", "expired", "cancelled"].includes(status);
+  const steps = RECYCLING_STEPS.map((step, index) => {
+    const state = index <= reached ? "done" : index === reached + 1 && !stopped ? "next" : "";
+    return `<li class="${state}">${escapeHtml(step)}</li>`;
+  }).join("");
+  const pairs = item.pairs.length ? item.pairs : [item.model].filter(Boolean);
+  const photos = item.pairs.length
+    ? item.pairPhotoUrls.map((url, index) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" title="${escapeHtml(item.pairs[index] || "")}"><img src="${escapeHtml(url)}" alt="Bilde av ${escapeHtml(item.pairs[index] || "paret")}" loading="lazy"></a>`).join("")
+    : item.photoUrl ? `<a href="${escapeHtml(item.photoUrl)}" target="_blank" rel="noopener"><img src="${escapeHtml(item.photoUrl)}" alt="Bilde av skoene" loading="lazy"></a>` : "";
+  const percent = Math.min(100, pairs.length * 20);
+
+  /** @type {string[]} */
+  const facts = [];
+  if (item.labelPrintCode || item.trackingNumber) {
+    facts.push(`${escapeHtml(item.carrier === "DHL" ? "DHL" : "PostNord")}${item.labelPrintCode ? ` · kode <strong>${escapeHtml(String(item.labelPrintCode))}</strong>` : ""}${item.trackingNumber ? ` · sporing <code>${escapeHtml(String(item.trackingNumber))}</code>` : ""}`);
+  }
+  if (status === "label_issued" && item.scanDeadlineAt) {
+    const daysLeft = Math.ceil((new Date(String(item.scanDeadlineAt)).getTime() - Date.now()) / 86_400_000);
+    facts.push(`<span class="${daysLeft <= 5 ? "warn-text" : ""}">${daysLeft >= 0 ? `${daysLeft} dager igjen til fristen` : `Fristen gikk ut for ${-daysLeft} dager siden`} (${escapeHtml(osloTime(item.scanDeadlineAt).slice(0, 10))})</span>`);
+  }
+  if (item.parcelScannedAt) facts.push(`Skannet ${escapeHtml(osloTime(item.parcelScannedAt))}`);
+  if (item.discountCode) {
+    facts.push(`Rabattkode <code>${escapeHtml(String(item.discountCode))}</code> · ${escapeHtml(String(item.discountPercentage ?? percent))} %${item.discountExpiresAt ? ` · gyldig til ${escapeHtml(osloTime(item.discountExpiresAt).slice(0, 10))}` : ""}${item.discountDisabledAt ? ` · <span class="err-text">deaktivert</span>` : ""}`);
+  }
+  if (item.labelEmailSentAt) facts.push(`E-post med returlapp sendt ${escapeHtml(osloTime(item.labelEmailSentAt))}`);
+  if (item.codeEmailSentAt) facts.push(`E-post med kode sendt ${escapeHtml(osloTime(item.codeEmailSentAt))}`);
+  if (item.staffNotes) facts.push(`Notat: ${escapeHtml(String(item.staffNotes))}`);
+
+  const hidden = `<input type="hidden" name="id" value="${escapeHtml(item.id)}">`;
+  /** @type {string[]} */
+  const actions = [];
+  if (status === "submitted" && item.pairs.length) {
+    actions.push(`<form method="post" action="/admin/actions/recycling-approve">${hidden}<button type="submit">Godkjenn og send returlapp</button></form>`);
+    actions.push(`<form method="post" action="/admin/actions/recycling-reject">${hidden}<button type="submit" class="danger">Avvis bildene</button></form>`);
+  }
+  if (status === "photo_rejected" && item.pairs.length) {
+    actions.push(`<form method="post" action="/admin/actions/recycling-approve">${hidden}<button type="submit" class="secondary">Godkjenn likevel</button></form>`);
+  }
+  if (status === "photo_verified" && !item.reaiShipmentId) {
+    actions.push(`<form method="post" action="/admin/actions/recycling-issue-label">${hidden}<button type="submit">Prøv returlappen igjen</button></form>`);
+  }
+  if (["shipped", "received", "completed"].includes(status) && !item.discountCode) {
+    actions.push(`<form method="post" action="/admin/actions/recycling-issue-code">${hidden}<button type="submit">Lag rabattkode</button></form>`);
+  }
+  const canDisableDiscount = Boolean(item.reaiDiscountId && !item.discountDisabledAt && publicApiConfigured);
+  const statusOptions = RECYCLING_STATUSES.map((s) => `<option value="${s}"${status === s ? " selected" : ""}>${escapeHtml(statusLabel(s))}</option>`).join("");
+
+  return `<article class="case">
+    <div class="case-main">
+      <div class="case-head">
+        <div>
+          <strong class="case-name">${escapeHtml(String(item.customerName))}</strong>
+          <span class="muted"> · <code>${escapeHtml(String(item.reference || ""))}</code> · registrert ${escapeHtml(osloTime(item.createdAt))}</span>
+        </div>
+        <span class="pill ${tone}">${escapeHtml(label)}</span>
+      </div>
+      <ol class="steps${stopped ? " stopped" : ""}">${steps}</ol>
+      <p class="case-line">${escapeHtml(pairs.join(", "))} <span class="muted">· ${pairs.length} ${pairs.length === 1 ? "par" : "par"} = ${percent} % · ${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))}</span></p>
+      ${item.labelError && !item.reaiShipmentId ? `<p class="case-error">${escapeHtml(friendlyLabelError(item.labelError))}</p>` : ""}
+      ${facts.length ? `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>` : ""}
+      ${actions.length ? `<div class="case-actions">${actions.join("")}</div>` : ""}
+      <details class="case-more">
+        <summary>Detaljer og redigering</summary>
+        <div class="stack-sm">
+          <p class="muted">${escapeHtml(String(item.customerEmail))}${item.phone ? ` · ${escapeHtml(String(item.phone))}` : ""}<br>${escapeHtml(String(item.addressLine1))}${item.addressLine2 ? `, ${escapeHtml(String(item.addressLine2))}` : ""}, ${escapeHtml(String(item.postalCode))} ${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))} · språk ${escapeHtml(String(item.locale))}</p>
+          ${item.labelError ? `<p class="muted">Feil fra ReAI: ${escapeHtml(String(item.labelError))}</p>` : ""}
+          ${item.aiNote ? `<p class="muted">Bildesjekk: ${escapeHtml(String(item.aiNote))}</p>` : ""}
+          ${item.trackingStatus ? `<p class="muted">Sporingsstatus: ${escapeHtml(String(item.trackingStatus))}</p>` : ""}
+          <form method="post" action="/admin/actions/recycling-update" class="inline-form">
+            ${hidden}
+            <select name="status" aria-label="Status">${statusOptions}</select>
+            <input type="text" name="trackingNumber" value="${escapeHtml(String(item.trackingNumber || ""))}" placeholder="Sporingsnummer" aria-label="Sporingsnummer">
+            <input type="text" name="staffNotes" value="${escapeHtml(String(item.staffNotes || ""))}" placeholder="Notat" aria-label="Notat">
+            <button type="submit" class="secondary">Lagre</button>
+          </form>
+          ${canDisableDiscount ? `<form method="post" action="/admin/actions/recycling-disable-discount">${hidden}<button type="submit" class="danger">Deaktiver koden i ReAI</button></form>` : ""}
+        </div>
+      </details>
+    </div>
+    ${photos ? `<div class="case-photos">${photos}</div>` : ""}
+  </article>`;
+}
+
 /**
  * @param {{
  *   d1Connected: boolean,
@@ -972,7 +1159,7 @@ function renderLoginPage(errorMessage) {
  *   publicApiConfigured: boolean,
  *   discounts: Record<string, unknown>[],
  *   discountsError: string | null,
- *   filters: { status: string, q: string, overdueUnscanned: boolean },
+ *   filters: { status: string, q: string, overdueUnscanned: boolean, view?: string },
  *   notice: string | null,
  *   error: string | null,
  *   siteId: string,
@@ -980,83 +1167,27 @@ function renderLoginPage(errorMessage) {
  */
 function renderDashboardPage(model) {
   const statusOptions = [
-    `<option value="">All statuses</option>`,
+    `<option value="">Alle statuser</option>`,
     ...RECYCLING_STATUSES.map(
-      (s) => `<option value="${s}"${model.filters.status === s ? " selected" : ""}>${s}</option>`,
+      (s) => `<option value="${s}"${model.filters.status === s ? " selected" : ""}>${escapeHtml(statusLabel(s))}</option>`,
     ),
   ].join("");
-
-  const submissionRows = model.submissions.length === 0
-    ? `<tr><td colspan="6" class="muted">No recycling cases yet. Create one above or POST to <code>/admin/api/recycling</code>.</td></tr>`
-    : model.submissions
-      .map((item) => {
-        const selectStatuses = RECYCLING_STATUSES.map(
-          (s) => `<option value="${s}"${item.status === s ? " selected" : ""}>${s}</option>`,
-        ).join("");
-        const canDisableDiscount = Boolean(item.reaiDiscountId && !item.discountDisabledAt && model.publicApiConfigured);
-        return `<tr>
-          <td>
-            <strong><code>${escapeHtml(String(item.reference || ""))}</code></strong><br>
-            <span class="pill">${escapeHtml(String(item.status))}</span><br>
-            <span class="muted">${escapeHtml(String(item.createdAt || "").slice(0, 10))}</span>
-          </td>
-          <td>
-            <strong>${escapeHtml(String(item.customerName))}</strong><br>
-            <span class="muted">${escapeHtml(String(item.customerEmail))}</span><br>
-            <span class="muted">${escapeHtml(String(item.city))}, ${escapeHtml(String(item.countryCode))}</span>
-          </td>
-          <td>
-            ${item.pairs.length
-              ? item.pairs.map((pair, index) => `${escapeHtml(pair)} · <a href="${escapeHtml(item.pairPhotoUrls[index] || "")}" target="_blank" rel="noopener">photo ${index + 1}</a>`).join("<br>")
-              : `${escapeHtml(String(item.model))}${item.size ? ` (EU ${escapeHtml(String(item.size))})` : ""}<br>${item.photoUrl ? `<a href="${escapeHtml(item.photoUrl)}" target="_blank" rel="noopener">View photo</a>` : `<span class="muted">No photo</span>`}`}
-            ${item.aiVerdict ? `<br><span class="pill ${item.aiVerdict === "approved" ? "ok" : item.aiVerdict === "rejected" ? "err" : ""}">AI: ${escapeHtml(String(item.aiVerdict))}</span>` : ""}
-            ${item.aiNote ? `<br><span class="muted">${escapeHtml(String(item.aiNote)).replace(/\n/g, "<br>")}</span>` : ""}
-          </td>
-          <td>
-            ${item.discountCode ? `<code>${escapeHtml(String(item.discountCode))}</code>` : `<span class="muted">None</span>`}
-            ${item.discountPercentage !== null ? `<br><span class="muted">${escapeHtml(String(item.discountPercentage))}%</span>` : ""}
-            ${item.discountDisabledAt ? `<br><span class="pill err">Disabled</span>` : ""}
-            ${item.discountExpiresAt ? `<br><span class="muted">Exp ${escapeHtml(String(item.discountExpiresAt).slice(0, 10))}</span>` : ""}
-          </td>
-          <td>
-            ${item.carrier ? `${escapeHtml(String(item.carrier))}<br>` : ""}
-            ${item.trackingNumber ? `<code>${escapeHtml(String(item.trackingNumber))}</code><br>` : `<span class="muted">No tracking</span><br>`}
-            ${item.scanDeadlineAt ? `<span class="muted">Scan by ${escapeHtml(String(item.scanDeadlineAt).slice(0, 10))}</span>` : ""}
-            ${item.trackingStatus ? `<br><span class="muted">Tracking: ${escapeHtml(String(item.trackingStatus))}</span>` : ""}
-            ${item.labelError ? `<br><span class="pill err">Label: ${escapeHtml(String(item.labelError))}</span>` : ""}
-          </td>
-          <td>
-            <form method="post" action="/admin/actions/recycling-update" class="inline-form mb-xs">
-              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
-              <select name="status" aria-label="Status">${selectStatuses}</select>
-              <input type="text" name="trackingNumber" value="${escapeHtml(String(item.trackingNumber || ""))}" placeholder="Tracking #">
-              <input type="text" name="staffNotes" value="${escapeHtml(String(item.staffNotes || ""))}" placeholder="Notes">
-              <button type="submit" class="secondary">Save</button>
-            </form>
-            ${["submitted", "photo_rejected"].includes(String(item.status)) && item.pairs.length ? `<form method="post" action="/admin/actions/recycling-approve" class="inline-block">
-              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
-              <button type="submit">Approve photos and issue label</button>
-            </form>` : ""}
-            ${item.status === "submitted" && item.pairs.length ? `<form method="post" action="/admin/actions/recycling-reject" class="inline-block">
-              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
-              <button type="submit" class="danger">Reject photos</button>
-            </form>` : ""}
-            ${item.status === "photo_verified" && !item.reaiShipmentId ? `<form method="post" action="/admin/actions/recycling-issue-label" class="inline-block">
-              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
-              <button type="submit" class="secondary">Retry return label</button>
-            </form>` : ""}
-            ${["shipped", "received", "completed"].includes(String(item.status)) && !item.discountCode ? `<form method="post" action="/admin/actions/recycling-issue-code" class="inline-block">
-              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
-              <button type="submit" class="secondary">Issue discount code</button>
-            </form>` : ""}
-            ${canDisableDiscount ? `<form method="post" action="/admin/actions/recycling-disable-discount" class="inline-block">
-              <input type="hidden" name="id" value="${escapeHtml(item.id)}">
-              <button type="submit" class="danger">Disable code in ReAI</button>
-            </form>` : ""}
-          </td>
-        </tr>`;
-      })
-      .join("");
+  const activeView = model.filters.view || "action";
+  const counts = model.stats?.byStatus || {};
+  const viewTabs = RECYCLING_VIEWS.map((view) => {
+    const count = view.statuses.length ? view.statuses.reduce((sum, status) => sum + (counts[status] || 0), 0) : model.stats?.total || 0;
+    const urgent = view.key === "action" && count > 0;
+    return `<a class="tab${view.key === activeView ? " active" : ""}${urgent ? " urgent" : ""}" href="/admin?view=${view.key}"${view.key === activeView ? ' aria-current="page"' : ""}>${escapeHtml(view.label)} <span class="count">${count}</span></a>`;
+  }).join("");
+  const emptyText = {
+    action: "Ingen saker venter på deg. Nye registreringer dukker opp her.",
+    customer: "Ingen returlapper venter på levering.",
+    scanned: "Ingen skannede pakker ennå.",
+    closed: "Ingen avsluttede saker.",
+  }[activeView] || "Ingen saker passer søket.";
+  const submissionCards = model.submissions.length === 0
+    ? `<p class="empty">${escapeHtml(emptyText)}</p>`
+    : model.submissions.map((item) => renderRecyclingCase(item, model.publicApiConfigured)).join("");
 
   const discountRows = !model.publicApiConfigured
     ? `<tr><td colspan="5" class="muted">Attach a scoped <code>REAI_API_TOKEN</code> Worker secret to list and manage ReAI discount codes live.</td></tr>`
@@ -1113,67 +1244,21 @@ function renderDashboardPage(model) {
     ${model.error ? `<div class="banner err">${escapeHtml(model.error)}</div>` : ""}
 
     <section>
-      <h2>Platform status</h2>
-      <div class="bar">
-        <span class="pill ${model.d1Connected ? "ok" : "err"}">D1 database: ${model.d1Connected ? "Connected" : "Missing binding"}</span>
-        <span class="pill ${model.publicApiConfigured ? "ok" : "warn"}">ReAI Public API: ${model.publicApiConfigured ? "Connected" : "REAI_API_TOKEN not set"}</span>
-        <span class="pill">Site ID: <code>${escapeHtml(model.siteId || "unset")}</code></span>
-        ${model.stats ? `<span class="pill">Cases: ${model.stats.total}</span>` : ""}
-        ${model.stats && model.stats.overdueUnscanned > 0 ? `<span class="pill warn">Overdue unscanned: ${model.stats.overdueUnscanned}</span>` : ""}
-      </div>
-    </section>
-
-    <section>
-      <h2>Recycling cases (D1)</h2>
-      <form method="get" action="/admin" class="inline-form">
-        <select name="status" aria-label="Filter status">${statusOptions}</select>
-        <input type="search" name="q" value="${escapeHtml(model.filters.q)}" placeholder="Search ref, email, code, tracking">
-        <label class="checkbox-label">
-          <input type="checkbox" name="overdueUnscanned" value="1"${model.filters.overdueUnscanned ? " checked" : ""}>
-          Overdue unscanned
-        </label>
-        <button type="submit" class="secondary">Filter</button>
-      </form>
-
-      <details>
-        <summary>Create recycling case</summary>
-        <form method="post" action="/admin/actions/recycling-create" class="stack-sm">
-          <div class="grid-2">
-            <label>Model <input type="text" name="model" placeholder="Allrounder" required></label>
-            <label>Size <input type="text" name="size" placeholder="42"></label>
-            <label>Customer name <input type="text" name="customerName" required></label>
-            <label>Customer email <input type="email" name="customerEmail" required></label>
-            <label>Address line 1 <input type="text" name="addressLine1" required></label>
-            <label>Postal code <input type="text" name="postalCode" required></label>
-            <label>City <input type="text" name="city" required></label>
-            <label>Country (ISO-2) <input type="text" name="countryCode" value="NO" maxlength="2" required></label>
-          </div>
-          <label>Staff notes <textarea name="staffNotes" placeholder="Optional notes"></textarea></label>
+      <div class="section-head">
+        <h2>Resirkulering</h2>
+        <form method="get" action="/admin" class="inline-form search">
+          <input type="search" name="q" value="${escapeHtml(model.filters.q)}" placeholder="Søk på navn, e-post, referanse, kode eller sporing" aria-label="Søk">
+          <select name="status" aria-label="Status">${statusOptions}</select>
           <label class="checkbox-label">
-            <input type="checkbox" name="issueDiscount" value="true"${model.publicApiConfigured ? "" : " disabled"}>
-            Also generate unique 20% ReAI discount code (24-month expiry, 30-day scan deadline)
+            <input type="checkbox" name="overdueUnscanned" value="1"${model.filters.overdueUnscanned ? " checked" : ""}>
+            Fristen er passert
           </label>
-          <div><button type="submit">Create case</button></div>
+          <button type="submit" class="secondary">Søk</button>
         </form>
-      </details>
-
-      <div class="card scroll-x">
-        <table>
-          <thead>
-            <tr>
-              <th>Case</th>
-              <th>Customer</th>
-              <th>Shoe &amp; photo</th>
-              <th>Discount</th>
-              <th>Return parcel</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>${submissionRows}</tbody>
-        </table>
       </div>
+      <nav class="tabs" aria-label="Saker etter steg">${viewTabs}</nav>
+      <div class="cases">${submissionCards}</div>
     </section>
-
     <section>
       <h2>ReAI discount codes (Public API)</h2>
       <div class="card">
@@ -1199,6 +1284,37 @@ function renderDashboardPage(model) {
         </table>
       </div>
     </section>
+
+    <details>
+      <summary>Systemstatus og manuell sak</summary>
+      <div class="stack-sm">
+        <div class="bar">
+          <span class="pill ${model.d1Connected ? "ok" : "err"}">Database: ${model.d1Connected ? "Tilkoblet" : "Mangler kobling"}</span>
+          <span class="pill ${model.publicApiConfigured ? "ok" : "warn"}">ReAI: ${model.publicApiConfigured ? "Tilkoblet" : "REAI_API_TOKEN mangler"}</span>
+          <span class="pill">Site ID: <code>${escapeHtml(model.siteId || "unset")}</code></span>
+          ${model.stats ? `<span class="pill">Saker totalt: ${model.stats.total}</span>` : ""}
+        </div>
+        <form method="post" action="/admin/actions/recycling-create" class="stack-sm">
+          <p class="muted">Lag en sak for hånd, for eksempel når en kunde leverer sko i butikken.</p>
+          <div class="grid-2">
+            <label>Modell <input type="text" name="model" placeholder="Allrounder" required></label>
+            <label>Størrelse <input type="text" name="size" placeholder="42"></label>
+            <label>Kundens navn <input type="text" name="customerName" required></label>
+            <label>Kundens e-post <input type="email" name="customerEmail" required></label>
+            <label>Adresse <input type="text" name="addressLine1" required></label>
+            <label>Postnummer <input type="text" name="postalCode" required></label>
+            <label>Sted <input type="text" name="city" required></label>
+            <label>Land (ISO-2) <input type="text" name="countryCode" value="NO" maxlength="2" required></label>
+          </div>
+          <label>Notat <textarea name="staffNotes" placeholder="Valgfritt"></textarea></label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="issueDiscount" value="true"${model.publicApiConfigured ? "" : " disabled"}>
+            Lag også en unik rabattkode på 20 % (gyldig i 24 måneder)
+          </label>
+          <div><button type="submit">Lag sak</button></div>
+        </form>
+      </div>
+    </details>
 
     <details>
       <summary>Admin JSON API (for Codex / Claude / scripts)</summary>
@@ -1660,6 +1776,10 @@ export async function handleAdminRequest(request, env, options = {}) {
     const statusFilter = trimOrEmpty(url.searchParams.get("status") || "");
     const qFilter = trimOrEmpty(url.searchParams.get("q") || "");
     const overdueUnscanned = url.searchParams.get("overdueUnscanned") === "1";
+    // Without a view, open on what needs staff; a search or status filter looks across all cases.
+    const requestedView = trimOrEmpty(url.searchParams.get("view") || "");
+    const view = RECYCLING_VIEWS.find((item) => item.key === requestedView)
+      || RECYCLING_VIEWS.find((item) => item.key === (qFilter || statusFilter || overdueUnscanned ? "all" : "action"));
 
     let d1Connected = false;
     /** @type {{ total: number, byStatus: Record<string, number>, overdueUnscanned: number } | null} */
@@ -1675,6 +1795,7 @@ export async function handleAdminRequest(request, env, options = {}) {
           getSubmissionStats(db),
           listSubmissions(db, {
             status: statusFilter || null,
+            statuses: view?.statuses ?? [],
             q: qFilter || null,
             overdueUnscanned,
             limit: 50,
@@ -1710,7 +1831,7 @@ export async function handleAdminRequest(request, env, options = {}) {
         publicApiConfigured,
         discounts,
         discountsError,
-        filters: { status: statusFilter, q: qFilter, overdueUnscanned },
+        filters: { status: statusFilter, q: qFilter, overdueUnscanned, view: view?.key || "all" },
         notice: optionalTrimmedString(url.searchParams.get("notice")),
         error,
         siteId,
