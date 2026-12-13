@@ -52,7 +52,11 @@ export function promoMarquee(store, t, place, now = Date.now()) {
   // the spray is "på kjøpet". Taxes & duties stay in every market (Martin, 2026-12-13).
   const shipping = shippingCopy(store).summary;
   const freeDelivery = norway && shipping === t("Free delivery", "Gratis levering", "Kostenlose Lieferung", "Livraison gratuite");
-  const returns = t("Free returns & exchanges within 30 days", "Gratis retur og bytte innen 30 dager", "Kostenlose Rückgabe & Umtausch innerhalb von 30 Tagen", "Retours et échanges gratuits sous 30 jours");
+  // Christmas orders (1–24 December) can be returned until 31 January (Martin, 2026-12-13).
+  const extendedReturns = now < Date.parse(CHRISTMAS_EVE_ENDS);
+  const returns = extendedReturns
+    ? t("Free returns & exchanges until 31 January", "Gratis retur og bytte til 31. januar", "Kostenlose Rückgabe & Umtausch bis 31. Januar", "Retours et échanges gratuits jusqu’au 31 janvier")
+    : t("Free returns & exchanges within 30 days", "Gratis retur og bytte innen 30 dager", "Kostenlose Rückgabe & Umtausch innerhalb von 30 Tagen", "Retours et échanges gratuits sous 30 jours");
   const market = store?.markets?.find((item) => item.handle === store?.marketHandle);
   const dhlInNorway = (market?.shippingMethods || []).some((method) => method.carrier === "dhl" && (!method.countries?.length || method.countries.includes("NO")));
   const late = now >= Date.parse(CHRISTMAS_DEADLINE) && now < Date.parse(CHRISTMAS_EVE_ENDS);
@@ -67,7 +71,11 @@ export function promoMarquee(store, t, place, now = Date.now()) {
   // below it (Martin, 2026-12-13). With no Christmas line left, it is not shown.
   if (place === "footer" && !christmas.length) return "";
   const items = place === "footer" ? christmas : [
-    freeDelivery ? t("Free delivery, returns & exchanges within 30 days", "Gratis levering, retur og bytte innen 30 dager", "Kostenlose Lieferung, Rückgabe & Umtausch innerhalb von 30 Tagen", "Livraison, retours et échanges gratuits sous 30 jours") : shipping,
+    freeDelivery
+      ? extendedReturns
+        ? t("Free delivery, returns & exchanges until 31 January", "Gratis levering, retur og bytte til 31. januar", "Kostenlose Lieferung, Rückgabe & Umtausch bis 31. Januar", "Livraison, retours et échanges gratuits jusqu’au 31 janvier")
+        : t("Free delivery, returns & exchanges within 30 days", "Gratis levering, retur og bytte innen 30 dager", "Kostenlose Lieferung, Rückgabe & Umtausch innerhalb von 30 Tagen", "Livraison, retours et échanges gratuits sous 30 jours")
+      : shipping,
     ...christmas,
     t("Taxes & duties included", "Avgifter og toll inkludert", "Steuern & Zoll inklusive", "Taxes et droits de douane inclus"),
     freeDelivery ? "" : returns,
@@ -355,7 +363,7 @@ function chrome(store, active = "") {
   // Footer promises: a heading and one line each, like the reference layout (Martin, 2026-12-08).
   const perks = [
     [escapeHtml(shippingCopy(store).summary), t("Fast, tracked delivery with trusted carriers", "Rask levering med sporing", "Schnelle Lieferung mit Sendungsverfolgung", "Livraison rapide et suivie")],
-    [t("Free returns &amp; exchanges", "Gratis retur og bytte", "Kostenlose Rückgabe &amp; Umtausch", "Retours et échanges gratuits"), t("Within 30 days of delivery", "Innen 30 dager etter levering", "Innerhalb von 30 Tagen nach Lieferung", "Sous 30 jours après la livraison")],
+    [t("Free returns &amp; exchanges", "Gratis retur og bytte", "Kostenlose Rückgabe &amp; Umtausch", "Retours et échanges gratuits"), (Date.now() < Date.parse(CHRISTMAS_EVE_ENDS) ? t("Until 31 January for Christmas orders", "Til 31. januar for julehandel", "Bis 31. Januar für Weihnachtsbestellungen", "Jusqu’au 31 janvier pour les commandes de Noël") : t("Within 30 days of delivery", "Innen 30 dager etter levering", "Innerhalb von 30 Tagen nach Lieferung", "Sous 30 jours après la livraison"))],
     [t("Taxes &amp; duties included", "Avgifter og toll inkludert", "Steuern &amp; Zoll inklusive", "Taxes et droits de douane inclus"), t("No extra fees on delivery", "Ingen ekstra kostnader ved levering", "Keine zusätzlichen Gebühren bei der Lieferung", "Aucun frais supplémentaire à la livraison")],
   ];
   return {
