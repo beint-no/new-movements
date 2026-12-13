@@ -43,9 +43,9 @@ const SECTIONS = [
         popular: true,
         q: ["Where can I see my order?", "Hvor ser jeg bestillingen min?", "Wo sehe ich meine Bestellung?", "Où puis-je voir ma commande ?"],
         a: [
-          '<p>Sign in on <a href="/pages/returns">My orders</a> with your email address and order number. There you can see your orders, returns and gift cards.</p>',
-          '<p>Logg inn på <a href="/pages/returns">Mine bestillinger</a> med e-postadressen og ordrenummeret ditt. Der ser du bestillinger, returer og gavekort.</p>',
-          '<p>Melde dich unter <a href="/pages/returns">Meine Bestellungen</a> mit deiner E-Mail-Adresse und Bestellnummer an. Dort siehst du deine Bestellungen, Rücksendungen und Geschenkkarten.</p>', '<p>Connectez-vous sur <a href="/pages/returns">Mes commandes</a> avec votre adresse e-mail et votre numéro de commande. Vous y retrouverez vos commandes, vos retours et vos cartes cadeaux.</p>',
+          '<p>Sign in on <a href="/pages/returns">My account</a> with a link we email you. There you can see your orders, returns, gift cards and discount codes.</p>',
+          '<p>Logg inn på <a href="/pages/returns">Min side</a> med en lenke vi sender deg på e-post. Der ser du bestillinger, returer, gavekort og rabattkoder.</p>',
+          '<p>Melde dich unter <a href="/pages/returns">Mein Konto</a> mit einem Link an, den wir dir per E-Mail schicken. Dort siehst du deine Bestellungen, Rücksendungen, Geschenkkarten und Rabattcodes.</p>', '<p>Connectez-vous sur <a href="/pages/returns">Mon compte</a> avec un lien que nous vous envoyons par e-mail. Vous y retrouverez vos commandes, vos retours, vos cartes cadeaux et vos codes de réduction.</p>',
         ],
       },
       {
