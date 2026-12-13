@@ -134,4 +134,6 @@ test("the Christmas bands change by date, and DHL shows only when ReAI offers it
   assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-22T12:00:00Z"))), late);
   assert.equal(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-25T12:00:00Z")), "");
   assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-19T12:00:00Z")), /Avgifter og toll inkludert/);
+  assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-19T12:00:00Z")), /Gratis levering, retur og bytte til 31\. januar/);
+  assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-26T12:00:00Z")), /Gratis levering, retur og bytte innen 30 dager/);
 });
