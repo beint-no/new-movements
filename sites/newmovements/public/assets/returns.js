@@ -1356,6 +1356,16 @@ function initReturnsPortal(portal) {
   });
 
   if (location.hash === "#customer-portal") showAuthMode("link");
+  // "What can we help with?": online orders sign in, store purchases and recycling get their own short answer.
+  const choiceButtons = [...portal.querySelectorAll("[data-returns-choice]")];
+  const choicePanels = [...portal.querySelectorAll("[data-returns-choice-panel]")];
+  const showChoice = (choice) => {
+    choiceButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.returnsChoice === choice)));
+    choicePanels.forEach((panel) => { panel.hidden = panel.dataset.returnsChoicePanel !== choice; });
+  };
+  choiceButtons.forEach((button) => button.addEventListener("click", () => showChoice(button.dataset.returnsChoice)));
+  portal.querySelectorAll("[data-returns-choice-go]").forEach((button) => button.addEventListener("click", () => showChoice(button.dataset.returnsChoiceGo)));
+  if (new URLSearchParams(location.search).get("choice") === "recycle") showChoice("recycle");
   toggleLinkBtn?.addEventListener("click", () => showAuthMode("link"));
   toggleOrderBtn?.addEventListener("click", () => showAuthMode("order"));
 
