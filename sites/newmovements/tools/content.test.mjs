@@ -144,3 +144,11 @@ test("the first-order pop-up is paused until 27 December", async () => {
   assert.equal(newsletterPopupPaused(Date.parse("2026-12-26T22:59:00Z")), true);
   assert.equal(newsletterPopupPaused(Date.parse("2026-12-26T23:00:00Z")), false);
 });
+
+test("the winter sneaker rail alternates Allrounder Y and Norwegian Sneaker from the winter-sneakers collection", async () => {
+  const { winterSneakerProducts } = await import("../storefront.mjs");
+  const product = (handle) => ({ handle, title: handle, variants: [{ id: `${handle}-v` }] });
+  const handles = ["allrounder-y-white", "allrounder-y-dark-blue", "norwegian-sneaker-dark-blue", "cloud-boot-black", "loafer-polished"];
+  const store = { products: handles.map(product), collections: [{ handle: "winter-sneakers", products: handles.map((handle) => ({ handle })) }] };
+  assert.deepEqual(winterSneakerProducts(store).map((item) => item.handle), ["allrounder-y-white", "norwegian-sneaker-dark-blue", "allrounder-y-dark-blue"]);
+});
