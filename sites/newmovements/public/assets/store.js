@@ -16,6 +16,26 @@ const activeCurrency = document.body.dataset.currency || 'NOK';
 // A language the shopper picked is kept for later visits. The server only renders links for
 // languages the current market supports, so a saved choice never points at an unsupported page.
 const LANGUAGE_KEY = 'newmovements-language-v1';
+// A personal code in the link (?code=…, from the recycling email or page) is kept on this device and added when checkout starts.
+const SAVED_CODE_KEY = 'newmovements-saved-code-v1';
+const SAVED_CODE_PATTERN = /^[A-Z0-9][A-Z0-9-]{2,39}$/;
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('code')) return;
+  const code = (params.get('code') || '').trim().toUpperCase();
+  params.delete('code');
+  const query = params.toString();
+  history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+  if (!SAVED_CODE_PATTERN.test(code)) return;
+  try { localStorage.setItem(SAVED_CODE_KEY, JSON.stringify({ code, expiresAt: Date.now() + 30 * 86_400_000 })); } catch { /* Storage can be disabled. */ }
+})();
+const savedCode = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_CODE_KEY) || 'null');
+    return saved && saved.expiresAt > Date.now() && SAVED_CODE_PATTERN.test(saved.code) ? saved.code : undefined;
+  } catch { return undefined; }
+};
+const forgetSavedCode = () => { try { localStorage.removeItem(SAVED_CODE_KEY); } catch { /* Storage can be disabled. */ } };
 document.addEventListener('click', (event) => {
   const choice = event.target.closest?.('[data-language-choice]');
   if (choice) { try { localStorage.setItem(LANGUAGE_KEY, choice.dataset.languageChoice); } catch { /* Storage can be disabled. */ } }
@@ -855,7 +875,8 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
   const checkoutError = checkout.parentElement.querySelector('[data-checkout-error]');
   const items = readCart().filter((item) => UUID.test(item.variant) && item.quantity > 0);
   const lines = items.map((item) => ({ variantId: item.variant, quantity: item.quantity }));
-  const initialDiscountCode = giftItem(items) ? giftOffer.code : undefined;
+  const personalCode = giftItem(items) ? undefined : savedCode();
+  const initialDiscountCode = giftItem(items) ? giftOffer.code : personalCode;
   if (!lines.length) return;
   const submittedRevision = cartRevision;
   checkoutPending = true;
@@ -864,8 +885,15 @@ checkoutButtons.forEach((checkout) => checkout.addEventListener('click', async (
   checkout.textContent = t('Opening secure checkout…', 'Åpner sikker betaling …', "Sicherer Checkout wird geöffnet…", 'Ouverture du paiement sécurisé…');
   if (checkoutError) checkoutError.hidden = true;
   try {
-    const response = await fetch(sitePath('/reai/checkout/start'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ lines, initialDiscountCode, ...await checkoutAnalytics() }) });
-    const payload = await response.json().catch(() => ({}));
+    const startCheckout = async (code) => fetch(sitePath('/reai/checkout/start'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ lines, initialDiscountCode: code, ...await checkoutAnalytics() }) });
+    let response = await startCheckout(initialDiscountCode);
+    let payload = await response.json().catch(() => ({}));
+    // A saved personal code that is used up or expired must never block checkout: drop it and start without.
+    if (personalCode && !response.ok && response.status !== 409) {
+      forgetSavedCode();
+      response = await startCheckout(undefined);
+      payload = await response.json().catch(() => ({}));
+    }
     if (submittedRevision !== cartRevision) throw new Error(t('Your bag changed. Please check out again.', 'Handlekurven ble endret. Gå til kassen på nytt.', "Dein Warenkorb wurde geändert. Bitte gehe erneut zur Kasse.", 'Votre panier a changé. Veuillez relancer la commande.'));
     if (response.status === 409 && payload.code === 'INSUFFICIENT_STOCK' && Array.isArray(payload.stockIssues)) {
       checkoutStockIssues = new Map(payload.stockIssues.filter((issue) => lines.some((line) => line.variantId === issue.variantId && line.quantity === issue.requestedQuantity) && Number.isInteger(issue.maximumQuantity) && issue.maximumQuantity >= 0 && issue.maximumQuantity < issue.requestedQuantity).map((issue) => [issue.variantId, issue]));

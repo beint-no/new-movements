@@ -480,12 +480,20 @@ export function recyclingEmail(row, kind) {
     ));
   }
   const linkLabel = t("Open your recycling page", "Åpne resirkuleringssiden din", "Deine Recycling-Seite öffnen", "Ouvrir votre page de recyclage");
-  const text = [...lines, `${linkLabel}: ${link}`, "", "New Movements", "store@newmovements.com"].join("\n\n");
+  // The code email leads with shopping: the link carries the code so checkout adds it.
+  const shopLink = kind === "code" && row.discount_code
+    ? `${SITE_ORIGIN}${LOCALE_PREFIX[locale]}/collections/all?code=${encodeURIComponent(String(row.discount_code))}`
+    : "";
+  const shopLabel = t("Shop shoes with your code", "Se sko med koden din", "Schuhe mit deinem Code ansehen", "Voir les chaussures avec votre code");
+  const shopNote = t("The code is added at checkout when you shop from this button.", "Koden legges til i kassen når du handler via denne knappen.", "Der Code wird an der Kasse eingetragen, wenn du über diesen Button einkaufst.", "Le code est ajouté au paiement si vous passez par ce bouton.");
+  const text = [...lines, ...(shopLink ? [`${shopLabel}: ${shopLink}`, shopNote] : []), `${linkLabel}: ${link}`, "", "New Movements", "store@newmovements.com"].join("\n\n");
   const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px">${
     lines.map((line) => line === String(row.discount_code)
       ? `<p style="font-size:22px;letter-spacing:.08em;font-weight:600">${escapeEmailHtml(line)}</p>`
       : `<p>${escapeEmailHtml(line)}</p>`).join("")
-  }<p><a href="${escapeEmailHtml(link)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none">${escapeEmailHtml(linkLabel)}</a></p><p style="color:#555;font-size:13px">New Movements · <a href="mailto:store@newmovements.com" style="color:#555">store@newmovements.com</a></p></div>`;
+  }${shopLink
+    ? `<p><a href="${escapeEmailHtml(shopLink)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none">${escapeEmailHtml(shopLabel)}</a></p><p style="color:#555;font-size:13px">${escapeEmailHtml(shopNote)} <a href="${escapeEmailHtml(link)}" style="color:#555">${escapeEmailHtml(linkLabel)}</a></p>`
+    : `<p><a href="${escapeEmailHtml(link)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none">${escapeEmailHtml(linkLabel)}</a></p>`}<p style="color:#555;font-size:13px">New Movements · <a href="mailto:store@newmovements.com" style="color:#555">store@newmovements.com</a></p></div>`;
   return { subject, text, html };
 }
 

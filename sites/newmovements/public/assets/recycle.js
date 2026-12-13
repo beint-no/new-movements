@@ -102,7 +102,7 @@ function renderStatus(container, status, id, key) {
   const pairs = status.pairCount;
   const pairsText = t(`${pairs} ${pairs === 1 ? 'pair' : 'pairs'}`, `${pairs} par`, `${pairs} ${pairs === 1 ? 'Paar' : 'Paare'}`, `${pairs} ${pairs === 1 ? 'paire' : 'paires'}`);
   const norway = status.countryCode === 'NO';
-  const saveLink = `<p class="recycle-hint">${t('Bookmark this page or keep the link. Your label and your code are here.', 'Lagre denne siden som bokmerke eller ta vare på lenken. Her finner du returlappen og koden.', 'Setze ein Lesezeichen für diese Seite. Hier findest du Etikett und Code.', 'Ajoutez cette page à vos favoris. Votre étiquette et votre code s’y trouvent.')} ${t('Reference', 'Referanse', 'Referenz', 'Référence')}: <strong>${escapeHtml(status.reference)}</strong></p>`;
+  const saveLink = `<p class="recycle-hint">${t('You can always come back here with the link in your email.', 'Du kommer alltid tilbake hit med lenken i e-posten.', 'Mit dem Link in deiner E-Mail kommst du jederzeit hierher zurück.', 'Le lien dans votre e-mail vous ramène ici à tout moment.')} ${t('Reference', 'Referanse', 'Referenz', 'Référence')}: <strong>${escapeHtml(status.reference)}</strong></p>`;
   let html = '';
   if (status.stage === 'label') {
     const qr = status.labelFormat === 'qr' || (norway && status.labelPrintCode);
@@ -120,9 +120,9 @@ function renderStatus(container, status, id, key) {
   } else if (status.stage === 'scanned') {
     html = status.discountCode
       ? `<h2>${t('Thank you! Here is your code', 'Takk! Her er koden din', 'Danke! Hier ist dein Code', 'Merci ! Voici votre code')}</h2>
-        <p><span class="recycle-code">${escapeHtml(status.discountCode)}</span></p>
-        <p>${t(`${status.discountPercentage}% off shoes in one order, valid until ${formatDate(status.discountExpiresAt)}. Enter it in the code field at checkout.`, `${status.discountPercentage} % rabatt på sko i én bestilling, gyldig til ${formatDate(status.discountExpiresAt)}. Skriv den inn i kodefeltet i kassen.`, `${status.discountPercentage} % Rabatt auf Schuhe in einer Bestellung, gültig bis ${formatDate(status.discountExpiresAt)}. Gib ihn an der Kasse im Codefeld ein.`, `${status.discountPercentage} % de réduction sur les chaussures pour une commande, valable jusqu’au ${formatDate(status.discountExpiresAt)}. Saisissez-le dans le champ code au paiement.`)}</p>
-        <p><a class="returns-primary-btn" href="${prefix}/collections/all">${t('Shop shoes', 'Se sko', 'Schuhe ansehen', 'Voir les chaussures')}</a></p>`
+        <p class="recycle-code-row"><span class="recycle-code">${escapeHtml(status.discountCode)}</span> <button type="button" class="returns-ghost-btn" data-recycle-copy="${escapeHtml(status.discountCode)}">${t('Copy code', 'Kopier koden', 'Code kopieren', 'Copier le code')}</button></p>
+        <p>${t(`${status.discountPercentage}% off shoes in one order, valid until ${formatDate(status.discountExpiresAt)}. Shop from the button below and the code is added at checkout. You can also type it in the code field.`, `${status.discountPercentage} % rabatt på sko i én bestilling, gyldig til ${formatDate(status.discountExpiresAt)}. Handler du via knappen under, legges koden til i kassen. Du kan også skrive den inn i kodefeltet.`, `${status.discountPercentage} % Rabatt auf Schuhe in einer Bestellung, gültig bis ${formatDate(status.discountExpiresAt)}. Kaufst du über den Button unten ein, wird der Code an der Kasse eingetragen. Du kannst ihn auch im Codefeld eingeben.`, `${status.discountPercentage} % de réduction sur les chaussures pour une commande, valable jusqu’au ${formatDate(status.discountExpiresAt)}. En passant par le bouton ci-dessous, le code est ajouté au paiement. Vous pouvez aussi le saisir dans le champ code.`)}</p>
+        <p><a class="returns-primary-btn" href="${prefix}/collections/all?code=${encodeURIComponent(status.discountCode)}">${t('Shop shoes', 'Se sko', 'Schuhe ansehen', 'Voir les chaussures')}</a></p>`
       : `<h2>${t('Your parcel is on its way', 'Pakken din er på vei', 'Dein Paket ist unterwegs', 'Votre colis est en route')}</h2><p>${t('Your code is being created. Check this page again in a few hours.', 'Koden din blir laget nå. Sjekk siden igjen om noen timer.', 'Dein Code wird gerade erstellt. Schau in ein paar Stunden wieder vorbei.', 'Votre code est en cours de création. Revenez dans quelques heures.')}</p>`;
   } else if (status.stage === 'review') {
     html = `<h2>${t('We are checking your photos', 'Vi sjekker bildene dine', 'Wir prüfen deine Fotos', 'Nous vérifions vos photos')}</h2><p>${t('Thank you! We will look at the photos, usually within two working days, and email you the free return label. It will also appear on this page.', 'Takk! Vi ser på bildene, vanligvis innen to virkedager, og sender deg den gratis returlappen på e-post. Den kommer også her på siden.', 'Danke! Wir sehen uns die Fotos an, meist innerhalb von zwei Werktagen, und schicken dir das kostenlose Rücksendeetikett per E-Mail. Es erscheint dann auch hier.', 'Merci ! Nous regardons les photos, généralement sous deux jours ouvrés, et vous envoyons l’étiquette de retour gratuite par e-mail. Elle apparaîtra aussi ici.')}</p>`;
@@ -133,6 +133,15 @@ function renderStatus(container, status, id, key) {
   }
   setMarkup(container, `${html}${status.stage === 'rejected' ? '' : saveLink}`);
   container.hidden = false;
+  container.querySelector('[data-recycle-copy]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      await navigator.clipboard.writeText(button.dataset.recycleCopy);
+      button.textContent = t('Copied', 'Kopiert', 'Kopiert', 'Copié');
+    } catch {
+      button.textContent = t('Select the code to copy it', 'Merk koden for å kopiere', 'Code markieren und kopieren', 'Sélectionnez le code pour le copier');
+    }
+  });
   container.querySelectorAll('[data-recycle-download]').forEach((button) => button.addEventListener('click', () => downloadDocument(id, key, button.dataset.recycleDownload, button)));
 }
 
