@@ -8,7 +8,7 @@ import {
   readBoundedJson,
   timingSafeEqual,
 } from "../../reai/sdk/index.mjs";
-import { issueRecyclingDiscount, issueReturnLabel } from "./recycling.mjs";
+import { createStoreDropoff, issueRecyclingDiscount, issueReturnLabel } from "./recycling.mjs";
 
 const ADMIN_SESSION_COOKIE = "nm_admin_session";
 const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60;
@@ -118,6 +118,10 @@ details[open] summary { margin-bottom: 12px; }
 .section-nav a { color: var(--muted); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; font-size: 14px; }
 .section-nav a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .summary { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.dropoff { margin-bottom: 18px; border-color: var(--ink); }
+.dropoff-models { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.dropoff-models legend { font-size: 13px; margin-bottom: 6px; }
+.dropoff-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(30px, 6vw, 48px); letter-spacing: .06em; font-weight: 700; margin: 6px 0; }
 .summary strong { color: var(--ink); }
 .more { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .tab { padding: 10px 16px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; }
@@ -604,6 +608,18 @@ async function listSubmissions(db, filters) {
 
   const rows = Array.isArray(result.results) ? result.results : [];
   return rows.map((row) => serializeSubmission(/** @type {Record<string, unknown>} */ (row)));
+}
+
+/**
+ * @param {D1Database} db
+ */
+/**
+ * @param {D1Database} db
+ * @param {string} id
+ */
+async function getSubmission(db, id) {
+  const row = await db.prepare(`SELECT ${SUBMISSION_SELECT_COLUMNS} FROM recycling_submissions WHERE id = ?`).bind(id).first();
+  return row ? serializeSubmission(/** @type {Record<string, unknown>} */ (row)) : null;
 }
 
 /**
@@ -1158,6 +1174,11 @@ function renderRecyclingCase(item, publicApiConfigured) {
     actions.push(`<form method="post" action="/admin/actions/recycling-issue-code">${hidden}<button type="submit">Lag rabattkode</button></form>`);
   }
   const canDisableDiscount = Boolean(item.reaiDiscountId && !item.discountDisabledAt && publicApiConfigured);
+  if (canDisableDiscount) {
+    // Until PANT codes work in ReAI POS, staff give the discount by hand at the till and switch the
+    // code off here so it cannot be used online as well.
+    actions.push(`<form method="post" action="/admin/actions/recycling-used-in-store">${hidden}<button type="submit" class="secondary">Brukt i butikken</button></form>`);
+  }
   const statusOptions = RECYCLING_STATUSES.map((s) => `<option value="${s}"${status === s ? " selected" : ""}>${escapeHtml(statusLabel(s))}</option>`).join("");
 
   return `<article class="case">
@@ -1201,6 +1222,7 @@ function renderRecyclingCase(item, publicApiConfigured) {
  *   d1Connected: boolean,
  *   stats: { total: number, byStatus: Record<string, number>, overdueUnscanned: number, pairsRecycled?: number, codesSent?: number } | null,
  *   section?: "recycling" | "codes",
+ *   dropoff?: "new" | ReturnType<typeof serializeSubmission> | null,
  *   limit?: number,
  *   submissions: ReturnType<typeof serializeSubmission>[],
  *   publicApiConfigured: boolean,
@@ -1248,6 +1270,44 @@ function renderDashboardPage(model) {
     ? `<p class="more"><a class="btn secondary" href="/admin?${escapeHtml(moreParams.toString())}">Vis flere saker</a> <span class="muted">Viser de ${limit} ${activeView === "action" ? "eldste" : "nyeste"}.</span></p>`
     : "";
   const section = model.section || "recycling";
+  const languageOptions = [["nb-NO", "Norsk"], ["en", "Engelsk"], ["de", "Tysk"], ["fr", "Fransk"]]
+    .map(([value, name]) => `<option value="${value}">${name}</option>`).join("");
+  const dropoffForm = `<section class="card dropoff">
+      <div class="section-head"><h2>Innlevering i butikken</h2><a href="/admin">Avbryt</a></div>
+      <p class="muted">Kunden får koden på skjermen og på e-post med en gang. 20 % per par, opptil 100 %, bare sko, én bestilling, gyldig i 24 måneder.</p>
+      <form method="post" action="/admin/actions/store-dropoff" class="stack-sm">
+        <fieldset class="dropoff-models">
+          <legend>Modell for hvert par</legend>
+          ${[1, 2, 3, 4, 5].map((n) => `<input type="text" name="model" placeholder="Par ${n}${n === 1 ? ", f.eks. Allrounder" : " (valgfritt)"}" aria-label="Modell, par ${n}"${n === 1 ? " required" : ""}>`).join("")}
+        </fieldset>
+        <div class="grid-2">
+          <label>Kundens navn <input type="text" name="customerName" autocomplete="off" required></label>
+          <label>Kundens e-post <input type="email" name="customerEmail" autocomplete="off" required></label>
+          <label>Språk på e-posten <select name="locale">${languageOptions}</select></label>
+          <label>Notat <input type="text" name="staffNotes" placeholder="Valgfritt"></label>
+        </div>
+        <label class="checkbox-label"><input type="checkbox" name="terms" value="1" required> Kunden vet at koden gjelder sko, brukes i én bestilling og varer i 24 måneder</label>
+        <div><button type="submit"${model.publicApiConfigured ? "" : " disabled"}>Lag kode</button></div>
+      </form>
+    </section>`;
+  const done = model.dropoff && model.dropoff !== "new" ? model.dropoff : null;
+  const dropoffDone = done ? `<section class="card dropoff dropoff-done">
+      <p class="muted">${escapeHtml(String(done.reference))} · ${escapeHtml(String(done.customerName))} · ${done.pairCount} par</p>
+      ${done.discountCode
+        ? `<p class="dropoff-code">${escapeHtml(String(done.discountCode))}</p>
+      <p><strong>${escapeHtml(String(done.discountPercentage ?? ""))} % rabatt på sko</strong> · én bestilling · gyldig til ${escapeHtml(osloTime(done.discountExpiresAt).split(" kl.")[0])}</p>
+      <p class="muted">${done.codeEmailSentAt ? `Sendt til ${escapeHtml(String(done.customerEmail))}.` : `E-posten til ${escapeHtml(String(done.customerEmail))} er ikke sendt ennå.`} Koden virker i nettbutikken. Vil kunden handle her nå: gi rabatten i kassen og trykk «Brukt i butikken».</p>
+      <div class="case-actions">
+        <form method="post" action="/admin/actions/recycling-used-in-store"><input type="hidden" name="id" value="${escapeHtml(done.id)}"><button type="submit" class="secondary">Brukt i butikken</button></form>
+        <a class="btn" href="/admin?dropoff=new">Ny innlevering</a>
+      </div>`
+        : `<p class="case-error">Koden ble ikke laget. Prøv igjen, eller lag den fra saken.</p>
+      <div class="case-actions"><form method="post" action="/admin/actions/recycling-issue-code"><input type="hidden" name="id" value="${escapeHtml(done.id)}"><button type="submit">Prøv igjen</button></form><a class="btn secondary" href="/admin?q=${encodeURIComponent(String(done.reference))}">Åpne saken</a></div>`}
+    </section>` : "";
+  const outage = [
+    model.d1Connected ? "" : "Databasen er ikke koblet til. Saker kan ikke vises eller lages.",
+    model.publicApiConfigured ? "" : "ReAI er ikke koblet til (REAI_API_TOKEN mangler). Returlapper og rabattkoder kan ikke lages.",
+  ].filter(Boolean);
   const sectionNav = `<nav class="section-nav" aria-label="Admin">
       <a href="/admin"${section === "recycling" ? ' aria-current="page"' : ""}>Resirkulering</a>
       <a href="/admin?section=codes"${section === "codes" ? ' aria-current="page"' : ""}>Rabattkoder</a>
@@ -1311,11 +1371,15 @@ function renderDashboardPage(model) {
   <main>
     ${model.notice ? `<div class="banner ok">${escapeHtml(model.notice)}</div>` : ""}
     ${model.error ? `<div class="banner err">${escapeHtml(model.error)}</div>` : ""}
+    ${outage.map((line) => `<div class="banner err">${escapeHtml(line)}</div>`).join("")}
+    ${section === "recycling" && model.dropoff === "new" ? dropoffForm : ""}
+    ${section === "recycling" ? dropoffDone : ""}
 
     ${section === "recycling" ? `<section>
       ${summary}
       <div class="section-head">
         <h2>Resirkulering</h2>
+        <a class="btn" href="/admin?dropoff=new">+ Innlevering i butikken</a>
         <form method="get" action="/admin" class="inline-form search">
           <input type="search" name="q" value="${escapeHtml(model.filters.q)}" placeholder="Søk på navn, e-post, referanse, kode eller sporing" aria-label="Søk">
           <select name="status" aria-label="Status">${statusOptions}</select>
@@ -1356,37 +1420,6 @@ function renderDashboardPage(model) {
       </div>
     </section>`}
 
-    <details>
-      <summary>Systemstatus og manuell sak</summary>
-      <div class="stack-sm">
-        <div class="bar">
-          <span class="pill ${model.d1Connected ? "ok" : "err"}">Database: ${model.d1Connected ? "Tilkoblet" : "Mangler kobling"}</span>
-          <span class="pill ${model.publicApiConfigured ? "ok" : "warn"}">ReAI: ${model.publicApiConfigured ? "Tilkoblet" : "REAI_API_TOKEN mangler"}</span>
-          <span class="pill">Site ID: <code>${escapeHtml(model.siteId || "unset")}</code></span>
-          ${model.stats ? `<span class="pill">Saker totalt: ${model.stats.total}</span>` : ""}
-        </div>
-        <p class="muted">For skript og Claude: JSON-API under <code>/admin/api/</code> (start med <code>/admin/api/health</code>), med <code>Authorization: Bearer</code> og admin-passordet.</p>
-        <form method="post" action="/admin/actions/recycling-create" class="stack-sm">
-          <p class="muted">Lag en sak for hånd, for eksempel når en kunde leverer sko i butikken.</p>
-          <div class="grid-2">
-            <label>Modell <input type="text" name="model" placeholder="Allrounder" required></label>
-            <label>Størrelse <input type="text" name="size" placeholder="42"></label>
-            <label>Kundens navn <input type="text" name="customerName" required></label>
-            <label>Kundens e-post <input type="email" name="customerEmail" required></label>
-            <label>Adresse <input type="text" name="addressLine1" required></label>
-            <label>Postnummer <input type="text" name="postalCode" required></label>
-            <label>Sted <input type="text" name="city" required></label>
-            <label>Land (ISO-2) <input type="text" name="countryCode" value="NO" maxlength="2" required></label>
-          </div>
-          <label>Notat <textarea name="staffNotes" placeholder="Valgfritt"></textarea></label>
-          <label class="checkbox-label">
-            <input type="checkbox" name="issueDiscount" value="true"${model.publicApiConfigured ? "" : " disabled"}>
-            Lag også en unik rabattkode på 20 % (gyldig i 24 måneder)
-          </label>
-          <div><button type="submit">Lag sak</button></div>
-        </form>
-      </div>
-    </details>
 
   </main>
 </body>
@@ -1774,6 +1807,28 @@ export async function handleAdminRequest(request, env, options = {}) {
           : caseRedirect(request, db, id, "error", `Rabattkoden ble ikke laget: ${result.error || "ukjent feil"}`);
       }
 
+      if (pathname === "/admin/actions/store-dropoff") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("Databasen er ikke koblet til."));
+        const result = await createStoreDropoff(env, db, {
+          customerName: form.get("customerName"),
+          customerEmail: form.get("customerEmail"),
+          locale: form.get("locale"),
+          models: form.getAll("model"),
+          staffNotes: form.get("staffNotes"),
+        }, actor);
+        if (!result.ok) return adminRedirect(request, "/admin?dropoff=new&error=" + encodeURIComponent(result.error || "Kunne ikke lage saken."));
+        return adminRedirect(request, `/admin?dropoff=${encodeURIComponent(String(result.id))}`);
+      }
+
+      if (pathname === "/admin/actions/recycling-used-in-store") {
+        if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("Databasen er ikke koblet til."));
+        const id = trimOrEmpty(String(form.get("id") ?? ""));
+        const result = await disableSubmissionDiscount(db, env, id, actor, "completed", options.fetch);
+        if (!result.ok) return caseRedirect(request, db, id, "error", `Koden ble ikke slått av: ${result.error || "ukjent feil"}`);
+        await appendRecyclingEvent(db, id, "code_used_in_store", actor, null);
+        return caseRedirect(request, db, id, "notice", "Koden er markert som brukt i butikken og slått av på nett.");
+      }
+
       if (pathname === "/admin/actions/recycling-disable-discount") {
         if (!db) return adminRedirect(request, "/admin?error=" + encodeURIComponent("D1 binding DB missing"));
         const id = trimOrEmpty(String(form.get("id") ?? ""));
@@ -1834,6 +1889,7 @@ export async function handleAdminRequest(request, env, options = {}) {
     // Without a view, open on what needs staff; a search or status filter looks across all cases.
     const requestedView = trimOrEmpty(url.searchParams.get("view") || "");
     const section = url.searchParams.get("section") === "codes" ? "codes" : "recycling";
+    const dropoffParam = trimOrEmpty(url.searchParams.get("dropoff") || "");
     const listLimit = Math.max(1, Math.min(200, Number(url.searchParams.get("limit")) || 50));
     const view = RECYCLING_VIEWS.find((item) => item.key === requestedView)
       || RECYCLING_VIEWS.find((item) => item.key === (qFilter || statusFilter || overdueUnscanned ? "all" : "action"));
@@ -1896,6 +1952,11 @@ export async function handleAdminRequest(request, env, options = {}) {
         siteId,
         section,
         limit: listLimit,
+        dropoff: dropoffParam === "new"
+          ? "new"
+          : dropoffParam && db
+            ? await getSubmission(db, dropoffParam).catch(() => null)
+            : null,
       }),
     );
   }

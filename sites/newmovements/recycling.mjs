@@ -512,12 +512,19 @@ export function recyclingEmail(row, kind) {
   } else {
     subject = t(`Your ${row.discount_percentage}% code – thank you for recycling`, `Koden din på ${row.discount_percentage} % – takk for at du resirkulerer`, `Dein Code über ${row.discount_percentage} % – danke fürs Recyceln`, `Votre code de ${row.discount_percentage} % – merci d’avoir recyclé`);
     lines.push(t(`Hi ${name},`, `Hei ${name},`, `Hallo ${name},`, `Bonjour ${name},`));
-    lines.push(t(
-      "Your parcel is on its way to us. Thank you! Here is your personal code:",
-      "Pakken din er på vei til oss. Tusen takk! Her er den personlige koden din:",
-      "Dein Paket ist auf dem Weg zu uns. Vielen Dank! Hier ist dein persönlicher Code:",
-      "Votre colis est en route. Merci ! Voici votre code personnel :",
-    ));
+    lines.push(row.carrier === STORE_CARRIER
+      ? t(
+        "Thank you for bringing your shoes to our store. Here is your personal code:",
+        "Takk for at du leverte skoene i butikken vår. Her er den personlige koden din:",
+        "Danke, dass du deine Schuhe in unseren Store gebracht hast. Hier ist dein persönlicher Code:",
+        "Merci d’avoir déposé vos chaussures dans notre boutique. Voici votre code personnel :",
+      )
+      : t(
+        "Your parcel is on its way to us. Thank you! Here is your personal code:",
+        "Pakken din er på vei til oss. Tusen takk! Her er den personlige koden din:",
+        "Dein Paket ist auf dem Weg zu uns. Vielen Dank! Hier ist dein persönlicher Code:",
+        "Votre colis est en route. Merci ! Voici votre code personnel :",
+      ));
     lines.push(String(row.discount_code));
     lines.push(t(
       `${row.discount_percentage}% off shoes in one order, valid until ${formatEmailDate(row.discount_expires_at, locale)}.`,
@@ -660,6 +667,49 @@ export async function issueRecyclingDiscount(env, db, id, actor = "system") {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Shoes handed in at the store in Oslo: staff see the shoes, so there are no photos or label. The
+// case is received at once and the code is created and emailed straight away.
+
+export const STORE_CARRIER = "STORE";
+const STORE_ADDRESS = { line1: "Innlevert i butikken, Nedre Slottsgate 8", postalCode: "0157", city: "Oslo", countryCode: "NO" };
+
+/**
+ * @param {Record<string, unknown>} env
+ * @param {D1Database} db
+ * @param {{ customerName?: unknown, customerEmail?: unknown, locale?: unknown, models?: unknown[], staffNotes?: unknown }} input
+ * @param {string} actor
+ */
+export async function createStoreDropoff(env, db, input, actor) {
+  const customerName = text(input.customerName, 120);
+  const customerEmail = text(input.customerEmail, 254).toLowerCase();
+  const locale = ["en", "nb-NO", "de", "fr"].includes(String(input.locale)) ? String(input.locale) : "nb-NO";
+  const models = (Array.isArray(input.models) ? input.models : []).map((model) => text(model, 120)).filter(Boolean).slice(0, RECYCLING_MAX_PAIRS);
+  if (!customerName) return { ok: false, error: "Skriv inn kundens navn." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) return { ok: false, error: "Skriv inn en gyldig e-postadresse." };
+  if (!models.length) return { ok: false, error: "Skriv inn minst én modell." };
+  const id = crypto.randomUUID();
+  const reference = `RCY-${new Date().getUTCFullYear()}-${randomFrom(CODE_ALPHABET, 6)}`;
+  const accessKey = base64Url(crypto.getRandomValues(new Uint8Array(24)));
+  const now = new Date().toISOString();
+  await db
+    .prepare(`INSERT INTO recycling_submissions (
+      id, reference, status, model, locale, customer_name, customer_email,
+      address_line1, postal_code, city, country_code, carrier, photo_verified,
+      pair_count, pairs_json, access_key_hash, access_key, parcel_scanned_at, staff_notes
+    ) VALUES (?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`)
+    .bind(
+      id, reference, models.join(", ").slice(0, 300), locale, customerName, customerEmail,
+      STORE_ADDRESS.line1, STORE_ADDRESS.postalCode, STORE_ADDRESS.city, STORE_ADDRESS.countryCode, STORE_CARRIER,
+      models.length, JSON.stringify(models), await sha256Hex(accessKey), accessKey, now, text(input.staffNotes, 500) || null,
+    )
+    .run();
+  await appendEvent(db, id, "store_dropoff", actor, { reference, pairs: models.length });
+  const code = await issueRecyclingDiscount(env, db, id, actor);
+  await ensureReaiCustomer(env, db, id, actor);
+  return { ok: true, id, reference, codeError: code.ok ? null : code.error || "ukjent feil" };
+}
+
+// ---------------------------------------------------------------------------------------------
 // ReAI customer record, so the email sign-in link on /pages/returns works for someone who has
 // only recycled and never ordered (ReAI sends links only to emails it knows; Greg, 2026-12-13).
 
@@ -677,10 +727,13 @@ export async function ensureReaiCustomer(env, db, id, actor = "system") {
       phone: row.phone || null,
       privateContact: true,
       skipRegistryLookup: true,
-      addressPart1: row.address_line1,
-      addressPart2: row.address_line2 || null,
-      postalCode: row.postal_code,
-      city: row.city,
+      // A store drop-off has the store's address on the case, not the customer's.
+      ...(row.carrier === STORE_CARRIER ? {} : {
+        addressPart1: row.address_line1,
+        addressPart2: row.address_line2 || null,
+        postalCode: row.postal_code,
+        city: row.city,
+      }),
       countryCode: row.country_code,
       locale: row.locale,
     });
@@ -1038,16 +1091,25 @@ async function customerCases(request, env) {
     .bind(email)
     .all();
   const rows = Array.isArray(result?.results) ? result.results : [];
+  // Codes staff marked as used at the till (the discount was given by hand in the store's POS).
+  const usedInStore = new Set();
+  if (rows.length) {
+    const used = await db
+      .prepare(`SELECT submission_id FROM recycling_events WHERE event_type = 'code_used_in_store' AND submission_id IN (${rows.map(() => "?").join(", ")})`)
+      .bind(...rows.map((row) => row.id))
+      .all();
+    for (const item of used?.results || []) usedInStore.add(item.submission_id);
+  }
   const client = publicApi(env);
   const siteId = typeof env?.REAI_SITE_ID === "string" ? env.REAI_SITE_ID : "";
   const cases = await Promise.all(rows.map(async (row) => {
     let codeState = null;
     if (row.discount_code) {
-      codeState = row.discount_disabled_at ? "disabled" : "unused";
+      codeState = usedInStore.has(row.id) ? "used" : row.discount_disabled_at ? "disabled" : "unused";
       if (row.reai_discount_id && client && siteId) {
         try {
           const discount = await client.get(`/api/sites/${encodeURIComponent(siteId)}/commerce/discounts/${encodeURIComponent(row.reai_discount_id)}`);
-          codeState = CODE_STATES[/** @type {keyof typeof CODE_STATES} */ (String(discount?.status || "").toLowerCase())] || codeState;
+          if (codeState !== "used") codeState = CODE_STATES[/** @type {keyof typeof CODE_STATES} */ (String(discount?.status || "").toLowerCase())] || codeState;
         } catch {
           // Keep what we know locally; the code itself still works or fails at checkout.
         }

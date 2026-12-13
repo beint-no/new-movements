@@ -139,7 +139,8 @@ test("rejects unauthenticated requests and authenticates via login cookie + Bear
     assert.equal(dashboardRes?.headers.get("X-Robots-Tag"), "noindex, nofollow");
     const html = await dashboardRes?.text();
     assert.match(html || "", /New Movements · Admin/);
-    assert.match(html || "", /Database: Tilkoblet/);
+    assert.doesNotMatch(html || "", /Databasen er ikke koblet til/);
+    assert.doesNotMatch(html || "", /Systemstatus og manuell sak/);
 
     // Cookie-based mutation rejects cross-origin CSRF
     const csrfRes = await handleAdminRequest(
@@ -406,6 +407,11 @@ test("recycling overview groups cases by who acts next, with steps, photos and a
   assert.match(codesPage, /Butikkens rabattkoder i ReAI/);
   assert.match(codesPage, /<input type="number" name="percentage" min="1" max="100" required>/);
   assert.doesNotMatch(codesPage, /Kunde RCY-1/);
+  // Store drop-off: a button on the overview opens the form.
+  assert.match(action, /href="\/admin\?dropoff=new">\+ Innlevering i butikken<\/a>/);
+  const dropoff = await get("?dropoff=new");
+  assert.match(dropoff, /action="\/admin\/actions\/store-dropoff"/);
+  assert.match(dropoff, /name="customerEmail" autocomplete="off" required/);
   assert.match(action, /<img src="\/admin\/api\/recycling\/a1\/photo\?pair=1"/);
   assert.match(action, /Fraktselskapet svarte ikke\. Prøv igjen om litt\./);
   assert.match(action, /Prøv returlappen igjen/);
