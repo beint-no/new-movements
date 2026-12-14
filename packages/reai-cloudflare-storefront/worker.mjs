@@ -853,12 +853,11 @@ export function createReaiStorefrontWorker({
       }
 
       if (path === "/reai/customer/gift-cards" && request.method === "GET") {
-        const value = url.searchParams.get("offset") ?? "0";
-        const offset = Number(value);
-        if (!/^\d{1,10}$/.test(value) || offset > 2147483597) {
-          return privateJson({ error: "Invalid page offset." }, 400);
+        const cursor = url.searchParams.get("cursor");
+        if (cursor != null && (!cursor || cursor.length > 256)) {
+          return privateJson({ error: "Invalid gift card cursor." }, 400);
         }
-        const upstream = (await client.customerGiftCards(sessionToken, offset)).response;
+        const upstream = (await client.customerGiftCards(sessionToken, { cursor })).response;
         const extra = upstream.status === 401 ? { "Set-Cookie": customerSessionCookie("", url, 0) } : {};
         return new Response(upstream.body, {
           status: upstream.status,

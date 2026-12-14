@@ -1081,7 +1081,7 @@ async function customerCases(request, env) {
   if (!session.ok) return json({ error: "unavailable" }, 502);
   const email = String((await session.json())?.email || "").trim().toLowerCase();
   if (!email) return json({ error: "signed_out" }, 401);
-  const proof = (await site.customerGiftCards(token, 0)).response;
+  const proof = (await site.customerGiftCards(token)).response;
   if (proof.status === 401) return json({ error: "signed_out" }, 401);
   if (proof.status === 403) return json({ error: "email_link_required" }, 403);
   if (!proof.ok) return json({ error: "unavailable" }, 502);

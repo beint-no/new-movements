@@ -61,7 +61,7 @@ function initReturnsPortal(portal) {
   const giftMore = /** @type {HTMLButtonElement} */ (gifts.querySelector("[data-gifts-more]"));
 
   let giftFetch;
-  let giftOffset = 0;
+  let giftCursor = "";
 
   const apiUrl = (path) => `${prefix}${path}`;
   const productCache = new Map();
@@ -324,16 +324,17 @@ function initReturnsPortal(portal) {
       </article>`;
   }
 
-  async function loadGiftCards(offset = 0) {
+  async function loadGiftCards(cursor = "") {
     giftFetch?.abort();
     const controller = new AbortController();
     giftFetch = controller;
     giftLogin.hidden = true;
     giftMore.hidden = true;
     giftMessage(t("Loading gift cards…", "Laster gavekort …", "Geschenkkarten werden geladen…", "Chargement des cartes cadeaux…"));
-    if (!offset) giftList.replaceChildren();
+    if (!cursor) giftList.replaceChildren();
     try {
-      const response = await fetch(apiUrl(`/reai/customer/gift-cards?offset=${offset}`), {
+      const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+      const response = await fetch(apiUrl("/reai/customer/gift-cards" + query), {
         credentials: "same-origin",
         signal: controller.signal,
       });
@@ -348,30 +349,30 @@ function initReturnsPortal(portal) {
         return;
       }
       if (!response.ok) throw new Error("Gift cards unavailable");
-      const { giftCards, nextOffset } = await response.json();
+      const { giftCards, nextCursor } = await response.json();
       if (controller.signal.aborted) return;
       giftList.append(...parseFragmentNodes(giftCards.map(giftCardHtml).join("")));
-      overviewGiftCards = [...(offset ? overviewGiftCards || [] : []), ...giftCards];
+      overviewGiftCards = [...(cursor ? overviewGiftCards || [] : []), ...giftCards];
       renderOverview();
       giftMessage("");
       if (!giftList.childElementCount) {
         giftList.append(...parseFragmentNodes(`<p class="returns-empty">${escapeHtml(t("You have no gift cards from online purchases.", "Du har ingen gavekort fra kjøp i nettbutikken.", "Du hast keine Geschenkkarten aus Online-Käufen.", "Vous n’avez aucune carte cadeau issue d’achats en ligne."))} <a href="${escapeHtml(`${prefix}/pages/gift-cards`)}">${escapeHtml(t("Give a gift card →", "Gi bort et gavekort →", "Geschenkkarte verschenken →", "Offrir une carte cadeau →"))}</a></p>`));
       }
-      if (nextOffset != null) {
-        giftOffset = nextOffset;
+      if (nextCursor != null) {
+        giftCursor = nextCursor;
         giftMore.textContent = t("Show more gift cards", "Vis flere gavekort", "Weitere Geschenkkarten anzeigen", "Afficher plus de cartes cadeaux");
         giftMore.hidden = false;
       }
     } catch {
       if (controller.signal.aborted) return;
       giftMessage(t("Could not load your gift cards.", "Kunne ikke hente gavekortene dine.", "Deine Geschenkkarten konnten nicht geladen werden.", "Impossible de charger vos cartes cadeaux."));
-      giftOffset = offset;
+      giftCursor = cursor;
       giftMore.textContent = t("Try again", "Prøv igjen", "Erneut versuchen", "Réessayer");
       giftMore.hidden = false;
     }
   }
 
-  giftMore.addEventListener("click", () => void loadGiftCards(giftOffset));
+  giftMore.addEventListener("click", () => void loadGiftCards(giftCursor));
   giftLogin.addEventListener("click", () => {
     if (authView) authView.hidden = false;
     showAuthMode("link");
