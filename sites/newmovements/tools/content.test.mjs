@@ -123,10 +123,10 @@ test("the Christmas bands change by date, and DHL shows only when ReAI offers it
   const at = (iso) => Date.parse(iso);
 
   assert.deepEqual(lines(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-14T12:00:00Z"))), [
-    "Bestill innen 17. desember for levering i hele verden før jul", "Impregneringsspray på kjøpet med hvert par sko",
+    "Bestill innen 17. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko",
   ]);
   assert.deepEqual(lines(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-17T12:00:00Z"))), [
-    "Bestill innen 17. desember for levering i hele verden før jul", "Impregneringsspray på kjøpet med hvert par sko",
+    "Bestill innen 17. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko",
   ]);
   const germany = { locale: "de-DE", currency: "EUR", countryCode: "DE", marketHandle: "de", markets: [{ handle: "de", currency: "EUR", shippingMethods: [{ carrier: "dhl", countries: ["DE"], amount: 0 }] }] };
   assert.deepEqual(lines(promoMarquee(germany, translator("en"), "footer", at("2026-12-17T12:00:00Z"))), ["Order by 17 December for worldwide delivery before Christmas"]);
