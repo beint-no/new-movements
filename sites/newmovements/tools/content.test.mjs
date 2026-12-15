@@ -155,3 +155,22 @@ test("the winter sneaker rail alternates Allrounder Y and Norwegian Sneaker from
   const store = { products: handles.map(product), collections: [{ handle: "winter-sneakers", products: handles.map((handle) => ({ handle })) }] };
   assert.deepEqual(winterSneakerProducts(store).map((item) => item.handle), ["allrounder-y-white", "norwegian-sneaker-dark-blue", "allrounder-y-dark-blue"]);
 });
+
+test("home cards show the model's other colours that are in stock, and link to the rest", async () => {
+  const { renderHomePage, homeAvailabilityVariants } = await import("../storefront.mjs");
+  const colors = ["Dark Grey", "Macchiato Brown", "Black", "Night Blue", "Camel", "White", "Sold Out"];
+  const product = (color) => {
+    const handle = `cloud-boot-${color.toLowerCase().replaceAll(" ", "-")}`;
+    return { id: handle, handle, title: `Cloud Boot (${color})`, productType: "Cloud Boot", variants: [{ id: `${handle}-40`, price: 4195, options: [{ name: "Size", value: "40" }] }], images: [{ url: `https://app.reai.no/media/product-images/${handle}.jpg` }] };
+  };
+  const store = { currency: "NOK", locale: "en", products: colors.map(product), collections: [] };
+  const variants = homeAvailabilityVariants(store);
+  assert.equal(variants.length, colors.length, "stock is checked for every colour once");
+  const availability = Object.fromEntries(variants.map((variant) => [variant.id, variant.id !== "cloud-boot-sold-out-40"]));
+  const html = renderHomePage(store, { availability });
+  const row = html.match(/<ul class="card-colors"[\s\S]*?<\/ul>/)[0];
+  assert.match(row, /card-color is-current" title="Dark Grey"/);
+  assert.equal((row.match(/<a class="card-color"/g) || []).length, 3);
+  assert.match(row, />\+2<\/a>/);
+  assert.doesNotMatch(html, /Sold Out/);
+});
