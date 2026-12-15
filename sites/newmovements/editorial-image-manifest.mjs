@@ -664,23 +664,23 @@ export const EDITORIAL_IMAGES = {
     "sourceHash": "d02669b8b66386fa0e76fc78945cb03bfc609b2f0aaa1ca32f8e3d70a46fcf2c"
   },
   "/brand-assets/story-johnny.jpg": {
-    "width": 1318,
-    "height": 1785,
+    "width": 1655,
+    "height": 2394,
     "renditions": [
       {
         "width": 640,
-        "url": "/brand-assets/story-johnny.jpg.640.71f4d070a56ea312.avif"
+        "url": "/brand-assets/story-johnny.jpg.640.eb2f394f64e7aa31.avif"
       },
       {
         "width": 960,
-        "url": "/brand-assets/story-johnny.jpg.960.0172ab7ac7c81156.avif"
+        "url": "/brand-assets/story-johnny.jpg.960.dc68260c7f5cba10.avif"
       },
       {
-        "width": 1318,
-        "url": "/brand-assets/story-johnny.jpg.1318.ba9d2a1850468de1.avif"
+        "width": 1440,
+        "url": "/brand-assets/story-johnny.jpg.1440.eb6616ff3d85acca.avif"
       }
     ],
-    "sourceHash": "2571adf521140e03555f0e98181ae9b55a992764fd87126c576057aacd2c5189"
+    "sourceHash": "d01a536f36eae263a05aeb27e179168fffcf8846bc33e7d794f5086e79473750"
   },
   "/brand-assets/story-knut.jpg": {
     "width": 3828,
