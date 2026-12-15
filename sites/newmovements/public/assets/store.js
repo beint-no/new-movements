@@ -611,9 +611,11 @@ const showSizeUnit = (unit) => {
     if (button.dataset.stockLabel) button.setAttribute('aria-label', unit === 'eu' ? button.dataset.stockLabel : `${label}, ${button.dataset.stockLabel}`);
     if (unit === 'eu') return;
     const note = document.createElement('small');
-    note.textContent = button.dataset.unitNote;
+    note.textContent = button.dataset.eu;
     button.append(' ', note);
   });
+  const audienceNote = document.querySelector('[data-size-audience-note]');
+  if (audienceNote) audienceNote.hidden = unit === 'eu';
 };
 if (sizeUnitButtons.length) {
   sizeUnitButtons.forEach((button) => button.addEventListener('click', () => {
@@ -625,28 +627,35 @@ if (sizeUnitButtons.length) {
   if (savedUnit === 'us' || savedUnit === 'uk') showSizeUnit(savedUnit);
 }
 
-// Product information tabs, with the arrow keys moving between them.
+// Product information: tabs on wide screens, sections that open on their own on phones.
 document.querySelectorAll('[data-product-tabs]').forEach((root) => {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
-  const open = (tab, focus = false) => {
-    tabs.forEach((item) => {
-      const selected = item === tab;
-      item.setAttribute('aria-selected', String(selected));
-      item.tabIndex = selected ? 0 : -1;
-      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+  const toggles = [...root.querySelectorAll('.product-tab-toggle')];
+  const show = (toggle, open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+  };
+  const select = (index, focus = false) => {
+    tabs.forEach((tab, position) => {
+      tab.setAttribute('aria-selected', String(position === index));
+      tab.tabIndex = position === index ? 0 : -1;
+      show(toggles[position], position === index);
     });
-    const list = tab.parentElement;
-    list.scrollLeft = Math.min(Math.max(list.scrollLeft, tab.offsetLeft + tab.offsetWidth - list.clientWidth), tab.offsetLeft);
-    if (focus) tab.focus();
+    if (focus) tabs[index].focus();
   };
   tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => open(tab));
+    tab.addEventListener('click', () => select(index));
     tab.addEventListener('keydown', (event) => {
       const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      open(tabs[next], true);
+      select(next, true);
     });
+  });
+  toggles.forEach((toggle) => toggle.addEventListener('click', () => show(toggle, toggle.getAttribute('aria-expanded') !== 'true')));
+  // Turning a tablet can switch the layout: the tab row always has exactly one open panel.
+  matchMedia('(min-width: 901px)').addEventListener('change', (event) => {
+    if (event.matches) select(Math.max(0, toggles.findIndex((toggle) => toggle.getAttribute('aria-expanded') === 'true')));
   });
 });
 

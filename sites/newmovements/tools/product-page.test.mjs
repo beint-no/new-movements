@@ -23,9 +23,11 @@ const render = (item, search = "") => {
 test("the product page has the size switch and the information tabs", () => {
   const html = render(product("space-boot-black", ["40", "43", "47"]), "?view=men");
   assert.match(html, /data-size-unit="eu" aria-pressed="true">EU<.*data-size-unit="us" aria-pressed="false">US<.*data-size-unit="uk"/);
-  assert.match(html, /data-eu="EU 43" data-us="US 9.5" data-uk="UK 9" data-unit-note="EU 43">EU 43</);
-  assert.match(html, /data-us="US 9" data-uk="UK 7" data-unit-note="Women · EU 40">EU 40</);
+  assert.match(html, /data-eu="EU 43" data-us="US 9.5" data-uk="UK 9">EU 43</);
+  assert.match(html, /data-us="US 9" data-uk="UK 7">EU 40</);
   assert.doesNotMatch(html, /data-eu="EU 47"/);
+  assert.match(html, /data-size-audience-note hidden>EU 40: women’s sizes · EU 43: men’s sizes</);
+  assert.doesNotMatch(render(product("space-boot-black", ["42", "43"]), "?view=men"), /data-size-audience-note/);
   const tabs = [...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map((match) => match[1]);
   assert.deepEqual(tabs, ["description", "details", "fit", "care", "delivery"]);
   assert.deepEqual([...html.matchAll(/role="tabpanel" id="panel-([a-z]+)"[^>]*?( hidden)?>/g)].map((match) => [match[1], Boolean(match[2])]), tabs.map((id, index) => [id, index > 0]));
@@ -33,6 +35,6 @@ test("the product page has the size switch and the information tabs", () => {
 
 test("care products keep only the tabs that apply", () => {
   const html = render(product("organotex-leather-wax", ["Default"]));
-  assert.doesNotMatch(html, /data-size-unit/);
+  assert.doesNotMatch(html, /data-size-unit|product-size-button/);
   assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map((match) => match[1]), ["description", "delivery"]);
 });
