@@ -319,6 +319,10 @@ mobileTabs.forEach((tab) => tab.addEventListener('click', () => selectMobileTab(
 menuButton?.addEventListener('click', () => loadNavImages(mobileNav));
 
 // "Ship to" in the mobile menu and the footer opens the header's country dialog.
+// On mobile the shoe categories scroll sideways: start with the current one in view.
+const currentCategory = document.querySelector('[data-category-row] [aria-current]');
+if (currentCategory) currentCategory.parentElement.scrollLeft = Math.max(0, currentCategory.offsetLeft - 48);
+
 document.querySelectorAll('[data-country-proxy]').forEach((button) => button.addEventListener('click', () => {
   setMenu(false);
   const opener = document.querySelector('[data-country-open]');

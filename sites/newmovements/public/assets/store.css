@@ -29,7 +29,7 @@
 @media(max-width:560px){.home-hero-panel{height:68svh}}
 
 /* Reference-store fidelity: collection, product and footer systems are authored here from scratch. */
-.collection-header{width:min(100%,1450px);margin-inline:auto;padding:36px var(--pad) 24px;border:0}
+.collection-header{width:min(100%,1450px);margin-inline:auto;padding:26px var(--pad) 8px;border:0}
 .collection-header h1{font-size:24px;font-weight:500;line-height:1.2;letter-spacing:0}
 .collection-layout{display:block;width:min(100%,1450px);margin-inline:auto;padding:8px var(--pad) 110px}
 .catalog-toolbar{position:relative;display:flex;min-height:44px;align-items:center;gap:22px;margin:0;padding:0;font-size:.88rem;letter-spacing:0;text-transform:none}
@@ -132,7 +132,7 @@
 .footer-utilities nav a{font-size:.75rem}
 
 @media(max-width:900px){
-  .collection-header{padding:54px var(--pad) 28px}
+  .collection-header{padding:20px var(--pad) 4px}
   .collection-layout{padding:0 var(--pad) 80px}
   .collection-layout [data-collection-grid]{padding:0}
   .catalog-toolbar{min-height:58px}
@@ -532,7 +532,22 @@ body.quick-add-open{overflow:hidden}
 
 @media(prefers-reduced-motion:reduce){.journal-card-media img{transition:none}}
 
-.merchandising-views{display:flex;flex-wrap:wrap;gap:24px;margin-top:20px;font-size:.9rem}.merchandising-views a{padding:8px 0;border-bottom:1px solid transparent;color:#666}.merchandising-views a[aria-current=page]{border-color:#111;color:#111}.size-view-note{margin:12px 0 0;color:#666;font-size:.8rem}/* "Shoes by category" matches the page heading; its links match the size views above. */.category-views{margin-top:40px}.category-views h2{margin:0;font-size:24px;font-weight:500;line-height:1.2;letter-spacing:0}.category-views>div{display:flex;flex-wrap:wrap;column-gap:24px;margin-top:20px;font-size:.9rem}.category-views a{padding:8px 0;border-bottom:1px solid transparent;color:#666}.category-views a:hover{color:#111}.category-views a[aria-current=page]{border-color:#111;color:#111}.category-views a:focus-visible{outline:2px solid #111;outline-offset:2px}@media(max-width:560px){.category-views h2{font-size:1.45rem}}.product-details .merchandising-views{margin-top:24px}
+.merchandising-views{display:flex;flex-wrap:wrap;gap:24px;margin-top:20px;font-size:.9rem}.merchandising-views a{padding:8px 0;border-bottom:1px solid transparent;color:#666}.merchandising-views a[aria-current=page]{border-color:#111;color:#111}.size-view-note{margin:12px 0 0;color:#666;font-size:.8rem}.category-views>div{display:flex;flex-wrap:wrap;column-gap:24px;font-size:.9rem}.category-views a{padding:8px 0;border-bottom:1px solid transparent;color:#666}.category-views a:hover{color:#111}.category-views a[aria-current=page]{border-color:#111;color:#111}.category-views a:focus-visible{outline:2px solid #111;outline-offset:2px}.product-details .merchandising-views{margin-top:24px}
+.collection-title{display:flex;flex-wrap:wrap;align-items:center;gap:4px 32px}
+.collection-title h1{margin:0}
+.collection-title .merchandising-views{margin-top:0}
+.collection-subnav{display:flex;align-items:center;justify-content:space-between;gap:8px 32px;margin-top:10px}
+.collection-header .collection-help{max-width:none;margin:0;color:#666;font-size:.82rem;white-space:nowrap}
+.collection-help a:hover{color:#111;text-decoration:underline}
+@media(max-width:900px){
+  .collection-title{justify-content:space-between}
+  .collection-subnav{display:block;margin-top:6px}
+  .category-views{margin-inline:calc(-1*var(--pad))}
+  .category-views>div{position:relative;flex-wrap:nowrap;padding-inline:var(--pad);overflow-x:auto;scrollbar-width:none}
+  .category-views>div::-webkit-scrollbar{display:none}
+  .category-views a{flex:none;white-space:nowrap}
+  .category-views+.collection-help{margin-top:10px}
+}
 @media(min-width:901px){.home-hero-panel>span,.home-hero-panel:last-child>span{width:204px}.home-hero-panel>span{right:30px}.home-hero-panel:last-child>span{left:30px}}
 
 .community-follow p{margin:0 0 12px;color:#555}.community-follow a{display:inline-block;padding-block:10px;border-bottom:1px solid;font-size:.9rem}
