@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { sizeConversion } from "../size-guide.mjs";
+import { renderProductPage } from "../storefront.mjs";
+
+test("US and UK sizes come straight from the size chart, never calculated", () => {
+  assert.deepEqual(sizeConversion("boots", "43", "men"), { us: "9.5", uk: "9", audience: "men" });
+  assert.deepEqual(sizeConversion("boots", "38", "women"), { us: "7", uk: "5", audience: "women" });
+  // The chart converts EU 40 for women only, so the men's view is told whose size it is.
+  assert.equal(sizeConversion("boots", "40", "men").audience, "women");
+  assert.equal(sizeConversion("boots", "47", "men"), null);
+  assert.equal(sizeConversion("", "43", "men"), null);
+});
+
+const variant = (size) => ({ id: `v-${size}`, price: 4495, options: [{ name: "Size", value: size }] });
+const product = (handle, values) => ({ id: handle, handle, title: handle.startsWith("space") ? "Space Boot (Black)" : "Leather Wax", productType: handle.startsWith("space") ? "Space Boot" : "Shoe Care", description: "<p>About it.</p>", images: [], variants: values.map(variant), category: { id: "1", name: handle.startsWith("space") ? "Boots" : "Shoe care" } });
+const render = (item, search = "") => {
+  const store = { currency: "NOK", locale: "en", products: [item], collections: [] };
+  const url = new URL(`https://newmovements.com/products/${item.handle}${search}`);
+  return renderProductPage(store, item, Object.fromEntries(item.variants.map((entry) => [entry.id, true])), { url });
+};
+
+test("the product page has the size switch and the information tabs", () => {
+  const html = render(product("space-boot-black", ["40", "43", "47"]), "?view=men");
+  assert.match(html, /data-size-unit="eu" aria-pressed="true">EU<.*data-size-unit="us" aria-pressed="false">US<.*data-size-unit="uk"/);
+  assert.match(html, /data-eu="EU 43" data-us="US 9.5" data-uk="UK 9" data-unit-note="EU 43">EU 43</);
+  assert.match(html, /data-us="US 9" data-uk="UK 7" data-unit-note="Women · EU 40">EU 40</);
+  assert.doesNotMatch(html, /data-eu="EU 47"/);
+  const tabs = [...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(tabs, ["description", "details", "fit", "care", "delivery"]);
+  assert.deepEqual([...html.matchAll(/role="tabpanel" id="panel-([a-z]+)"[^>]*?( hidden)?>/g)].map((match) => [match[1], Boolean(match[2])]), tabs.map((id, index) => [id, index > 0]));
+});
+
+test("care products keep only the tabs that apply", () => {
+  const html = render(product("organotex-leather-wax", ["Default"]));
+  assert.doesNotMatch(html, /data-size-unit/);
+  assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map((match) => match[1]), ["description", "delivery"]);
+});

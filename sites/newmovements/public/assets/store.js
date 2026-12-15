@@ -600,6 +600,56 @@ document.querySelectorAll('[data-variant-choice]').forEach((button) => button.ad
 }));
 syncVariant();
 
+// EU, US or UK on the size buttons. The choice lasts for this visit; the order is always in EU.
+const sizeUnitButtons = [...document.querySelectorAll('[data-size-unit]')];
+const showSizeUnit = (unit) => {
+  sizeUnitButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.sizeUnit === unit)));
+  document.querySelectorAll('[data-variant-choice][data-eu]').forEach((button) => {
+    const label = button.dataset[unit];
+    button.textContent = label;
+    button.dataset.stockLabel ??= button.getAttribute('aria-label') || '';
+    if (button.dataset.stockLabel) button.setAttribute('aria-label', unit === 'eu' ? button.dataset.stockLabel : `${label}, ${button.dataset.stockLabel}`);
+    if (unit === 'eu') return;
+    const note = document.createElement('small');
+    note.textContent = button.dataset.unitNote;
+    button.append(' ', note);
+  });
+};
+if (sizeUnitButtons.length) {
+  sizeUnitButtons.forEach((button) => button.addEventListener('click', () => {
+    showSizeUnit(button.dataset.sizeUnit);
+    try { sessionStorage.setItem('nm-size-unit', button.dataset.sizeUnit); } catch { /* The switch still works on this page. */ }
+  }));
+  let savedUnit = '';
+  try { savedUnit = sessionStorage.getItem('nm-size-unit') || ''; } catch { /* Start in EU. */ }
+  if (savedUnit === 'us' || savedUnit === 'uk') showSizeUnit(savedUnit);
+}
+
+// Product information tabs, with the arrow keys moving between them.
+document.querySelectorAll('[data-product-tabs]').forEach((root) => {
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const open = (tab, focus = false) => {
+    tabs.forEach((item) => {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+    });
+    const list = tab.parentElement;
+    list.scrollLeft = Math.min(Math.max(list.scrollLeft, tab.offsetLeft + tab.offsetWidth - list.clientWidth), tab.offsetLeft);
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => open(tab));
+    tab.addEventListener('keydown', (event) => {
+      const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      open(tabs[next], true);
+    });
+  });
+});
+
 add?.addEventListener('click', () => {
   if (add.dataset.checkStock === 'true') { location.assign(add.dataset.url); return; }
   if (add.dataset.notify === 'true') { const notify = document.querySelector('[data-stock-notification]'); if (notify) { notify.open = true; notify.querySelector('input[type=email]')?.focus(); } return; }

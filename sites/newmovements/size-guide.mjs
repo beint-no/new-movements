@@ -21,6 +21,17 @@ export function sizeChartForProduct(product) {
   return '';
 }
 
+// The chart's own US and UK conversion for one EU size, for the size switch on product pages. Nothing is
+// calculated: sizes the chart does not convert return null. The charts convert each EU size for women or
+// for men, so `audience` says whose size it is.
+export function sizeConversion(style, size, view = '') {
+  const row = activeCharts.find(chart => chart.id === style)?.rows.find(item => item.eu === Number(size));
+  if (!row) return null;
+  const order = view === 'men' ? ['Men', 'Women'] : ['Women', 'Men'];
+  const audience = order.find(key => row[`us${key}`] && row[`uk${key}`]);
+  return audience ? { us: row[`us${audience}`], uk: row[`uk${audience}`], audience: audience.toLowerCase() } : null;
+}
+
 export function sizeGuideUrl(style = '', view = '', size = '', unit = 'cm') {
   const params = new URLSearchParams();
   if (activeCharts.some(chart => chart.id === style)) params.set('style', style);

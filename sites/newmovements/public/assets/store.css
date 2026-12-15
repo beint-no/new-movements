@@ -106,13 +106,24 @@
 .purchase-row{grid-template-columns:1fr;margin-top:14px}
 .purchase-row label{display:none}
 .purchase-row button{min-height:52px}
-.product-accordions{margin-top:36px;border-top:1px solid var(--line)}
-.product-details .product-accordions details{padding:0;border-bottom:1px solid var(--line)}
-.product-details .product-accordions summary{display:flex;min-height:48px;align-items:center;justify-content:space-between;list-style:none;font-size:1rem;letter-spacing:0;text-transform:none}
-.product-details .product-accordions summary::-webkit-details-marker{display:none}
-.product-details .product-accordions summary::after{content:"+"}
-.product-details .product-accordions details[open] summary::after{content:"−"}
-.product-details .product-accordions details p{margin:0;padding:0 0 24px;color:#333;line-height:1.55}
+.product-tabs{margin-top:36px}
+.product-tab-list{position:relative;display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.product-tab-list::-webkit-scrollbar{display:none}
+.product-tab-list button{flex:none;min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:#666;font:inherit;font-size:.92rem;cursor:pointer}
+.product-tab-list button:hover{color:#111}
+.product-tab-list button[aria-selected=true]{border-color:#111;color:#111}
+.product-tab-list button:focus-visible{outline:2px solid #111;outline-offset:-2px}
+.product-tab-panel{padding:20px 0 4px;color:#333;line-height:1.55}
+.product-tab-panel>:first-child{margin-top:0}
+.product-tab-panel p{margin:0 0 12px}
+.product-tab-panel ul{margin:0 0 12px;padding-left:18px}
+@media(scripting:none){.product-tab-list,.size-units{display:none}.product-tab-panel[hidden]{display:block}}
+.size-units{display:flex;gap:16px;flex:none}
+.size-units button{min-width:24px;min-height:32px;padding:0;border:0;border-bottom:1px solid transparent;background:none;color:#666;font:inherit;cursor:pointer}
+.size-units button:hover{color:#111}
+.size-units button[aria-pressed=true]{border-color:#111;color:#111}
+.size-units button:focus-visible{outline:2px solid #111;outline-offset:2px}
+.product-size-button small{display:block;margin-top:1px;color:#666;font-size:.66rem;line-height:1.2}
 .shop-benefits{margin-top:38px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
 .shop-benefits ul{display:grid;gap:6px;margin:14px 0 0;padding-left:17px;color:#555}
 .recommendations{width:min(100%,1450px);margin-inline:auto;padding:82px var(--pad) 110px}
@@ -801,9 +812,9 @@ body[data-view="women"] .collection-layout .product-shot picture{
 }
 
 /* Inline product help must look like a link before a shopper taps it. */
-.product-accordions a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.product-accordions a:hover{text-decoration-thickness:2px}
-.product-accordions a:focus-visible{outline:2px solid #111;outline-offset:4px}
+.product-tab-panel a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.product-tab-panel a:hover{text-decoration-thickness:2px}
+.product-tab-panel a:focus-visible{outline:2px solid #111;outline-offset:4px}
 /* Native dialogs keep search and bag focus within their visible surface. */
 dialog.store-drawer{position:fixed;inset:0 0 0 auto;margin:0;border:0;max-height:100dvh;height:100dvh;max-width:100vw;transform:none;visibility:visible;color:var(--ink,#111)}
 dialog.store-drawer:not([open]){display:none}
