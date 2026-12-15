@@ -107,7 +107,7 @@
 .purchase-row label{display:none}
 .purchase-row button{min-height:52px}
 .product-tabs{margin-top:36px}
-.product-tab-list{position:relative;display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.product-tab-list{position:relative;display:flex;gap:clamp(10px,calc(3.9vw - 30px),20px);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .product-tab-list::-webkit-scrollbar{display:none}
 .product-tab-list button{flex:none;min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:#666;font:inherit;font-size:.92rem;cursor:pointer}
 .product-tab-list button:hover{color:#111}
