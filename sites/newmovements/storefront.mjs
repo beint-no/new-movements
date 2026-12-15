@@ -411,7 +411,8 @@ const colorSiblings = (store, product, view = "") => {
 // Small swatches under every shoe card: the same model in its other colours (Martin, 2026-12-15).
 const CARD_COLORS = 4;
 function cardColors(store, product, availability, t) {
-  if (!store || isGiftCardProduct(product)) return "";
+  // Care products share a product type too, but they are different products, not colours.
+  if (!store || !isFootwearProduct(product)) return "";
   const view = product.view || "";
   const inStock = (item) => !availability || (productView(item, view)?.variants || []).some((variant) => availability[variant.id] === true);
   const siblings = colorSiblings(store, product, view).filter(inStock);
