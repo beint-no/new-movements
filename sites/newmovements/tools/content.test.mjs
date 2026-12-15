@@ -173,4 +173,8 @@ test("home cards show the model's other colours that are in stock, and link to t
   assert.equal((row.match(/<a class="card-color"/g) || []).length, 3);
   assert.match(row, />\+2<\/a>/);
   assert.doesNotMatch(html, /Sold Out/);
+  const { renderCollectionPage } = await import("../storefront.mjs");
+  const collection = renderCollectionPage({ ...store, collections: [{ handle: "boots", title: "Boots", products: store.products.map(({ handle }) => ({ handle })) }] }, "boots", { url: new URL("https://newmovements.com/collections/boots?filter.v.option.size=40"), availability });
+  const collectionRow = collection.match(/<ul class="card-colors"[\s\S]*?<\/ul>/)[0];
+  assert.match(collectionRow, /href="[^"]*\?variant=cloud-boot-[a-z-]+-40"/, "the filtered size follows to the other colour");
 });
