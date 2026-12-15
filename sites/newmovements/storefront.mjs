@@ -636,7 +636,7 @@ function renderMaterialsPage(store) {
   const arrivalProducts = newArrivalProducts(store, arrivals);
   const guide = copy.guide;
   const careRail = `<section class="story-products materials-products" aria-labelledby="care-products-title"><header><h2 id="care-products-title">${escapeHtml(copy.careHeading)}</h2></header>${productGrid(careProducts, currency, 8, { className: "story-product-rail", includeCurrency: false, priorityCards: 0, locale: store?.locale })}</section>`;
-  const arrivalsRail = `<section class="story-products materials-products" aria-labelledby="materials-arrivals-title"><header><h2 id="materials-arrivals-title">${escapeHtml(copy.railHeading)}</h2><a href="${arrivals ? `/collections/${arrivals.handle}` : "/collections/all"}">${t("View all", "Se alle", "Alle ansehen", "Tout voir")}</a></header>${productGrid(arrivalProducts, currency, 8, { className: "story-product-rail", includeCurrency: false, priorityCards: 0, locale: store?.locale })}</section>`;
+  const arrivalsRail = `<section class="story-products materials-products" aria-labelledby="materials-arrivals-title"><header><h2 id="materials-arrivals-title">${escapeHtml(copy.railHeading)}</h2><a href="${arrivals ? `/collections/${arrivals.handle}` : "/collections/all"}">${t("View all", "Se alle", "Alle ansehen", "Tout voir")}</a></header>${productGrid(arrivalProducts, currency, 8, { className: "story-product-rail", includeCurrency: false, priorityCards: 0, locale: store?.locale, colors: { store } })}</section>`;
   return documentHtml({ title: copy.title, localizeTitle: false, description: copy.description, path: "/pages/materials", body: `${guide}${careRail}${arrivalsRail}`, store, image: "/brand-assets/materials-recycled-rubber.webp" });
 }
 
