@@ -604,9 +604,9 @@ body[data-view="women"] .collection-layout .product-shot picture{
 .waitlist h2{margin:0 24px 8px;font-size:1.5rem;font-weight:500;line-height:1.2;letter-spacing:-.02em;text-align:center}
 .waitlist-item{margin:0 0 26px;text-align:center}
 .waitlist .waitlist-close{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;background:none;color:#111;font-size:1.7rem;line-height:1}
-.waitlist .waitlist-size{display:grid;gap:8px;font-size:.85rem}.has-store-js .waitlist .waitlist-size{display:none}
+.has-store-js .waitlist .waitlist-size{display:none}
 @media(scripting:none){.waitlist{display:block;position:static;width:auto;max-height:none;margin:22px 0 0;padding:22px;border:1px solid var(--line)}.waitlist-close{display:none}}
-.waitlist form{display:grid;gap:16px}.waitlist label:not(.waitlist-size){display:grid;gap:8px;font-size:.85rem}.waitlist input[type=email],.waitlist select{width:100%;height:44px;padding:10px 12px;border:1px solid var(--line);background:white;color:inherit;font:inherit;font-size:1rem;border-radius:0}.waitlist .stock-consent{display:flex;gap:10px;line-height:1.5;align-items:flex-start}.stock-consent input{margin-top:3px;accent-color:#222;min-width:18px;min-height:18px}.waitlist button{padding:16px;border:0;background:#222;color:white;font:inherit;cursor:pointer}.waitlist button:disabled{opacity:.5}.waitlist small{font-size:.75rem;color:#555;line-height:1.5}.stock-status{margin:0;font-size:.85rem;line-height:1.5}.stock-status:empty{display:none}.waitlist a{text-decoration:underline}@media(max-width:900px){.season-hero-copy{top:8%;}.season-hero-copy h1{max-width:500px}.home-hero-panel{height:56svh}}
+.waitlist form{display:grid;gap:16px}.waitlist label{display:grid;gap:8px;font-size:.85rem}.waitlist input[type=email],.waitlist select{width:100%;height:44px;padding:10px 12px;border:1px solid var(--line);background:white;color:inherit;font:inherit;font-size:1rem;border-radius:0}.waitlist .stock-consent{display:flex;gap:10px;line-height:1.5;align-items:flex-start}.stock-consent input{margin-top:3px;accent-color:#222;min-width:18px;min-height:18px}.waitlist button{padding:16px;border:0;background:#222;color:white;font:inherit;cursor:pointer}.waitlist button:disabled{opacity:.5}.waitlist small{font-size:.75rem;color:#555;line-height:1.5}.stock-status{margin:0;font-size:.85rem;line-height:1.5}.stock-status:empty{display:none}.waitlist a{text-decoration:underline}@media(max-width:900px){.season-hero-copy{top:8%;}.season-hero-copy h1{max-width:500px}.home-hero-panel{height:56svh}}
 
 .catalog-section>.season-products-header{justify-content:flex-start;align-items:flex-end;gap:24px 40px;flex-wrap:wrap}.season-products-header>a{flex-shrink:0;margin-bottom:6px;padding-block:6px}@media(max-width:600px){.catalog-section>.season-products-header{align-items:flex-start;flex-direction:column;gap:16px}.season-products-header>a{margin-bottom:0}}
 
@@ -820,7 +820,8 @@ dialog.store-drawer::backdrop{background:#0005}
  .product-gallery .is-wide{grid-column:1/-1}
  .product-gallery .is-wide.is-upright img{aspect-ratio:1}
  .product-gallery .is-wide.is-landscape img{aspect-ratio:3/2}
- .product-details{top:var(--details-top,86px);padding:32px 0 60px 48px}
+ .product-details{top:var(--details-top,86px);padding:26px 0 60px 48px}
+ .product-details .product-color-picker,.product-details .product-size-picker{margin-top:16px}
 }
 @media(min-width:901px) and (scripting:none){.product-details{position:static}}
 @media(min-width:901px) and (max-width:1100px){
@@ -1043,7 +1044,7 @@ dialog.store-drawer::backdrop{background:#0005}
 /* The men's hero is a tall full-length photo; keep the boots in view on wide screens. */
 .home-hero-panel--men img{object-position:center 92%}
 @media(max-width:900px){.home-hero-panel--men img{object-position:center 96%}}
-.gift-offer-note{margin:12px 0 0;padding:10px 14px;border:1px solid var(--ink);border-radius:8px;font-size:.88rem;line-height:1.45}.gift-offer-note p{margin:0}.gift-offer-eyebrow{margin-bottom:4px!important;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}.gift-offer-note p+p{display:inline}.gift-offer-small{color:#666;font-size:.78rem}
+.gift-offer-note{margin:12px 0 0;padding:10px 14px;border:1px solid var(--ink);border-radius:8px;font-size:.88rem;line-height:1.45}.gift-offer-note p{margin:0}.gift-offer-eyebrow{margin-bottom:4px!important;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}.gift-offer-note p+p{display:inline}.gift-offer-small{color:#666;font-size:.78rem}.gift-offer-small::before{content:" "}
 .gift-offer-note strong{font-weight:600}
 .gift-offer-note span{color:#666}
 .gift-badge{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--ink);color:#fff;font-size:.68rem;font-weight:500;letter-spacing:.02em;vertical-align:1px;white-space:nowrap}
