@@ -414,6 +414,10 @@ function shoeColors(product) {
   const colors = SHOE_COLORS[product.handle] || labels.map((label) => COLOR_SWATCHES[String(label).toLowerCase()]).filter(Boolean).slice(0, 2);
   return colors.length ? colors : ["#dddddd"];
 }
+const colorDot = (product) => {
+  const [first, second = first] = shoeColors(product);
+  return `<span class="color-dot" style="--dot-a:${first};--dot-b:${second}"></span>`;
+};
 // Small colour dots under the card in rails that show only some of a model's colours. Collection
 // pages go without: there every colour already has its own card.
 const CARD_COLORS = 5;
@@ -424,8 +428,7 @@ function cardColors(store, product, availability, t) {
   const siblings = colorSiblings(store, product, view).filter(inStock);
   if (!siblings.length) return "";
   const swatch = (item, current) => {
-    const [first, second = first] = shoeColors(item);
-    const dot = `<span class="card-color-dot" style="--dot-a:${first};--dot-b:${second}"></span>`;
+    const dot = colorDot(item);
     const name = escapeHtml(productColor(item));
     return current
       ? `<li><span class="card-color is-current" title="${name}">${dot}</span></li>`
@@ -1143,7 +1146,7 @@ export function renderProductPage(store, product, availability = {}, context = {
   const notifyForm = unavailableVariants.length ? `<details class="stock-notification" data-stock-notification${availability[initialVariant?.id] === false ? " open" : ""}><summary>${t("Notify me when my size is back", "Varsle meg når størrelsen er tilbake", "Benachrichtige mich, wenn meine Größe wieder da ist", "Me prévenir quand ma pointure est de retour")}</summary><form method="post" action="/reai/stock/subscribe" data-stock-form data-turnstile="${TURNSTILE_SITE_KEY}" data-turnstile-action="stock"><label>${t("Size", "Størrelse", "Größe", "Pointure")}<select name="variantId" required>${unavailableVariants.map((variant) => `<option value="${escapeHtml(variant.id)}"${variant.id === initialVariant?.id ? " selected" : ""}>${escapeHtml(variant.options?.map((option) => option.value).join(" / ") || variant.sku)}</option>`).join("")}</select></label><label>${t("Email address", "E-postadresse", "E-Mail-Adresse", "Adresse e-mail")}<input type="email" name="email" autocomplete="email" maxlength="254" required></label><label class="stock-consent"><input type="checkbox" name="consent" value="true" checked required><span>${t("Email me once when this size is back in stock. This doesn’t sign me up for the newsletter.", "Send meg én e-post når denne størrelsen er tilbake på lager. Det melder meg ikke på nyhetsbrevet.", "Sende mir einmalig eine E-Mail, wenn diese Größe wieder auf Lager ist. Dadurch melde ich mich nicht für den Newsletter an.", "Me prévenir une seule fois par e-mail quand cette pointure est de nouveau en stock. Cela ne m’inscrit pas à la newsletter.")}</span></label><input type="hidden" name="returnTo" value="${escapeHtml(productUrl)}"><button type="submit">${t("Notify me", "Varsle meg", "Benachrichtige mich", "Me prévenir")}</button><p class="stock-status" data-stock-status role="status" aria-live="polite">${context.url?.searchParams.get("notification") === "requested" ? t("You’re on the list. We’ll email you once when this size is available.", "Du står på listen. Vi sender deg én e-post når størrelsen er tilgjengelig.", "Du stehst auf der Liste. Wir senden dir einmalig eine E-Mail, sobald diese Größe verfügbar ist.", "C’est noté. Nous vous enverrons un seul e-mail dès que cette pointure sera disponible.") : ""}</p><small>${t("One notification for this item and size. Requests expire after 180 days.", "Én varsling for dette produktet og denne størrelsen. Forespørsler utløper etter 180 dager.", "Eine Benachrichtigung für diesen Artikel und diese Größe. Anfragen verfallen nach 180 Tagen.", "Une seule notification pour cet article et cette pointure. Les demandes expirent après 180 jours.")} <a href="/policies/privacy-policy">${t("Privacy policy", "Personvernerklæring", "Datenschutzerklärung", "Politique de confidentialité")}</a></small></form></details>` : "";
   const gallery = images.length ? `<section class="product-gallery${images.length > 1 ? " has-thumbs" : ""}"><button type="button" class="product-main" data-gallery-main data-zoom-open aria-label="${t("Enlarge product image", "Vis produktbildet større", "Produktbild vergrößern", "Agrandir l'image du produit")}">${responsiveImage(images[0], { alt: imageAltText(images[0], product.title, 0, locale), width: 1280, sizes: "(max-width: 900px) 100vw, (min-width: 1450px) 780px, 54vw", priority: true })}</button>${images.length > 1 ? `<div class="product-thumbs">${images.map((image, index) => `<button type="button" data-gallery-url="${escapeHtml(imageUrl(image, 1280))}" data-gallery-srcset="${escapeHtml(imageSrcset(image))}" data-gallery-alt="${escapeHtml(imageAltText(image, product.title, index, locale))}" aria-label="${t(`Show image ${index + 1}`, `Vis bilde ${index + 1}`, "Bild " + (index + 1) + " anzeigen", `Afficher l'image ${index + 1}`)}" aria-current="${index === 0}">${responsiveImage(image, { alt: "", width: 320, sizes: "96px", loading: "lazy" })}</button>`).join("")}</div>` : ""}</section>` : '<section class="product-gallery product-placeholder">New Movements</section>';
   const colorProducts = colorSiblings(store, product, view);
-  const colorSwatches = [product, ...colorProducts].map((item) => `<a class="product-color-swatch${item.handle === product.handle ? " is-selected" : ""}" data-color-link data-color-variants="${escapeHtml(JSON.stringify(item.variants.map((variant) => ({ id: variant.id, options: variant.options }))))}" href="${escapeHtml(colorProductUrl(item, view, initialVariant))}" aria-label="${escapeHtml(item.title)}"${item.handle === product.handle ? ' aria-current="page"' : ""}>${shoppingImages(productView(item, view))[0] ? responsiveImage(shoppingImages(productView(item, view))[0], { alt: "", width: 160, sizes: "88px", loading: "lazy" }) : ""}</a>`).join("");
+  const colorSwatches = [product, ...colorProducts].map((item) => `<a class="product-color-swatch${item.handle === product.handle ? " is-selected" : ""}" data-color-link data-color-variants="${escapeHtml(JSON.stringify(item.variants.map((variant) => ({ id: variant.id, options: variant.options }))))}" href="${escapeHtml(colorProductUrl(item, view, initialVariant))}" title="${escapeHtml(productColor(item))}" aria-label="${escapeHtml(item.title)}"${item.handle === product.handle ? ' aria-current="page"' : ""}>${colorDot(item)}</a>`).join("");
   const sizeButtons = variants.map((item) => {
     const size = item.options?.find((option) => /size/i.test(option.name))?.value || item.options?.[0]?.value || item.sku || "Default";
     const inStock = availability[item.id] === true;
@@ -1229,7 +1232,10 @@ function productFamily(product) {
   return ((!/^(shoes?|footwear|sneakers?|boots?|loafers?)$/i.test(product.productType || "") && product.productType) || product.title.replace(/\s*\([^)]*\)\s*$/, "")).trim().toLowerCase();
 }
 function productColor(product) {
-  return product.attributes?.find((attribute) => attribute.key === "color")?.values.map((value) => value.label).join(" / ") || product.title.match(/\(([^)]+)\)\s*$/)?.[1] || product.title;
+  // The name in the title first: "Camel Brown" and "Macchiato Brown" are both "Brown" in the attribute.
+  const name = product.title.match(/\(([^)]+)\)\s*$/)?.[1];
+  if (name) return name.charAt(0).toUpperCase() + name.slice(1);
+  return product.attributes?.find((attribute) => attribute.key === "color")?.values.map((value) => value.label).join(" / ") || product.title;
 }
 function colorProductUrl(product, view, selected) {
   const url = new URL(viewUrl(`/products/${product.handle}`, view), SITE_ORIGIN);
