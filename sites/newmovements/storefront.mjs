@@ -1285,12 +1285,13 @@ function productFacts(product, t) {
   };
 }
 
-// Only what holds for every model; how each model fits is the merchant's to say.
+// Only what holds for every model; how each model fits is the merchant's to say. The size guide comes
+// first, because it answers at once; writing to the store is for those still in doubt (Martin, 2026-12-16).
 function productFit(guideUrl, hasUnits, t) {
   const mail = '<a href="mailto:store@newmovements.com">store@newmovements.com</a>';
-  return `<p>${hasUnits
+  return `<p>${t("Start with the size guide. It has the size charts and shows you how to measure your foot.", "Start med størrelsesguiden. Der finner du størrelsestabellene og ser hvordan du måler foten.", "Beginne mit dem Größenratgeber. Dort findest du die Größentabellen und siehst, wie du deinen Fuß misst.", "Commencez par le guide des tailles. Vous y trouverez les tableaux des pointures et verrez comment mesurer votre pied.")}</p><p><a href="${escapeHtml(guideUrl)}" data-size-guide-fit>${t("Find your size ↗", "Finn størrelsen din ↗", "Finde deine Größe ↗", "Trouvez votre pointure ↗")}</a></p><p>${hasUnits
     ? t("You order in EU sizes. Choose US or UK above the sizes to see the conversion.", "Du bestiller i EU-størrelse. Velg US eller UK over størrelsene for å se omregningen.", "Du bestellst in EU-Größen. Wähle US oder UK über den Größen, um die Umrechnung zu sehen.", "Vous commandez en pointure EU. Choisissez US ou UK au-dessus des pointures pour voir la conversion.")
-    : t("You order in EU sizes.", "Du bestiller i EU-størrelse.", "Du bestellst in EU-Größen.", "Vous commandez en pointure EU.")}</p><p>${t(`Between sizes or unsure? Email ${mail} or visit our store in Oslo, and we will help you. If the size is wrong, exchanges are free.`, `Mellom to størrelser, eller usikker? Send en e-post til ${mail} eller kom innom butikken vår i Oslo, så hjelper vi deg. Passer den ikke, er bytte gratis.`, `Zwischen zwei Größen oder unsicher? Schreib an ${mail} oder besuche unseren Laden in Oslo, und wir helfen dir. Passt die Größe nicht, ist der Umtausch kostenlos.`, `Entre deux pointures ou un doute ? Écrivez à ${mail} ou passez dans notre boutique à Oslo, et nous vous aiderons. Si la pointure ne convient pas, l’échange est gratuit.`)}</p><p><a href="${escapeHtml(guideUrl)}">${t("Size guide ↗", "Størrelsesguide ↗", "Größenratgeber ↗", "Guide des tailles ↗")}</a></p>`;
+    : t("You order in EU sizes.", "Du bestiller i EU-størrelse.", "Du bestellst in EU-Größen.", "Vous commandez en pointure EU.")}</p><p>${t(`Still unsure? We are happy to help at ${mail} or in our store in Oslo. If the size is wrong, exchanges are free.`, `Fortsatt usikker? Vi hjelper deg gjerne på ${mail} eller i butikken vår i Oslo. Passer ikke størrelsen, er bytte gratis.`, `Noch unsicher? Wir helfen dir gern unter ${mail} oder in unserem Laden in Oslo. Passt die Größe nicht, ist der Umtausch kostenlos.`, `Encore un doute ? Nous vous aidons avec plaisir à l’adresse ${mail} ou dans notre boutique à Oslo. Si la pointure ne convient pas, l’échange est gratuit.`)}</p>`;
 }
 
 // Each panel has its own toggle for phones. Without JavaScript every panel shows and the toggles are

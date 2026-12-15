@@ -33,6 +33,12 @@ test("the product page has the size switch and the information tabs", () => {
   assert.deepEqual([...html.matchAll(/role="tabpanel" id="panel-([a-z]+)"[^>]*?( hidden)?>/g)].map((match) => [match[1], Boolean(match[2])]), tabs.map((id, index) => [id, index > 0]));
 });
 
+test("the Fit tab sends shoppers to the size guide before the store's email", () => {
+  const fit = render(product("space-boot-black", ["42", "43"]), "?view=men").split('id="panel-fit"')[1].split('id="panel-care"')[0];
+  assert.match(fit, /href="\/pages\/size-guide\?style=boots&amp;view=men" data-size-guide-fit/);
+  assert.ok(fit.indexOf("data-size-guide-fit") < fit.indexOf("mailto:"));
+});
+
 test("care products keep only the tabs that apply", () => {
   const html = render(product("organotex-leather-wax", ["Default"]));
   assert.doesNotMatch(html, /data-size-unit|product-size-button/);

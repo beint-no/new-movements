@@ -1410,22 +1410,17 @@ if (sizeGuideDialog && typeof sizeGuideDialog.showModal === 'function') {
       if (current === generation) body.removeAttribute('aria-busy');
     }
   };
-  // The header's Size guide link opens this product's chart in place.
-  document.querySelector('[data-size-guide-header]')?.addEventListener('click', event => {
-    const productLink = document.querySelector('[data-size-guide-open]');
-    if (!productLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    productLink.click();
-  });
-  document.querySelector('[data-size-guide-open]')?.addEventListener('click', event => {
+  // The size guide links in the header and under Fit open the same chart in place, with the chosen size.
+  const productLink = document.querySelector('[data-size-guide-open]');
+  if (productLink) document.querySelectorAll('[data-size-guide-header], [data-size-guide-open], [data-size-guide-fit]').forEach(link => link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
-    trigger = event.currentTarget;
+    trigger = link;
     sizeGuideDialog.showModal();
     document.body.classList.add('size-guide-open');
     close.focus();
-    load(trigger.href);
-  });
+    load(productLink.href);
+  }));
   body.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || !link.closest('.sg-styles, .sg-audiences, .sg-units') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
