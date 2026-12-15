@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export async function buildAssets(siteRoot) {
@@ -8,7 +8,9 @@ export async function buildAssets(siteRoot) {
   const output = join(siteRoot, 'dist');
   await mkdir(output, { recursive: true });
   await rm(join(output, 'public'), { recursive: true, force: true });
-  await cp(source, join(output, 'public'), { recursive: true });
+  // Finder drops .DS_Store into any folder it opens; without this filter they are copied
+  // into dist and published as world-readable files on the site.
+  await cp(source, join(output, 'public'), { recursive: true, filter: entry => basename(entry) !== '.DS_Store' });
   // Imported modules participate in the parent asset hash, without manual version numbers.
   // consent.js is imported by analytics.js and marketing.js too, so it is versioned first.
   for (const module of ['consent', 'analytics', 'marketing']) {
