@@ -170,7 +170,16 @@ test("home cards show the model's other colours that are in stock, and link to t
   const html = renderHomePage(store, { availability });
   const row = html.match(/<ul class="card-colors"[\s\S]*?<\/ul>/)[0];
   assert.match(row, /card-color is-current" title="Dark Grey"/);
-  assert.equal((row.match(/<a class="card-color"/g) || []).length, 3);
-  assert.match(row, />\+2<\/a>/);
+  assert.equal((row.match(/<a class="card-color"/g) || []).length, 4);
+  assert.match(row, />\+1<\/a>/);
+  assert.match(row, /--dot-a:#696662;--dot-b:#696662/);
   assert.doesNotMatch(html, /Sold Out/);
+});
+
+test("shoe colour dots are valid hex colours, one or two per shoe", async () => {
+  const { SHOE_COLORS } = await import("../shoe-colors.mjs");
+  for (const [handle, colors] of Object.entries(SHOE_COLORS)) {
+    assert.ok(colors.length === 1 || colors.length === 2, handle);
+    for (const color of colors) assert.match(color, /^#[0-9a-f]{6}$/, handle);
+  }
 });

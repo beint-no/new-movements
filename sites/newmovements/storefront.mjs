@@ -1,4 +1,5 @@
 import { shippingCopy } from "./shipping.mjs";
+import { SHOE_COLORS } from "./shoe-colors.mjs";
 import { renderProductHighlights, renderCardHighlights, productHighlightLabels } from "./product-highlights.mjs";
 import { GIFT_OFFER, giftOfferActive, giftOfferAttribute } from "./gift-offer.mjs";
 import { searchProducts } from "../../packages/reai-cloudflare-storefront/search.mjs";
@@ -408,9 +409,14 @@ const colorSiblings = (store, product, view = "") => {
   const family = productFamily(product);
   return shopProducts(store).filter((item) => item.handle !== product.handle && productFamily(item) === family && productView(item, view));
 };
-// Small colour swatches under the card in rails that show only some of a model's colours. Collection
+function shoeColors(product) {
+  const labels = product.attributes?.find((attribute) => attribute.key === "color")?.values.map((value) => value.label) || [];
+  const colors = SHOE_COLORS[product.handle] || labels.map((label) => COLOR_SWATCHES[String(label).toLowerCase()]).filter(Boolean).slice(0, 2);
+  return colors.length ? colors : ["#dddddd"];
+}
+// Small colour dots under the card in rails that show only some of a model's colours. Collection
 // pages go without: there every colour already has its own card.
-const CARD_COLORS = 4;
+const CARD_COLORS = 5;
 function cardColors(store, product, availability, t) {
   if (!store || isGiftCardProduct(product)) return "";
   const view = product.view || "";
@@ -418,12 +424,12 @@ function cardColors(store, product, availability, t) {
   const siblings = colorSiblings(store, product, view).filter(inStock);
   if (!siblings.length) return "";
   const swatch = (item, current) => {
-    const image = shoppingImages(productView(item, view) || item)[0];
-    const picture = image ? `<img src="${escapeHtml(imageUrl(image, 160))}" alt="" width="32" height="32" loading="lazy" decoding="async">` : "";
+    const [first, second = first] = shoeColors(item);
+    const dot = `<span class="card-color-dot" style="--dot-a:${first};--dot-b:${second}"></span>`;
     const name = escapeHtml(productColor(item));
     return current
-      ? `<li><span class="card-color is-current" title="${name}">${picture}</span></li>`
-      : `<li><a class="card-color" href="${escapeHtml(colorProductUrl(item, view))}" title="${name}" aria-label="${escapeHtml(item.title)}">${picture}</a></li>`;
+      ? `<li><span class="card-color is-current" title="${name}">${dot}</span></li>`
+      : `<li><a class="card-color" href="${escapeHtml(colorProductUrl(item, view))}" title="${name}" aria-label="${escapeHtml(item.title)}">${dot}</a></li>`;
   };
   const shown = siblings.slice(0, CARD_COLORS - 1);
   const more = siblings.length - shown.length;
