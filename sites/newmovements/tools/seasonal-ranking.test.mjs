@@ -116,8 +116,8 @@ const store = {
     { id: "aw", handle: "autumn-winter", title: "Autumn & Winter", products: winterHandles.map((handle) => ({ handle })) },
   ],
 };
-// Only the page body counts: the Men and Women menus link bestsellers too.
-const gridOrder = (html) => [...new Set([...html.slice(html.indexOf("<main"), html.indexOf("</main>")).matchAll(/href="\/products\/([a-z0-9-]+)/g)].map((match) => match[1]))];
+// Only each card's own link counts: menus link bestsellers, and cards link the model's other colours.
+const gridOrder = (html) => [...new Set([...html.slice(html.indexOf("<main"), html.indexOf("</main>")).matchAll(/class="product-slides" href="\/products\/([a-z0-9-]+)/g)].map((match) => match[1]))];
 // The page test passes its own sales so a weekly refresh of winter-sales.mjs cannot change the outcome.
 // The rules below are tested without the fixed model order; it has its own test at the end.
 const render = (handle, now, query = "", newArrivals = [], featuredModels = []) => renderCollectionPage(store, handle, {
