@@ -600,6 +600,65 @@ document.querySelectorAll('[data-variant-choice]').forEach((button) => button.ad
 }));
 syncVariant();
 
+// EU, US or UK on the size buttons. The choice lasts for this visit; the order is always in EU.
+const sizeUnitButtons = [...document.querySelectorAll('[data-size-unit]')];
+const showSizeUnit = (unit) => {
+  sizeUnitButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.sizeUnit === unit)));
+  document.querySelectorAll('[data-variant-choice][data-eu]').forEach((button) => {
+    const label = button.dataset[unit];
+    button.textContent = label;
+    button.dataset.stockLabel ??= button.getAttribute('aria-label') || '';
+    if (button.dataset.stockLabel) button.setAttribute('aria-label', unit === 'eu' ? button.dataset.stockLabel : `${label}, ${button.dataset.stockLabel}`);
+    if (unit === 'eu') return;
+    const note = document.createElement('small');
+    note.textContent = button.dataset.eu;
+    button.append(' ', note);
+  });
+  const audienceNote = document.querySelector('[data-size-audience-note]');
+  if (audienceNote) audienceNote.hidden = unit === 'eu';
+};
+if (sizeUnitButtons.length) {
+  sizeUnitButtons.forEach((button) => button.addEventListener('click', () => {
+    showSizeUnit(button.dataset.sizeUnit);
+    try { sessionStorage.setItem('nm-size-unit', button.dataset.sizeUnit); } catch { /* The switch still works on this page. */ }
+  }));
+  let savedUnit = '';
+  try { savedUnit = sessionStorage.getItem('nm-size-unit') || ''; } catch { /* Start in EU. */ }
+  if (savedUnit === 'us' || savedUnit === 'uk') showSizeUnit(savedUnit);
+}
+
+// Product information: tabs on wide screens, sections that open on their own on phones.
+document.querySelectorAll('[data-product-tabs]').forEach((root) => {
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const toggles = [...root.querySelectorAll('.product-tab-toggle')];
+  const show = (toggle, open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    document.getElementById(toggle.getAttribute('aria-controls')).hidden = !open;
+  };
+  const select = (index, focus = false) => {
+    tabs.forEach((tab, position) => {
+      tab.setAttribute('aria-selected', String(position === index));
+      tab.tabIndex = position === index ? 0 : -1;
+      show(toggles[position], position === index);
+    });
+    if (focus) tabs[index].focus();
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('keydown', (event) => {
+      const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      select(next, true);
+    });
+  });
+  toggles.forEach((toggle) => toggle.addEventListener('click', () => show(toggle, toggle.getAttribute('aria-expanded') !== 'true')));
+  // Turning a tablet can switch the layout: the tab row always has exactly one open panel.
+  matchMedia('(min-width: 901px)').addEventListener('change', (event) => {
+    if (event.matches) select(Math.max(0, toggles.findIndex((toggle) => toggle.getAttribute('aria-expanded') === 'true')));
+  });
+});
+
 add?.addEventListener('click', () => {
   if (add.dataset.checkStock === 'true') { location.assign(add.dataset.url); return; }
   if (add.dataset.notify === 'true') { const notify = document.querySelector('[data-stock-notification]'); if (notify) { notify.open = true; notify.querySelector('input[type=email]')?.focus(); } return; }
@@ -1351,22 +1410,17 @@ if (sizeGuideDialog && typeof sizeGuideDialog.showModal === 'function') {
       if (current === generation) body.removeAttribute('aria-busy');
     }
   };
-  // The header's Size guide link opens this product's chart in place.
-  document.querySelector('[data-size-guide-header]')?.addEventListener('click', event => {
-    const productLink = document.querySelector('[data-size-guide-open]');
-    if (!productLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    productLink.click();
-  });
-  document.querySelector('[data-size-guide-open]')?.addEventListener('click', event => {
+  // The size guide links in the header and under Fit open the same chart in place, with the chosen size.
+  const productLink = document.querySelector('[data-size-guide-open]');
+  if (productLink) document.querySelectorAll('[data-size-guide-header], [data-size-guide-open], [data-size-guide-fit]').forEach(link => link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
-    trigger = event.currentTarget;
+    trigger = link;
     sizeGuideDialog.showModal();
     document.body.classList.add('size-guide-open');
     close.focus();
-    load(trigger.href);
-  });
+    load(productLink.href);
+  }));
   body.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || !link.closest('.sg-styles, .sg-audiences, .sg-units') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
