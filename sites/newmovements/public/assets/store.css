@@ -1421,7 +1421,7 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .returns-choice-panel a:not(.returns-primary-btn){text-decoration:underline;text-underline-offset:3px}
 .returns-choice-panel .returns-primary-btn{text-decoration:none;margin:4px 0 18px}
 @media (max-width:520px){.returns-choice{grid-template-columns:1fr}}
-.card-colors{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0 0 -5px;padding:0;list-style:none}
+.card-colors{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0 0 -2px;padding:0;list-style:none}
 .card-colors li{margin:0;line-height:0}
 .card-color{display:grid;width:28px;height:28px;place-items:center}
 .card-color-dot{display:block;box-sizing:border-box;width:18px;height:18px;border:1px solid rgba(28,28,28,.22);border-radius:50%;background:linear-gradient(135deg,var(--dot-a) 50%,var(--dot-b) 50%)}
