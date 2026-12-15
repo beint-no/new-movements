@@ -421,7 +421,7 @@ function cardColors(store, product, availability, t) {
   const selected = product.variants?.find((variant) => variant.id === product.selectedVariantId);
   const swatch = (item, current) => {
     const image = shoppingImages(productView(item, view) || item)[0];
-    const picture = image ? `<img src="${escapeHtml(imageUrl(image, 160))}" alt="" width="32" height="32" loading="lazy" decoding="async">` : "";
+    const picture = image ? `<img src="${escapeHtml(imageUrl(image, 160))}" alt="" width="48" height="48" loading="lazy" decoding="async">` : "";
     const name = escapeHtml(productColor(item));
     return current
       ? `<li><span class="card-color is-current" title="${name}">${picture}</span></li>`
