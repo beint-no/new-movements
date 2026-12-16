@@ -59,6 +59,10 @@ export const VIEW_HIDDEN_IMAGES = {
     "e02c2220-0bf2-4e79-b525-a871a7e47b16", // Original olive brown, man walking by the ruin
     "91be508b-5fe4-41f0-82a4-8904d29fa53a", // Zen Suede night blue, man by the wall
     "2ac37537-9199-45e6-ae03-a7d2fa861602", // Zen olive green, striped shirt and jeans
+    "5ed68fcd-c7f1-49e3-b034-80caae54d683", // Classic Vegan green, checked shirt, sitting
+    "f942360c-dd9a-400f-a9d6-cfa21db8bf37", // Classic Vegan green, checked shirt, walking
+    "43d19587-4aa5-4e8d-ab86-786a3a806b2a", // Low Cloud black, hand holding the shoes
+    "2e50d130-872d-4cf3-ae0d-4685f868e435", // Allrounder Y beige smooth forest, green puffer jacket
   ],
   // Martin, 2026-12-16: the filename does not say whose photo it is.
   men: [
