@@ -1437,7 +1437,13 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 @media (max-width:520px){.returns-choice{grid-template-columns:1fr}}
 .card-colors{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding:0;list-style:none}
 /* 48px, shrinking only when a narrow card cannot fit the row. */
-.card-colors li{min-width:0;flex:0 1 48px;margin:0;line-height:0}
+.card-colors li{min-width:0;flex:0 0 var(--card-color);margin:0;line-height:0}
+/* Price and colours sit on one line across a row, whatever the length of the names above (Martin, 2026-12-16).
+   Four colours and "+N" always fit, so every card in a row shows the same size. */
+.product-card{--card-color:min(48px,(100% - 48px)/4);display:flex;flex-direction:column}
+.product-card>.product-media,.product-card>.card-colors{flex:none}
+.product-card>.product-card-copy{flex:1 0 auto}
+@media(min-width:561px){.product-grid:has(.card-colors) .product-card:not(:has(.card-colors))>.product-card-copy{padding-bottom:calc(10px + var(--card-color))}}
 .card-colors li:has(.card-colors-more){flex:none}
 .card-color{display:block;aspect-ratio:1;border:1px solid transparent;border-radius:4px;background:#f2f0ed;overflow:hidden}
 .card-color.is-current{border-color:var(--ink)}
