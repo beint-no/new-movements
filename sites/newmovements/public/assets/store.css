@@ -818,7 +818,6 @@ dialog.store-drawer::backdrop{background:#0005}
  .product-gallery img{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1;object-fit:cover}
  .product-gallery .is-upright img{height:100%;aspect-ratio:4/5}
  .product-gallery .is-wide{grid-column:1/-1}
- .product-gallery .is-wide.is-upright img{aspect-ratio:1}
  .product-gallery .is-wide.is-landscape img{aspect-ratio:3/2}
  .product-details{top:var(--details-top,86px);padding:26px 0 60px 48px}
  .product-details .product-color-picker,.product-details .product-size-picker{margin-top:16px}
