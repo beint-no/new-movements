@@ -1363,6 +1363,8 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .notfound-links>a:not(.outline-button){text-decoration:underline;text-underline-offset:4px}
 .empty-cart-actions{margin-top:24px}
 @media(max-width:700px){.help-launcher{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;font-size:0}.help-launcher::before{content:"?";font-size:1.25rem;font-weight:500;line-height:1}}
+/* Product pages: the small round button everywhere, so it never covers the information tabs. */
+@media(min-width:701px){body:has(.product-layout) .help-launcher:not([aria-expanded=true]){display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;font-size:0}body:has(.product-layout) .help-launcher::before{content:"?";font-size:1.25rem;font-weight:500;line-height:1}body:has(.product-layout):has(.nm-popup.is-open) .help-launcher{display:none!important}}
 /* Self-service recycling: /pages/recycle/register and /pages/recycle/status */
 .recycle-cta{margin:8px 0 28px}
 .recycle-flow{max-width:760px}
