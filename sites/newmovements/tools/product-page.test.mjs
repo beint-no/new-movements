@@ -84,7 +84,7 @@ const panel = (html, id) => html.split(`id="panel-${id}"`)[1].split('role="tabpa
 test("the Details tab says what the shoe is made of and where", () => {
   const item = { ...shoe("space-boot-black", "Space Boot"), attributes: [{ key: "footwear-material", values: [{ label: "Wool", taxonomyValues: [{ id: "gid://shopify/TaxonomyValue/17020" }] }] }] };
   const details = panel(render(item), "details");
-  for (const fact of ["<dt>Upper</dt><dd>Premium suede, European cow leather</dd>", "<dt>Edge</dt><dd>Durable rubber rand</dd>", "<dt>Lining</dt><dd>100% wool", "<dt>Sole</dt><dd>Recycled rubber", "<dt>Handmade in</dt><dd>Felgueiras, Portugal</dd>"]) assert.ok(details.includes(fact), fact);
+  for (const fact of ["<dt>Upper</dt><dd>Premium suede, European cow leather</dd>", "<dt>Edge</dt><dd>Durable rubber rand</dd>", "<dt>Lining</dt><dd>100% wool", "<dt>Sole</dt><dd>Natural and recycled rubber with good grip", "<dt>Handmade in</dt><dd>Felgueiras, Portugal</dd>"]) assert.ok(details.includes(fact), fact);
   // Without Wool in ReAI the badge is gone, and so is the lining.
   assert.doesNotMatch(panel(render(shoe("space-boot-black", "Space Boot")), "details"), /Lining/);
 });
@@ -122,7 +122,8 @@ test("the Fit tab opens with how the model fits, when the merchant has said so",
   const fit = (handle, type) => panel(render(shoe(handle, type)), "fit");
   assert.match(fit("space-boot-black", "Space Boot"), /^[^>]*><p><strong>True to size\./);
   assert.match(fit("flow-boot-black", "Flow Boot"), /Runs large\.<\/strong> We recommend going down one full size/);
-  assert.doesNotMatch(fit("high-flow-boot-black", "High Flow Boot"), /True to size|Runs large/);
+  assert.match(fit("high-flow-boot-black", "High Flow Boot"), /True to size/);
+  assert.doesNotMatch(fit("moss-leather-black", "Moss"), /True to size|Runs large/);
 });
 
 test("descriptions keep the paragraphs and lists from ReAI, as plain text", () => {
@@ -134,4 +135,18 @@ test("descriptions keep the paragraphs and lists from ReAI, as plain text", () =
   // ReAI delivers the formatted text as descriptionHtml; description is the same text in one block.
   const item = { ...shoe("space-boot-black", "Space Boot"), description: "One. Two.", descriptionHtml: "<p>One.</p><p>Two.</p>" };
   assert.match(panel(render(item), "description"), /<p>One\.<\/p><p>Two\.<\/p>/);
+});
+
+test("Allrounder says leather or technical textile, the same in the badge and in Details", () => {
+  const page = (handle, title) => render(shoe(handle, "Allrounder", title));
+  const textile = page("allrounder-white-black", "Allrounder (White & Black)");
+  assert.match(panel(textile, "details"), /<dt>Upper<\/dt><dd>Vegan technical textile/);
+  assert.doesNotMatch(textile, /Gold-certified Italian leather/);
+  const leather = page("allrounder-leather-white-grey", "Allrounder Leather (White & Grey)");
+  assert.match(panel(leather, "details"), /<dt>Upper<\/dt><dd>Gold-certified Italian leather/);
+  assert.doesNotMatch(leather, /Vegan technical textile/);
+});
+
+test("Flow Boot: the elastic at the sides is waterproof", () => {
+  for (const handle of ["flow-boot-black", "flow-boot-smooth-black"]) assert.match(panel(render(shoe(handle, "Flow Boot")), "details"), /Waterproof elastic at the sides/);
 });

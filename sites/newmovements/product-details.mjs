@@ -48,15 +48,18 @@ const FACTS = {
   "wool": ["100% wool, warm and breathable", "100 % ull, varmt og pustende", "100 % Wolle, warm und atmungsaktiv", "100 % laine, chaude et respirante"],
   "cow-leather": ["Soft cow leather", "Mykt kuskinn", "Weiches Rindsleder", "Cuir de vache souple"],
   "memory-foam": ["Memory foam", "Memory foam", "Memory Foam", "Mousse à mémoire de forme"],
-  "recycled-rubber": ["Recycled rubber with good grip", "Resirkulert gummi med godt grep", "Recycelter Gummi mit gutem Grip", "Caoutchouc recyclé, bonne adhérence"],
+  // Every winter boot (Martin, 2026-12-16).
+  "boot-rubber": ["Natural and recycled rubber with good grip", "Naturlig og resirkulert gummi med godt grep", "Natur- und Recyclinggummi mit gutem Grip", "Caoutchouc naturel et recyclé, bonne adhérence"],
   "natural-recycled-rubber": ["Natural and recycled rubber", "Naturlig og resirkulert gummi", "Natur- und Recyclinggummi", "Caoutchouc naturel et recyclé"],
   "rubber": ["Rubber with good grip", "Gummi med godt grep", "Gummi mit gutem Grip", "Caoutchouc, bonne adhérence"],
-  "deep-tread": ["Sturdy rubber with a deep tread", "Solid gummi med dypt mønster", "Robuster Gummi mit tiefem Profil", "Caoutchouc robuste à crampons profonds"],
   "anti-slip": ["Anti-slip rubber", "Sklisikker gummi", "Rutschfester Gummi", "Caoutchouc antidérapant"],
   "recycled-anti-slip": ["Recycled anti-slip rubber", "Resirkulert, sklisikker gummi", "Recycelter, rutschfester Gummi", "Caoutchouc recyclé antidérapant"],
   "light-anti-slip": ["Lightweight anti-slip rubber", "Lett, sklisikker gummi", "Leichter, rutschfester Gummi", "Caoutchouc léger antidérapant"],
   "side-zip": ["Side zipper", "Glidelås på siden", "Seitlicher Reißverschluss", "Zip latéral"],
-  "elastic-sides": ["Elastic side panels and a pull tab at the heel", "Elastisk i sidene og hempe bak på hælen", "Elastische Seiteneinsätze und Zuglasche an der Ferse", "Empiècements élastiques et tirette au talon"],
+  // The elastic is waterproof too (Martin, 2026-12-16).
+  "elastic-sides": ["Waterproof elastic at the sides", "Vanntett strikk på sidene", "Wasserdichter Gummizug an den Seiten", "Élastique imperméable sur les côtés"],
+  "elastic-plain": ["Elastic at the sides", "Strikk på sidene", "Gummizug an den Seiten", "Élastique sur les côtés"],
+  "elastic-sides-tab": ["Waterproof elastic at the sides and a pull tab at the heel", "Vanntett strikk på sidene og hempe bak på hælen", "Wasserdichter Gummizug an den Seiten und Zuglasche an der Ferse", "Élastique imperméable sur les côtés et tirette au talon"],
   "flexible-laces": ["Flexible NM lace system", "Fleksibelt NM-lissesystem", "Flexibles NM-Schnürsystem", "Système de lacets NM flexible"],
   "extra-laces": ["Flexible NM lace system, with an extra set of laces", "Fleksibelt NM-lissesystem, med et ekstra sett lisser", "Flexibles NM-Schnürsystem, mit einem zusätzlichen Paar Schnürsenkel", "Système de lacets NM flexible, avec une paire de lacets supplémentaire"],
   "two-laces": ["Two sets of laces: classic and elastic rubber", "To sett lisser: klassiske og i elastisk gummi", "Zwei Paar Schnürsenkel: klassisch und aus elastischem Gummi", "Deux paires de lacets : classiques et en caoutchouc élastique"],
@@ -71,12 +74,14 @@ const FACTS = {
 
 // The first match wins, so exceptions stand above their family.
 const WINTER_SNEAKER = { lining: "wool", insole: "memory-foam", sole: "anti-slip", build: "strobel" };
-const SUEDE_BOOT = { upper: "premium-suede", edge: "rubber-rand", lining: "wool", sole: "recycled-rubber" };
+const SUEDE_BOOT = { upper: "premium-suede", edge: "rubber-rand", lining: "wool", sole: "boot-rubber" };
 const LOAFER = { sole: "natural-recycled-rubber" };
 const ZEN = { sole: "light-anti-slip", closure: "flexible-laces", build: "running" };
 const MODELS = [
   [/^allrounder-e-/, { edge: "rubber-rand", build: "running" }],
   [/^allrounder-(leather|s)-/, { upper: "italian-leather", build: "running" }],
+  // SKU B1…: the technical version of the Allrounder; A1… and A3… are leather (Martin, 2026-12-16).
+  [/^allrounder-white-/, { upper: "vegan-textile", build: "running" }],
   [/^allrounder-y-white$/, { ...WINTER_SNEAKER, upper: "rubberised-leather" }],
   [/^(allrounder-y|norwegian-sneaker)-dark-blue$/, { upper: "rubberised-textile", lining: "wool", insole: "memory-foam", sole: "recycled-anti-slip", closure: "recycled-laces" }],
   [/^norwegian-sneaker-leather-(?!full-black)/, { ...WINTER_SNEAKER, upper: "water-repellent-leather" }],
@@ -84,13 +89,13 @@ const MODELS = [
   [/^classic-leather-/, { upper: "italian-leather", build: "running-stitched", made: "portugal" }],
   [/^classic-vegan-/, { upper: "spanish-textile", made: "portugal" }],
   [/^cloud-boot-camel-brown$/, { ...SUEDE_BOOT, closure: "flexible-laces" }],
-  [/^cloud-boot-night-blue$/, { ...SUEDE_BOOT, upper: "thick-suede", sole: "rubber", closure: "extra-laces" }],
+  [/^cloud-boot-night-blue$/, { ...SUEDE_BOOT, upper: "thick-suede", closure: "extra-laces" }],
   [/^(cloud-boot|low-cloud)-/, { ...SUEDE_BOOT, upper: "thick-suede" }],
-  [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "deep-tread", closure: "elastic-sides", made: "portugal" }],
-  [/^flow-boot-/, { ...SUEDE_BOOT, upper: "durable-suede", sole: "rubber" }],
-  [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-leather", sole: "rubber" }],
+  [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "boot-rubber", closure: "elastic-sides-tab", made: "portugal" }],
+  [/^flow-boot-/, { ...SUEDE_BOOT, upper: "durable-suede", closure: "elastic-sides" }],
+  [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-leather", closure: "elastic-plain" }],
   [/^(high-)?space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
-  [/^zipper-boot-/, { ...SUEDE_BOOT, edge: "rubber-heel", sole: "rubber", closure: "side-zip" }],
+  [/^zipper-boot-/, { ...SUEDE_BOOT, edge: "rubber-heel", closure: "side-zip" }],
   [/^loafer-polished$/, { ...LOAFER, upper: "polido-leather", lining: "cow-leather" }],
   [/^raw-loafer-full-grain-/, { ...LOAFER, upper: "full-grain-leather" }],
   [/^loafer-/, { ...LOAFER, upper: "italian-suede" }],
@@ -186,7 +191,7 @@ export function renderProductCare(product, t) {
 // How the model fits, in the merchant's words (Martin, 2026-12-16). Models he has not described get none.
 const FIT = [
   [/^flow-boot-/, ["Runs large.", "Stor i størrelsen.", "Fällt groß aus.", "Taille grand."], ["We recommend going down one full size. If you usually wear EU 42, choose EU 41.", "Vi anbefaler å gå ned én hel størrelse. Bruker du vanligvis EU 42, velger du EU 41.", "Wir empfehlen, eine ganze Größe kleiner zu nehmen. Trägst du sonst EU 42, wähle EU 41.", "Nous vous conseillons de prendre une pointure entière en dessous. Si vous portez du EU 42, choisissez EU 41."]],
-  [/^(cloud-boot|low-cloud|space-boot|high-space-boot|zipper-boot)-/, ["True to size.", "Normal i størrelsen.", "Fällt größengerecht aus.", "Taille normalement."], ["Choose the size you usually wear.", "Velg størrelsen du vanligvis bruker.", "Wähle deine übliche Größe.", "Choisissez votre pointure habituelle."]],
+  [/^(cloud-boot|low-cloud|space-boot|high-space-boot|high-flow-boot|zipper-boot)-/, ["True to size.", "Normal i størrelsen.", "Fällt größengerecht aus.", "Taille normalement."], ["Choose the size you usually wear.", "Velg størrelsen du vanligvis bruker.", "Wähle deine übliche Größe.", "Choisissez votre pointure habituelle."]],
 ];
 export function renderFitAdvice(product, t) {
   const [, verdict, advice] = FIT.find(([handle]) => handle.test(product?.handle || "")) || [];
