@@ -1,5 +1,6 @@
 import { shippingCopy } from "./shipping.mjs";
-import { renderProductHighlights, renderCardHighlights, productHighlightLabels } from "./product-highlights.mjs";
+import { renderProductHighlights, renderCardHighlights } from "./product-highlights.mjs";
+import { renderProductCare, renderProductDetails } from "./product-details.mjs";
 import { GIFT_OFFER, giftOfferActive, giftOfferAttribute } from "./gift-offer.mjs";
 import { searchProducts } from "../../packages/reai-cloudflare-storefront/search.mjs";
 export { renderCheckoutPage } from "./checkout.mjs";
@@ -1193,13 +1194,12 @@ export function renderProductPage(store, product, availability = {}, context = {
   // A product sold in one variant has nothing to choose; its stock code is not a size.
   const sizePicker = footwear || variants.length > 1 ? `<div class="product-size-heading">${sizeUnits ? `<span class="sr-only">${t("Select size", "Velg størrelse", "Größe auswählen", "Choisir la pointure")}</span>` : `<span>${footwear ? t("Select size · EU", "Velg størrelse · EU", "Größe auswählen · EU", "Choisir la pointure · EU") : t("Choose an option", "Velg et alternativ", "Wähle eine Option", "Choisir une option")}</span>`}${footwear ? `<a class="size-guide-link" href="${escapeHtml(sizeGuideUrl(sizeChartForProduct(sourceProduct), view, initialSize))}"${sizeChartForProduct(sourceProduct) ? " data-size-guide-open" : ""}>${t("Size guide ↗", "Størrelsesguide ↗", "Größenratgeber ↗", "Guide des tailles ↗")}</a>` : ""}${sizeUnits}</div><div class="product-size-grid">${sizeButtons}</div>${audienceNote}` : "";
   // Tabs on wide screens, sections to unfold on phones (Martin, 2026-12-16).
-  const facts = footwear ? productFacts(product, t) : null;
   const tabs = [
     { id: "description", label: t("Description", "Beskrivelse", "Beschreibung", "Description"), html: safeDescription(product.description || product.seoDescription) },
-    ...(facts ? [
-      { id: "details", label: t("Details", "Detaljer", "Details", "Détails"), html: facts.details },
+    ...(footwear ? [
+      { id: "details", label: t("Details", "Detaljer", "Details", "Détails"), html: renderProductDetails(product, t, escapeHtml) },
       { id: "fit", label: t("Fit", "Passform", "Passform", "Taille"), html: productFit(sizeGuideUrl(sizeChart, view), Boolean(sizeUnits), t) },
-      { id: "care", label: t("Care", "Pleie", "Pflege", "Entretien"), html: facts.care },
+      { id: "care", label: t("Care", "Pleie", "Pflege", "Entretien"), html: renderProductCare(product, t) },
     ] : []),
     { id: "delivery", label: t("Delivery", "Levering", "Versand", "Livraison"), html: `<p>${escapeHtml(shippingCopy(store).detail)} ${t("Delivery uses PostNord or Bring in Norway, and free DHL Express to all other supported destinations. Taxes and duties are included. Choose your delivery country in the store header to see its shipping terms.", "Levering skjer med PostNord eller Bring i Norge, og gratis DHL Express til alle andre land vi sender til. Avgifter og toll er inkludert. Velg leveringsland øverst i butikken for å se fraktvilkårene som gjelder.", "Die Lieferung erfolgt mit PostNord oder Bring in Norwegen und kostenlos mit DHL Express in alle anderen unterstützten Länder. Steuern und Abgaben sind inbegriffen. Wähle dein Lieferland im Store-Header, um die Versandbedingungen zu sehen.", "La livraison est assurée par PostNord ou Bring en Norvège, et gratuitement par DHL Express vers toutes les autres destinations desservies. Les taxes et droits de douane sont inclus. Choisissez votre pays de livraison dans l’en-tête de la boutique pour voir ses conditions de livraison.")}</p><p><a href="/pages/returns">${t("Read our returns &amp; exchanges policy ↗", "Les vilkårene for retur og bytte ↗", "Lies unsere Richtlinie zu Rückgabe &amp; Umtausch ↗", "Lire notre politique de retours et d’échanges ↗")}</a></p>` },
   ].filter((tab) => tab.html);
@@ -1284,26 +1284,6 @@ function colorProductUrl(product, view, selected) {
   if (match) url.searchParams.set("variant", match.id);
   return url.pathname + url.search;
 }
-function productFacts(product, t) {
-  const values = (key) => product.attributes?.find((attribute) => attribute.key === key)?.values.map((value) => value.label) || [];
-  // Models with badges list the same features here, so the two never disagree.
-  const badges = productHighlightLabels(product, t);
-  const features = badges.length ? badges : values("shoe-features").filter((value) => !/unisex/i.test(value));
-  const materials = values("footwear-material");
-  const material = materials.join(" / ") || product.material || "";
-  const delicate = /suede|nubuck/i.test(material);
-  const leather = /leather/i.test(material);
-  const care = delicate
-    ? t("Allow to dry naturally, then use a soft suede brush. Test any care product on a hidden area first.", "La skoene tørke naturlig, og bruk deretter en myk semsket børste. Test alltid pleieprodukter på et skjult område først.", "Natürlich trocknen lassen und dann eine weiche Wildlederbürste verwenden. Teste jedes Pflegeprodukt zuerst an einer unauffälligen Stelle.", "Laissez sécher naturellement, puis utilisez une brosse douce pour daim. Testez tout produit d’entretien sur une zone cachée au préalable.")
-    : leather
-      ? t("Wipe gently with a damp cloth and allow to dry naturally. Use a suitable leather conditioner, tested on a hidden area first.", "Tørk forsiktig av med en fuktig klut, og la skoene tørke naturlig. Bruk en egnet lærbalsam, testet på et skjult område først.", "Vorsichtig mit einem feuchten Tuch abwischen und natürlich trocknen lassen. Verwende eine geeignete Lederpflege, die du zuerst an einer unauffälligen Stelle testest.", "Essuyez délicatement avec un chiffon humide et laissez sécher naturellement. Utilisez un baume adapté au cuir, testé au préalable sur une zone cachée.")
-      : t("Remove loose dirt with a soft brush. Clean gently and let your shoes dry naturally away from direct heat.", "Fjern løst smuss med en myk børste. Rengjør forsiktig, og la skoene tørke naturlig uten direkte varme.", "Loseren Schmutz mit einer weichen Bürste entfernen. Sanft reinigen und deine Schuhe natürlich trocknen lassen, fern von direkter Hitze.", "Retirez la saleté avec une brosse douce. Nettoyez délicatement et laissez vos chaussures sécher naturellement, à l’abri de toute source de chaleur directe.");
-  return {
-    details: `${features.length ? `<ul>${features.map((value) => `<li>${escapeHtml(value)}</li>`).join("")}</ul>` : ""}${material ? `<p>${t("Materials", "Materialer", "Materialien", "Matériaux")}: ${escapeHtml(material)}</p>` : ""}`,
-    care: `<p>${care}</p><p><a href="/pages/shoe-care">${t("Care guide ↗", "Pleieguide ↗", "Pflegeguide ↗", "Guide d’entretien ↗")}</a></p>`,
-  };
-}
-
 // Only what holds for every model; how each model fits is the merchant's to say. The size guide comes
 // first, because it answers at once; writing to the store is for those still in doubt (Martin, 2026-12-16).
 function productFit(guideUrl, hasUnits, t) {

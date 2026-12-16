@@ -114,6 +114,12 @@
 .product-tab-panel>:first-child{margin-top:0}
 .product-tab-panel p{margin:0 0 12px}
 .product-tab-panel ul{margin:0 0 12px;padding-left:18px}
+.product-tab-panel li+li{margin-top:6px}
+.product-facts{margin:0 0 12px}
+.product-facts div{display:grid;grid-template-columns:minmax(104px,32%) 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.product-facts div:first-child{padding-top:0;border:0}
+.product-facts dt{color:#666}
+.product-facts dd{margin:0;color:#111}
 .product-tab-toggle{display:none;width:100%;min-height:54px;align-items:center;justify-content:space-between;padding:0;border:0;border-top:1px solid var(--line);background:none;color:#111;font:inherit;text-align:left;cursor:pointer}
 .product-tab-toggle::after{content:"+";font-size:1.2rem;font-weight:400}
 .product-tab-toggle[aria-expanded=true]::after{content:"−"}

@@ -75,4 +75,34 @@ test("recommendations show four different models, in stock", () => {
   assert.deepEqual(shown(""), ["cloud-boot-a", "flow-boot-a", "low-cloud-a", "zipper-boot-a"]);
   // A sold-out colour gives its place to another colour of the same model.
   assert.deepEqual([...shown("low-cloud-a")].sort(), ["cloud-boot-a", "flow-boot-a", "low-cloud-b", "zipper-boot-a"]);
+
+const shoe = (handle, productType, title = "Shoe") => ({ ...product(handle, ["42", "43"]), title, productType });
+const panel = (html, id) => html.split(`id="panel-${id}"`)[1].split('role="tabpanel"')[0];
+
+test("the Details tab says what the shoe is made of and where", () => {
+  const item = { ...shoe("space-boot-black", "Space Boot"), attributes: [{ key: "footwear-material", values: [{ label: "Wool", taxonomyValues: [{ id: "gid://shopify/TaxonomyValue/17020" }] }] }] };
+  const details = panel(render(item), "details");
+  for (const fact of ["<dt>Upper</dt><dd>Premium suede</dd>", "<dt>Edge</dt><dd>Durable rubber rand</dd>", "<dt>Lining</dt><dd>100% wool", "<dt>Sole</dt><dd>Recycled rubber", "<dt>Handmade in</dt><dd>Felgueiras, Portugal</dd>"]) assert.ok(details.includes(fact), fact);
+  // Without Wool in ReAI the badge is gone, and so is the lining.
+  assert.doesNotMatch(panel(render(shoe("space-boot-black", "Space Boot")), "details"), /Lining/);
+});
+
+test("a shoe the site does not know yet claims nothing beyond ReAI", () => {
+  const details = panel(render({ ...shoe("brand-new-shoe", "Brand New"), material: "Cork" }), "details");
+  assert.match(details, /<dt>Materials<\/dt><dd>Cork<\/dd>/);
+  assert.doesNotMatch(details, /Felgueiras|Upper/);
+});
+
+test("the Care tab follows the upper, in every language", () => {
+  const care = (handle, type) => panel(render(shoe(handle, type)), "care");
+  assert.match(care("space-boot-black", "Space Boot"), /suede brush/);
+  assert.doesNotMatch(care("space-boot-black", "Space Boot"), /leather-wax/);
+  assert.match(care("high-flow-boot-black", "High Flow Boot"), /organotex-leather-wax/);
+  assert.match(care("allrounder-y-full-black", "Allrounder Y"), /washing machine/);
+  assert.match(care("norwegian-wool-insole", "Insole"), /40 °C/);
+  for (const [locale, word] of [["nb", /semsket børste/], ["de", /Velourslederbürste/], ["fr", /brosse à daim/]]) {
+    const item = shoe("space-boot-black", "Space Boot");
+    const html = renderProductPage({ currency: "NOK", locale, products: [item], collections: [] }, item, {}, { url: new URL("https://newmovements.com/products/space-boot-black") });
+    assert.match(panel(html, "care"), word);
+  }
 });
