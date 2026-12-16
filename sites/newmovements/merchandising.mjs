@@ -58,6 +58,7 @@ export const VIEW_HIDDEN_IMAGES = {
     "5e3006a9-0690-4a3e-bebd-7a2294942023", // Moss ivory, running in the meadow
     "e02c2220-0bf2-4e79-b525-a871a7e47b16", // Original olive brown, man walking by the ruin
     "91be508b-5fe4-41f0-82a4-8904d29fa53a", // Zen Suede night blue, man by the wall
+    "2ac37537-9199-45e6-ae03-a7d2fa861602", // Zen olive green, striped shirt and jeans
   ],
   // Martin, 2026-12-16: the filename does not say whose photo it is.
   men: [
