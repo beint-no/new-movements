@@ -31,7 +31,8 @@ const FACTS = {
   "italian-nubuck": ["Gold-certified Italian nubuck", "Gullsertifisert italiensk nubuck", "Gold-zertifiziertes italienisches Nubukleder", "Nubuck italien certifié Gold"],
   "italian-leather": ["Gold-certified Italian leather", "Gullsertifisert italiensk skinn", "Gold-zertifiziertes italienisches Leder", "Cuir italien certifié Gold"],
   "smooth-leather": ["Smooth, premium European cow leather", "Glatt, førsteklasses europeisk kuskinn", "Glattes, hochwertiges europäisches Rindsleder", "Cuir de vache européen lisse, de première qualité"],
-  "durable-leather": ["Durable European cow leather", "Slitesterkt europeisk kuskinn", "Strapazierfähiges europäisches Rindsleder", "Cuir de vache européen résistant"],
+  // High Flow Boot (Martin, 2026-12-16).
+  "durable-napa": ["Durable Napa leather, European cow leather", "Slitesterkt nappaskinn, europeisk kuskinn", "Strapazierfähiges Nappaleder, europäisches Rindsleder", "Cuir nappa résistant, cuir de vache européen"],
   "full-grain-leather": ["Full-grain leather", "Fullnarvet skinn", "Vollnarbenleder", "Cuir pleine fleur"],
   "polido-leather": ["Polido leather with a high shine", "Polido-skinn med høyglans", "Polido-Leder mit Hochglanz", "Cuir Polido très brillant"],
   "water-repellent-leather": ["Water-repellent leather", "Vannavvisende skinn", "Wasserabweisendes Leder", "Cuir déperlant"],
@@ -93,7 +94,7 @@ const MODELS = [
   [/^(cloud-boot|low-cloud)-/, { ...SUEDE_BOOT, upper: "thick-suede" }],
   [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "boot-rubber", closure: "elastic-sides-tab", made: "portugal" }],
   [/^flow-boot-/, { ...SUEDE_BOOT, upper: "durable-suede", closure: "elastic-sides" }],
-  [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-leather", closure: "elastic-plain" }],
+  [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-napa", closure: "elastic-plain" }],
   [/^(high-)?space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
   [/^zipper-boot-/, { ...SUEDE_BOOT, edge: "rubber-heel", closure: "side-zip" }],
   [/^loafer-polished$/, { ...LOAFER, upper: "polido-leather", lining: "cow-leather" }],
@@ -132,7 +133,7 @@ export function renderProductDetails(product, t, escapeHtml) {
 
 const CARE_BY_UPPER = {
   // The winter boots: proofed at the factory, and fed with grease or wax (Martin, 2026-12-16).
-  "thick-suede": "suedeBoot", "premium-suede": "suedeBoot", "durable-suede": "suedeBoot", "smooth-leather": "leatherBoot", "durable-leather": "leatherBoot",
+  "thick-suede": "suedeBoot", "premium-suede": "suedeBoot", "durable-suede": "suedeBoot", "smooth-leather": "leatherBoot", "durable-napa": "leatherBoot",
   "cow-suede": "suede", "italian-suede": "suede", "perforated-suede": "suede", "italian-nubuck": "suede",
   "italian-leather": "leather", "full-grain-leather": "leather", "water-repellent-leather": "leather",
   "polido-leather": "polished",
