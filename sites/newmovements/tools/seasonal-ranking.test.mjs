@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FEATURED_MODELS, MIN_PROVEN_SALES, isWinterSeason, rankForWinter } from "../seasonal-ranking.mjs";
+import { FEATURED_MODELS, MIN_PROVEN_SALES, isWinterSeason, rankForWinter, spreadModels } from "../seasonal-ranking.mjs";
 import { renderCollectionPage } from "../storefront.mjs";
 
 const at = (iso) => new Date(iso);
@@ -149,4 +149,20 @@ test("the featured models lead in their set order, ahead of new arrivals and bes
   }));
   assert.deepEqual(ranked, ["high-space-boot-black", "space-boot-black", "low-cloud-boot-night-blue", "low-cloud-black", "cloud-boot-black", "norwegian-sneaker-dark-blue", "allrounder-y-white", "zen-white"]);
   assert.deepEqual(gridOrder(render("men", winterNow, "", [], FEATURED_MODELS)).slice(0, 2), ["cloud-boot-black", "allrounder-y-smooth-forest"]);
+});
+
+test("models are mixed, best ranked first, and nothing is lost", () => {
+  const spread = (list, gap) => spreadModels(list, (name) => name[0], gap);
+  assert.deepEqual(spread(["a1", "a2", "a3", "b1", "b2", "c1", "d1", "e1"]), ["a1", "b1", "c1", "d1", "e1", "a2", "b2", "a3"]);
+  assert.deepEqual(spread(["a1", "a2", "b1", "a3"], 1), ["a1", "b1", "a2", "a3"]);
+  assert.deepEqual(spread(["a1", "a2", "a3"]), ["a1", "a2", "a3"]);
+  assert.deepEqual(spread([]), []);
+});
+
+test("collections mix the models by default, and leave a chosen sort alone", () => {
+  const boots = ["cloud-boot-a", "cloud-boot-b", "space-boot-a", "flow-boot-a"];
+  const mixed = { ...store, products: boots.map((handle) => ({ ...shoe(handle, handle), productType: handle.slice(0, -2) })), collections: [{ id: "b", handle: "boots", title: "Boots", products: boots.map((handle) => ({ handle })) }] };
+  const page = (query = "") => gridOrder(renderCollectionPage(mixed, "boots", { url: new URL(`https://newmovements.com/collections/boots${query}`) }));
+  assert.deepEqual(page(), ["cloud-boot-a", "space-boot-a", "flow-boot-a", "cloud-boot-b"]);
+  assert.deepEqual(page("?sort_by=title-ascending"), [...boots].sort());
 });
