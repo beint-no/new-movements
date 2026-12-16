@@ -57,10 +57,8 @@ const FACTS = {
   "recycled-anti-slip": ["Recycled anti-slip rubber", "Resirkulert, sklisikker gummi", "Recycelter, rutschfester Gummi", "Caoutchouc recyclé antidérapant"],
   "light-anti-slip": ["Lightweight anti-slip rubber", "Lett, sklisikker gummi", "Leichter, rutschfester Gummi", "Caoutchouc léger antidérapant"],
   "side-zip": ["Side zipper", "Glidelås på siden", "Seitlicher Reißverschluss", "Zip latéral"],
-  // The elastic is waterproof too (Martin, 2026-12-16).
+  // Waterproof on Flow Boot, Flow Napa and High Flow Boot (Martin, 2026-12-16).
   "elastic-sides": ["Waterproof elastic at the sides", "Vanntett strikk på sidene", "Wasserdichter Gummizug an den Seiten", "Élastique imperméable sur les côtés"],
-  "elastic-plain": ["Elastic at the sides", "Strikk på sidene", "Gummizug an den Seiten", "Élastique sur les côtés"],
-  "elastic-sides-tab": ["Waterproof elastic at the sides and a pull tab at the heel", "Vanntett strikk på sidene og hempe bak på hælen", "Wasserdichter Gummizug an den Seiten und Zuglasche an der Ferse", "Élastique imperméable sur les côtés et tirette au talon"],
   "flexible-laces": ["Flexible NM lace system", "Fleksibelt NM-lissesystem", "Flexibles NM-Schnürsystem", "Système de lacets NM flexible"],
   "extra-laces": ["Flexible NM lace system, with an extra set of laces", "Fleksibelt NM-lissesystem, med et ekstra sett lisser", "Flexibles NM-Schnürsystem, mit einem zusätzlichen Paar Schnürsenkel", "Système de lacets NM flexible, avec une paire de lacets supplémentaire"],
   "two-laces": ["Two sets of laces: classic and elastic rubber", "To sett lisser: klassiske og i elastisk gummi", "Zwei Paar Schnürsenkel: klassisch und aus elastischem Gummi", "Deux paires de lacets : classiques et en caoutchouc élastique"],
@@ -92,9 +90,9 @@ const MODELS = [
   [/^cloud-boot-camel-brown$/, { ...SUEDE_BOOT, closure: "flexible-laces" }],
   [/^cloud-boot-night-blue$/, { ...SUEDE_BOOT, upper: "thick-suede", closure: "extra-laces" }],
   [/^(cloud-boot|low-cloud)-/, { ...SUEDE_BOOT, upper: "thick-suede" }],
-  [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "boot-rubber", closure: "elastic-sides-tab", made: "portugal" }],
+  [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "boot-rubber", closure: "elastic-sides", made: "portugal" }],
   [/^flow-boot-/, { ...SUEDE_BOOT, upper: "durable-suede", closure: "elastic-sides" }],
-  [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-napa", closure: "elastic-plain" }],
+  [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-napa", closure: "elastic-sides" }],
   [/^(high-)?space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
   [/^zipper-boot-/, { ...SUEDE_BOOT, edge: "rubber-heel", closure: "side-zip" }],
   [/^loafer-polished$/, { ...LOAFER, upper: "polido-leather", lining: "cow-leather" }],
