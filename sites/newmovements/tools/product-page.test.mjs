@@ -156,3 +156,14 @@ test("High Flow Boot is Napa leather, with the care for smooth leather", () => {
   assert.match(panel(html, "details"), /<dt>Upper<\/dt><dd>Durable Napa leather/);
   assert.doesNotMatch(panel(html, "care"), /suede/i);
 });
+
+test("a model for women only has no Men tab and is no colour choice for men", () => {
+  const moss = ["moss-leather-azure", "moss-leather-black"].map((handle) => ({ ...product(handle, ["39", "40", "41"]), title: "Moss", productType: "Moss" }));
+  const page = (item, view) => renderProductPage({ currency: "NOK", locale: "en", products: moss, collections: [] }, item, { "v-39": true, "v-40": true, "v-41": true },
+    { url: new URL(`https://newmovements.com/products/${item.handle}${view ? `?view=${view}` : ""}`) });
+  const tabs = (html) => [...html.split('class="merchandising-views"')[1].split("</nav>")[0].matchAll(/view=(\w+)/g)].map((match) => match[1]);
+  for (const view of ["", "women", "men"]) assert.deepEqual(tabs(page(moss[0], view)), ["women"]);
+  assert.deepEqual(tabs(page(moss[1], "men")), ["women", "men"]);
+  assert.doesNotMatch(page(moss[1], "men"), /moss-leather-azure\?view=men|data-color-link[^>]*moss-leather-azure/);
+  assert.match(page(moss[1], "women"), /data-color-link[^>]*moss-leather-azure/);
+});
