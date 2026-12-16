@@ -1200,7 +1200,7 @@ export function renderProductPage(store, product, availability = {}, context = {
   const sizePicker = footwear || variants.length > 1 ? `<div class="product-size-heading">${sizeUnits ? `<span class="sr-only">${t("Select size", "Velg størrelse", "Größe auswählen", "Choisir la pointure")}</span>` : `<span>${footwear ? t("Select size · EU", "Velg størrelse · EU", "Größe auswählen · EU", "Choisir la pointure · EU") : t("Choose an option", "Velg et alternativ", "Wähle eine Option", "Choisir une option")}</span>`}${footwear ? `<a class="size-guide-link" href="${escapeHtml(sizeGuideUrl(sizeChartForProduct(sourceProduct), view, initialSize))}"${sizeChartForProduct(sourceProduct) ? " data-size-guide-open" : ""}>${t("Size guide ↗", "Størrelsesguide ↗", "Größenratgeber ↗", "Guide des tailles ↗")}</a>` : ""}${sizeUnits}</div><div class="product-size-grid">${sizeButtons}</div>${audienceNote}` : "";
   // Tabs on wide screens, sections to unfold on phones (Martin, 2026-12-16).
   const tabs = [
-    { id: "description", label: t("Description", "Beskrivelse", "Beschreibung", "Description"), html: safeDescription(product.description || product.seoDescription) },
+    { id: "description", label: t("Description", "Beskrivelse", "Beschreibung", "Description"), html: safeDescription(product.descriptionHtml || product.description || product.seoDescription) },
     ...(footwear ? [
       { id: "details", label: t("Details", "Detaljer", "Details", "Détails"), html: renderProductDetails(product, t, escapeHtml) },
       { id: "fit", label: t("Fit", "Passform", "Passform", "Taille"), html: renderFitAdvice(product, t) + productFit(sizeGuideUrl(sizeChart, view), Boolean(sizeUnits), t) },

@@ -131,4 +131,7 @@ test("descriptions keep the paragraphs and lists from ReAI, as plain text", () =
   assert.equal(safeDescription("<ul>\n<li>A</li>\n<li>B</li>\n</ul>"), "<ul><li>A</li><li>B</li></ul>");
   assert.equal(safeDescription('<p>Hi<script>alert(1)</script><img src=x onerror="y"></p>'), "<p>Hi</p>");
   assert.equal(safeDescription(""), "");
+  // ReAI delivers the formatted text as descriptionHtml; description is the same text in one block.
+  const item = { ...shoe("space-boot-black", "Space Boot"), description: "One. Two.", descriptionHtml: "<p>One.</p><p>Two.</p>" };
+  assert.match(panel(render(item), "description"), /<p>One\.<\/p><p>Two\.<\/p>/);
 });
