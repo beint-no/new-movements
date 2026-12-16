@@ -20,3 +20,13 @@ test("photos Martin hid from Women stay out of the women view but show for men",
   const men = productView(product, "men").images.map((item) => item.url.split("/").pop());
   assert.ok(men.includes("martin-3-5760x5760.avif"));
 });
+
+test("the Zipper Boot skirt photo is for Women only", () => {
+  const photo = "https://app.reai.no/media/product-images/7e990d81-ed04-426a-ad75-2d9e5849866e/zipper-boots-web-5760x5760.avif";
+  const product = {
+    handle: "zipper-boot-black", options: [{ name: "Size", values: ["40"] }], variants: [{ id: "v", options: [{ name: "Size", value: "40" }] }],
+    images: [{ url: "https://app.reai.no/media/product-images/a1/zipper-boot-black-side.avif" }, { url: photo }],
+  };
+  const shows = (view) => productView(product, view).images.some((image) => image.url === photo);
+  assert.deepEqual([shows("women"), shows("men"), shows("")], [true, false, true]);
+});

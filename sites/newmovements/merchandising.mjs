@@ -40,12 +40,16 @@ export const sortProductSizes = (product) => ({ ...product, variants: [...(produ
   return a && b && Number.isFinite(an) && Number.isFinite(bn) ? an - bn : sizeCollator.compare(String(a), String(b));
 }) });
 
-// Photos hidden from one view even though their filename says otherwise (ReAI image ids).
+// Photos hidden from one view whatever their filename says (ReAI image ids).
 // Martin, 2026-12-13: the Space Boot bench photo and the Allrounder jeans photo are not for Women.
 export const VIEW_HIDDEN_IMAGES = {
   women: [
     "1af4569b-4bc5-40a8-b840-949e45cc756e", // space-boot-macchiato-bench-close-women
     "c6724c53-d2e3-4677-a08c-bfa9d9eb4818", // martin-3 (Allrounder, jeans and grey sneakers)
+  ],
+  // Martin, 2026-12-16: the filename does not say whose photo it is.
+  men: [
+    "7e990d81-ed04-426a-ad75-2d9e5849866e", // zipper-boots-web (Zipper Boot, skirt and wool socks in the grass)
   ],
 };
 
