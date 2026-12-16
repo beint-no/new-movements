@@ -8,7 +8,8 @@ import { renderPaymentMarks, renderSocialLinks } from "./footer-icons.mjs";
 import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, upsellHandlesFor, sortProductSizes, sizeValue, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
 import { NEW_ARRIVALS, NEW_ARRIVAL_DAYS } from "./new-arrivals.mjs";
 import { ARCHIVE_HANDLE, LIMITED_EDITION_HANDLES, isLimitedEdition } from "./limited-edition.mjs";
-import { FEATURED_MODELS, WINTER_COLLECTION_HANDLE, rankForWinter } from "./seasonal-ranking.mjs";
+import { FEATURED_MODELS, WINTER_COLLECTION_HANDLE, isWinterSeason, rankForWinter, spreadModels } from "./seasonal-ranking.mjs";
+import { WINTER_SALES } from "./winter-sales.mjs";
 import { navigationMenus, desktopNavigation, navigationPanels, mobileNavigation, footerLinkColumns } from "./navigation.mjs";
 import { GOOGLE_REVIEW_COUNT, GOOGLE_REVIEW_RATING, GOOGLE_REVIEWS_URL, reviewsForView } from "./reviews.mjs";
 import { isFootwearProduct, productMetaTitle, collectionMetaTitle, localizeMetaTitle, metaDescription, curatedMetaTitle, curatedMetaDescription } from "./metadata.mjs";
@@ -549,10 +550,9 @@ function renderReviewTeaser(locale = "") {
   return `<section class="review-teaser" aria-label="${t("Customer reviews", "Kundeanmeldelser", "Kundenbewertungen", "Avis clients")}"><p class="review-teaser-score"><span class="review-teaser-stars" aria-hidden="true">★★★★★</span><span>${t(`${rating} out of 5 · ${GOOGLE_REVIEW_COUNT} Google reviews`, `${rating} av 5 · ${GOOGLE_REVIEW_COUNT} Google-anmeldelser`, `${rating} von 5 · ${GOOGLE_REVIEW_COUNT} Google-Bewertungen`, `${rating} sur 5 · ${GOOGLE_REVIEW_COUNT} avis Google`)}</span></p><div class="review-teaser-quotes">${quotes}</div><a href="/pages/reviews">${t("Read the reviews", "Les anmeldelsene", "Bewertungen lesen", "Lire les avis")}</a></section>`;
 }
 
-// Low Cloud first, then Space Boot (camel to break up the dark tones), then Cloud Boot in dark grey
-// (Martin, 2026-12-09). Later handles fill in when an earlier one is sold out.
-// Cloud Boot grey and macchiato lead the boots rail (Martin, 2026-12-13).
-const AUTUMN_WINTER_HANDLES = ["cloud-boot-dark-grey", "cloud-boot-macchiato-brown", "low-cloud-macchiato-brown", "low-cloud-black", "space-boot-camel-brown", "space-boot-black", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "flow-boot-macchiato-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool", "zipper-boot-black"];
+// The boots rail shows six cards: Cloud Boot grey leads and macchiato follows (Martin, 2026-12-13), with
+// other models in between (Martin, 2026-12-16). Later handles fill in when an earlier one is sold out.
+const AUTUMN_WINTER_HANDLES = ["cloud-boot-dark-grey", "space-boot-camel-brown", "low-cloud-macchiato-brown", "high-flow-boot-black", "cloud-boot-macchiato-brown", "flow-boot-smooth-black", "space-boot-black", "low-cloud-black", "flow-boot-macchiato-brown", "zipper-boot-black", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool"];
 const seasonalProducts = (store) => AUTUMN_WINTER_HANDLES.map((handle) => productByHandle(store, handle)).filter(Boolean);
 // The homepage rail under the boots shows the winter sneakers: Allrounder Y and Norwegian Sneaker, alternating (Martin, 2026-12-13).
 const WINTER_SNEAKER_PREFIXES = ["allrounder-y-", "norwegian-sneaker-"];
@@ -572,7 +572,7 @@ export function renderHomePage(store, context = {}) {
   const t = translator(store?.locale);
   const currency = store.currency || "NOK";
   const stock = context.availability || {};
-  const products = seasonalProducts(store).filter((product) => product.variants.some((variant) => stock[variant.id] === true)).map((product, index) => {
+  const products = spreadModels(seasonalProducts(store).filter((product) => product.variants.some((variant) => stock[variant.id] === true)), productFamily, 3).map((product, index) => {
     const preferredView = index % 2 ? "men" : "women";
     const composed = productView(product, preferredView);
     return composed?.variants.some((variant) => stock[variant.id] === true) ? { ...composed, view: preferredView } : product;
@@ -606,7 +606,7 @@ function newArrivalProducts(store, collection) {
   const listed = NEW_ARRIVALS.filter((entry) => entry.since >= cutoff).sort((a, b) => b.since.localeCompare(a.since)).map((entry) => productByHandle(store, entry.handle));
   const seen = new Set();
   const products = [...listed, ...collectionProducts(store, collection)].filter((product) => product && !seen.has(product.handle) && seen.add(product.handle));
-  return products.length ? products : shopProducts(store);
+  return spreadModels(products.length ? products : shopProducts(store), productFamily);
 }
 
 export function renderStoryPage(store) {
@@ -995,7 +995,9 @@ export function renderCollectionPage(store, handle, context = {}) {
   const availableInSize = selectedSizes.length && parameters.get("include_sold_out") !== "1" && !parameters.has("filter.v.availability");
   if (availableInSize) request.values.set("availability", ["1"]);
   const { products: matchedProducts, facets, warnings } = filterCollection(sourceProducts, COLLECTION_FACETS, request, context.availability || {});
-  const products = matchedProducts.map((product) => ({ ...product, selectedVariantId: selectedSizes.length === 1 ? product.variants.find((variant) => variant.options?.some((option) => option.name.toLowerCase() === "size" && option.value === selectedSizes[0]))?.id : undefined }));
+  // The default order mixes the models; a sort the shopper picked stays exactly as picked.
+  const ordered = /^(title|price)-/.test(request.sort || "") ? matchedProducts : spreadModels(matchedProducts, productFamily);
+  const products = ordered.map((product) => ({ ...product, selectedVariantId: selectedSizes.length === 1 ? product.variants.find((variant) => variant.options?.some((option) => option.name.toLowerCase() === "size" && option.value === selectedSizes[0]))?.id : undefined }));
   // The women and men collections are their own view, so their curated metadata still describes the
   // page; a view applied on top of another collection is a filtered variant and keeps generated copy.
   const ownView = !view || Object.hasOwn(VIEWS, handle);
@@ -1170,11 +1172,11 @@ export function renderProductPage(store, product, availability = {}, context = {
     audienceSizes.women.length && `${sizeRange(audienceSizes.women)}: ${t("women’s sizes", "damestørrelser", "Damengrößen", "pointures femme")}`,
     audienceSizes.men.length && `${sizeRange(audienceSizes.men)}: ${t("men’s sizes", "herrestørrelser", "Herrengrößen", "pointures homme")}`,
   ].filter(Boolean).map(escapeHtml).join(" · ")}</p>` : "";
-  const recommendations = recommendationCandidates(store, product, view).flatMap((item) => {
+  const recommendations = spreadModels(recommendationCandidates(store, product, view).flatMap((item) => {
     const matching = initialSize ? item.variants.filter((variant) => variant.options?.some((option) => option.name.toLowerCase() === "size" && option.value === initialSize)) : item.variants;
     const stocked = matching.filter((variant) => availability[variant.id] === true);
     return stocked.length ? [{ ...item, variants: item.variants.map((variant) => ({ ...variant, available: availability[variant.id] === true })), view, selectedVariantId: initialSize ? stocked[0].id : undefined }] : [];
-  }).slice(0, 4);
+  }), productFamily).slice(0, 4);
   const promises = footwear ? `<section class="product-promises"><div><strong>${t("Four generations of shoemakers", "Fire generasjoner skomakere", "Vier Generationen von Schuhmachern", "Quatre générations de cordonniers")}</strong><span>Oslo<span class="dot-sep" aria-hidden="true"></span>1916</span></div><div><strong>${t("Designed in Oslo", "Designet i Oslo", "In Oslo entworfen", "Conçu à Oslo")}</strong><span>${t("Handcrafted in Portugal", "Håndlaget i Portugal", "Handgefertigt in Portugal", "Fabriqué à la main au Portugal")}</span></div><div><strong>${t("First-class materials", "Førsteklasses materialer", "Hochwertige Materialien", "Matériaux haut de gamme")}</strong><span>${t("Built to last, and to be recycled", "Laget for å vare og for å gjenvinnes", "Gemacht, um lange zu halten und recycelt zu werden", "Conçues pour durer, et pour être recyclées")}</span></div></section>` : "";
   const parentCollections = publishedCollections(store).filter((item) => item.handle !== "all" && (item.products || []).some((member) => member.handle === product.handle));
   // Collection memberships are parallel, not ancestors. Show one relevant
@@ -1317,10 +1319,16 @@ function productTabs(tabs, t) {
   return `<div class="product-tabs" data-product-tabs><div class="product-tab-list" role="tablist" aria-label="${t("About this product", "Om produktet", "Über dieses Produkt", "À propos de ce produit")}">${tabs.map((tab, index) => `<button type="button" role="tab" id="tab-${tab.id}" aria-controls="panel-${tab.id}" aria-selected="${index === 0}"${index ? ' tabindex="-1"' : ""}>${tab.label}</button>`).join("")}</div>${tabs.map((tab, index) => `<button type="button" class="product-tab-toggle" aria-controls="panel-${tab.id}" aria-expanded="${index === 0}">${tab.label}</button><div class="product-tab-panel" role="tabpanel" id="panel-${tab.id}" aria-labelledby="tab-${tab.id}"${index ? " hidden" : ""}>${tab.html}</div>`).join("")}</div>`;
 }
 
+// Other models only, one of each before any repeats (Martin, 2026-12-16): the same category first, then
+// what sells most this winter for the chosen audience.
 function recommendationCandidates(store, product, view) {
-  return shopProducts(store).map((item) => productView(item, view)).filter(Boolean)
+  const sales = isWinterSeason() ? (VIEWS[view] ? [view] : Object.keys(VIEWS)).map((key) => WINTER_SALES[key] || {}) : [];
+  const sold = (item) => sales.reduce((total, units) => total + (units[item.handle] || 0), 0);
+  const related = (item) => Number(item.category?.id === product.category?.id);
+  const ranked = productsForView(shopProducts(store), view)
     .filter((item) => item.handle !== product.handle && productFamily(item) !== productFamily(product) && isFootwearProduct(item) === isFootwearProduct(product))
-    .sort((left, right) => Number(right.category?.id === product.category?.id) - Number(left.category?.id === product.category?.id)).slice(0, 8);
+    .sort((left, right) => related(right) - related(left) || sold(right) - sold(left));
+  return spreadModels(ranked, productFamily).slice(0, 12);
 }
 export function productAvailabilityVariants(store, product, context) {
   const selected = product.variants.find((variant) => variant.id === context.url?.searchParams.get("variant"));

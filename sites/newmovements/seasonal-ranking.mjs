@@ -15,7 +15,8 @@ import { WINTER_SALES } from "./winter-sales.mjs";
 
 export const WINTER_COLLECTION_HANDLE = "autumn-winter";
 
-// Models that lead the Men and Women pages, in this order, all year (Martin, 2026-12-09). A model
+// Models that lead the Men and Women pages, in this order, all year (Martin, 2026-12-09); the page then
+// takes one shoe of each model in turn (spreadModels below). A model
 // matches every handle that starts with one of its prefixes; colours of the same model keep the
 // ranking below (new arrivals, then sales). Shoes outside these models follow after them. The
 // collection pages pass this list in; rankForWinter applies no model order by default.
@@ -83,4 +84,24 @@ export function rankForWinter(products, view, {
         || left.index - right.index;
     })
     .map(({ product }) => product);
+}
+
+/**
+ * Mixes the models without giving up the ranking (Martin, 2026-12-16): each place goes to the
+ * highest-ranked product whose model is not among the `gap` cards before it. Four fills a desktop row
+ * with different models. When only repeats are left, they follow in their ranked order.
+ * @template Product
+ * @param {Product[]} products products in ranked order
+ * @param {(product: Product) => string} modelOf
+ * @param {number} [gap]
+ * @returns {Product[]}
+ */
+export function spreadModels(products, modelOf, gap = 4) {
+  const left = products.map((product) => ({ product, model: modelOf(product) }));
+  const placed = [];
+  while (left.length) {
+    const recent = new Set(placed.slice(-gap).map(({ model }) => model));
+    placed.push(...left.splice(Math.max(0, left.findIndex(({ model }) => !recent.has(model))), 1));
+  }
+  return placed.map(({ product }) => product);
 }

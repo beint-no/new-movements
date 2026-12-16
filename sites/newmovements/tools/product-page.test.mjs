@@ -63,3 +63,16 @@ test("sold-out sizes open a waitlist that asks for the size only without JavaScr
   assert.doesNotMatch(dialog, /v-42/);
   assert.doesNotMatch(render(product("space-boot-black", ["42", "43"])), /class="waitlist"/);
 });
+
+test("recommendations show four different models, in stock", () => {
+  const item = (handle, productType) => ({ ...product(handle, ["42"]), title: productType, productType, category: { id: "1", name: "Boots" }, variants: [{ ...variant("42"), id: `${handle}-42` }] });
+  const main = item("space-boot-black", "Space Boot");
+  const others = [["cloud-boot-a", "Cloud Boot"], ["cloud-boot-b", "Cloud Boot"], ["cloud-boot-c", "Cloud Boot"], ["cloud-boot-d", "Cloud Boot"], ["flow-boot-a", "Flow Boot"], ["low-cloud-a", "Low Cloud"], ["low-cloud-b", "Low Cloud"], ["zipper-boot-a", "Zipper Boot"]].map(([handle, type]) => item(handle, type));
+  const shown = (soldOut) => {
+    const html = renderProductPage({ currency: "NOK", locale: "en", products: [main, ...others], collections: [] }, main, Object.fromEntries(others.map(({ handle }) => [`${handle}-42`, handle !== soldOut])), { url: new URL("https://newmovements.com/products/space-boot-black") });
+    return [...html.matchAll(/class="product-slides" href="\/products\/([a-z-]+)/g)].map((match) => match[1]);
+  };
+  assert.deepEqual(shown(""), ["cloud-boot-a", "flow-boot-a", "low-cloud-a", "zipper-boot-a"]);
+  // A sold-out colour gives its place to another colour of the same model.
+  assert.deepEqual([...shown("low-cloud-a")].sort(), ["cloud-boot-a", "flow-boot-a", "low-cloud-b", "zipper-boot-a"]);
+});
