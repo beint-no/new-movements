@@ -1444,10 +1444,10 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .product-card>.product-media,.product-card>.card-colors{flex:none}
 .product-card>.product-card-copy{flex:1 0 auto}
 @media(min-width:561px){.product-grid:has(.card-colors) .product-card:not(:has(.card-colors))>.product-card-copy{padding-bottom:calc(10px + var(--card-color))}}
-.card-colors li:has(.card-colors-more){flex:none}
+.card-colors li:has(.card-colors-more){display:flex;flex:none;align-self:stretch}
 .card-color{display:block;aspect-ratio:1;border:1px solid transparent;border-radius:4px;background:#f2f0ed;overflow:hidden}
 .card-color.is-current{border-color:var(--ink)}
 a.card-color:hover,a.card-color:focus-visible{border-color:#999}
 .card-color img{display:block;width:100%;height:100%;object-fit:contain}
-.card-colors-more{display:inline-flex;min-width:24px;height:40px;align-items:center;padding-left:2px;color:#666;font-size:.82rem;line-height:1}
+.card-colors-more{display:inline-flex;min-width:24px;align-items:center;padding-left:2px;color:#666;font-size:.82rem;line-height:1}
 .card-colors-more:hover{color:var(--ink);text-decoration:underline}
