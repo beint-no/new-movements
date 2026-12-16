@@ -46,6 +46,18 @@ export const VIEW_HIDDEN_IMAGES = {
   women: [
     "1af4569b-4bc5-40a8-b840-949e45cc756e", // space-boot-macchiato-bench-close-women
     "c6724c53-d2e3-4677-a08c-bfa9d9eb4818", // martin-3 (Allrounder, jeans and grey sneakers)
+    "c49b1f80-7897-49c2-9f0a-3c8fa4cc93bc", // Allrounder leather white and grey, man on a stool
+    "ebf57b22-528b-405a-96c6-8f9b131d6ecd", // Allrounder white and grey, the same photo
+    "3c5361ec-59bf-47f7-988a-064294bbf16a", // Allrounder leather white and grey, red armchair
+    "aafd6b4d-2523-4e87-a1c0-72891fb7af17", // Allrounder leather white and olive, the same photo
+    "39c822b4-507c-465b-9f77-624d70ca252d", // Allrounder S beige and olive, man with a dog
+    "e2b6ae7d-34a2-40ee-a918-d7288b1f0c86", // Allrounder S beige and orange, shorts
+    "27e330b6-ecd5-4cbd-ad95-8829aad29477", // Allrounder white and olive, running up the stairs
+    "7466f4dc-9fc2-481c-a64f-9e7c8cd963f2", // Loafer Polished, blue shirt
+    "5340711f-bed2-42b1-8432-a7347df23cee", // Low Cloud macchiato, checked shirt
+    "5e3006a9-0690-4a3e-bebd-7a2294942023", // Moss ivory, running in the meadow
+    "e02c2220-0bf2-4e79-b525-a871a7e47b16", // Original olive brown, man walking by the ruin
+    "91be508b-5fe4-41f0-82a4-8904d29fa53a", // Zen Suede night blue, man by the wall
   ],
   // Martin, 2026-12-16: the filename does not say whose photo it is.
   men: [
@@ -55,6 +67,10 @@ export const VIEW_HIDDEN_IMAGES = {
     "138be820-6550-43d7-8a22-3dea66dd8692", // Allrounder white and olive, model in a chair
     "764c23a8-f159-4d3f-a8b1-6e65e6e33879", // Loafer Polished, sheer tights
     "4189321f-3ab6-4636-a107-d4a13b380e77", // Zen Technical Nubuck sand beige, model in the woods
+    "8a0891d0-d677-4807-904b-01ae9c68a3a6", // Moss black, hands with rings and a watch
+    "a8218693-e107-48a9-80b6-2d4f2d30e3d5", // Moss macchiato, hand with a ring
+    "2d1c2ed8-2d9e-47e8-b338-ca4fb09ae522", // Moss macchiato, hand with a ring, from the side
+    "76052e8c-dce6-4256-b946-b8752edad383", // Norwegian Sneaker white and beige, hands with rings
   ],
 };
 
