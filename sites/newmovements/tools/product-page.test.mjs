@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { sizeConversion } from "../size-guide.mjs";
+import { galleryTiles, renderProductPage } from "../storefront.mjs";
+
+test("US and UK sizes come straight from the size chart, never calculated", () => {
+  assert.deepEqual(sizeConversion("boots", "43", "men"), { us: "9.5", uk: "9", audience: "men" });
+  assert.deepEqual(sizeConversion("boots", "38", "women"), { us: "7", uk: "5", audience: "women" });
+  // The chart converts EU 40 for women only, so the men's view is told whose size it is.
+  assert.equal(sizeConversion("boots", "40", "men").audience, "women");
+  assert.equal(sizeConversion("boots", "47", "men"), null);
+  assert.equal(sizeConversion("", "43", "men"), null);
+});
+
+const variant = (size) => ({ id: `v-${size}`, price: 4495, options: [{ name: "Size", value: size }] });
+const product = (handle, values) => ({ id: handle, handle, title: handle.startsWith("space") ? "Space Boot (Black)" : "Leather Wax", productType: handle.startsWith("space") ? "Space Boot" : "Shoe Care", description: "<p>About it.</p>", images: [], variants: values.map(variant), category: { id: "1", name: handle.startsWith("space") ? "Boots" : "Shoe care" } });
+const render = (item, search = "", soldOut = []) => {
+  const store = { currency: "NOK", locale: "en", products: [item], collections: [] };
+  const url = new URL(`https://newmovements.com/products/${item.handle}${search}`);
+  return renderProductPage(store, item, Object.fromEntries(item.variants.map((entry) => [entry.id, !soldOut.includes(entry.id)])), { url });
+};
+
+test("the product page has the size switch and the information tabs", () => {
+  const html = render(product("space-boot-black", ["40", "43", "47"]), "?view=men");
+  assert.match(html, /data-size-unit="eu" aria-pressed="true">EU<.*data-size-unit="us" aria-pressed="false">US<.*data-size-unit="uk"/);
+  assert.match(html, /data-eu="EU 43" data-us="US 9.5" data-uk="UK 9">EU 43</);
+  assert.match(html, /data-us="US 9" data-uk="UK 7">EU 40</);
+  assert.doesNotMatch(html, /data-eu="EU 47"/);
+  assert.match(html, /data-size-audience-note hidden>EU 40: women’s sizes · EU 43: men’s sizes</);
+  assert.doesNotMatch(render(product("space-boot-black", ["42", "43"]), "?view=men"), /data-size-audience-note/);
+  const tabs = [...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(tabs, ["description", "details", "fit", "care", "delivery"]);
+  assert.deepEqual([...html.matchAll(/role="tabpanel" id="panel-([a-z]+)"[^>]*?( hidden)?>/g)].map((match) => [match[1], Boolean(match[2])]), tabs.map((id, index) => [id, index > 0]));
+});
+
+test("the Fit tab sends shoppers to the size guide before the store's email", () => {
+  const fit = render(product("space-boot-black", ["42", "43"]), "?view=men").split('id="panel-fit"')[1].split('id="panel-care"')[0];
+  assert.match(fit, /href="\/pages\/size-guide\?style=boots&amp;view=men" data-size-guide-fit/);
+  assert.ok(fit.indexOf("data-size-guide-fit") < fit.indexOf("mailto:"));
+});
+
+test("care products keep only the tabs that apply", () => {
+  const html = render(product("organotex-leather-wax", ["Default"]));
+  assert.doesNotMatch(html, /data-size-unit|product-size-button/);
+  assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map((match) => match[1]), ["description", "delivery"]);
+});
+
+test("the two-by-two image grid never leaves a hole", () => {
+  const square = { width: 1000, height: 1000 }, upright = { width: 1280, height: 1920 }, landscape = { width: 1920, height: 1280 };
+  assert.deepEqual(galleryTiles([square]), [" is-wide"]);
+  assert.deepEqual(galleryTiles([square, square]), ["", ""]);
+  assert.deepEqual(galleryTiles([square, square, upright]), ["", "", " is-wide is-upright"]);
+  // A landscape photo takes a whole row only when it starts one.
+  assert.deepEqual(galleryTiles([square, square, landscape, upright, square]), ["", "", " is-wide is-landscape", " is-upright", ""]);
+  assert.deepEqual(galleryTiles([square, landscape]), ["", " is-landscape"]);
+});
+
+test("sold-out sizes open a waitlist that asks for the size only without JavaScript", () => {
+  const html = render(product("space-boot-black", ["42", "43"]), "?view=men", ["v-43"]);
+  const dialog = html.match(/<dialog class="waitlist".*?<\/dialog>/s)[0];
+  assert.match(dialog, /Space Boot \(Black\)<span data-waitlist-choice>/);
+  assert.match(dialog, /<label class="waitlist-size">.*<option value="v-43">43<\/option>/);
+  assert.doesNotMatch(dialog, /v-42/);
+  assert.doesNotMatch(render(product("space-boot-black", ["42", "43"])), /class="waitlist"/);
+});
