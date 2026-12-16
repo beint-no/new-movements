@@ -82,7 +82,7 @@ const panel = (html, id) => html.split(`id="panel-${id}"`)[1].split('role="tabpa
 test("the Details tab says what the shoe is made of and where", () => {
   const item = { ...shoe("space-boot-black", "Space Boot"), attributes: [{ key: "footwear-material", values: [{ label: "Wool", taxonomyValues: [{ id: "gid://shopify/TaxonomyValue/17020" }] }] }] };
   const details = panel(render(item), "details");
-  for (const fact of ["<dt>Upper</dt><dd>Premium suede</dd>", "<dt>Edge</dt><dd>Durable rubber rand</dd>", "<dt>Lining</dt><dd>100% wool", "<dt>Sole</dt><dd>Recycled rubber", "<dt>Handmade in</dt><dd>Felgueiras, Portugal</dd>"]) assert.ok(details.includes(fact), fact);
+  for (const fact of ["<dt>Upper</dt><dd>Premium suede, European cow leather</dd>", "<dt>Edge</dt><dd>Durable rubber rand</dd>", "<dt>Lining</dt><dd>100% wool", "<dt>Sole</dt><dd>Recycled rubber", "<dt>Handmade in</dt><dd>Felgueiras, Portugal</dd>"]) assert.ok(details.includes(fact), fact);
   // Without Wool in ReAI the badge is gone, and so is the lining.
   assert.doesNotMatch(panel(render(shoe("space-boot-black", "Space Boot")), "details"), /Lining/);
 });

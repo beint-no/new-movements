@@ -1,8 +1,8 @@
 // The Details and Care tabs on the product page (Martin, 2026-12-16).
 //
 // Details says what the shoe is made of and where, instead of repeating the badges above it.
-// Every fact comes from the model's own ReAI description or its badges; what they leave out is
-// left out here too. The care steps are the care guide's (/pages/shoe-care), picked by upper.
+// Every fact comes from the model's own ReAI description, its badges or the merchant; what they
+// leave out is left out here too. The care steps are the care guide's (/pages/shoe-care), picked by upper.
 // A product without an entry keeps its ReAI badges and materials, and gets the care for textile.
 import { productHighlightLabels, productHighlights } from "./product-highlights.mjs";
 
@@ -21,6 +21,8 @@ const ROWS = {
 const FACTS = {
   "thick-suede": ["Thick, premium suede", "Tykt, førsteklasses semsket skinn", "Dickes, hochwertiges Veloursleder", "Daim épais de première qualité"],
   "premium-suede": ["Premium suede", "Førsteklasses semsket skinn", "Hochwertiges Veloursleder", "Daim de première qualité"],
+  // Martin, 2026-12-16: the Space Boot is European cow leather.
+  "european-suede": ["Premium suede, European cow leather", "Førsteklasses semsket skinn, europeisk kuskinn", "Hochwertiges Veloursleder, europäisches Rindsleder", "Daim de première qualité, cuir de vache européen"],
   "durable-suede": ["Durable suede", "Slitesterkt semsket skinn", "Strapazierfähiges Veloursleder", "Daim résistant"],
   "cow-suede": ["Cow suede", "Semsket kuskinn", "Rindsveloursleder", "Daim de vache"],
   "italian-suede": ["Gold-certified Italian suede", "Gullsertifisert italiensk semsket skinn", "Gold-zertifiziertes italienisches Veloursleder", "Daim italien certifié Gold"],
@@ -86,7 +88,8 @@ const MODELS = [
   [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "deep-tread", closure: "elastic-sides", made: "portugal" }],
   [/^flow-boot-/, { ...SUEDE_BOOT, upper: "durable-suede", sole: "rubber" }],
   [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-leather", sole: "rubber" }],
-  [/^(high-)?space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
+  [/^space-boot-/, { ...SUEDE_BOOT, upper: "european-suede", closure: "side-zip" }],
+  [/^high-space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
   [/^zipper-boot-/, { ...SUEDE_BOOT, edge: "rubber-heel", sole: "rubber", closure: "side-zip" }],
   [/^loafer-polished$/, { ...LOAFER, upper: "polido-leather", lining: "cow-leather" }],
   [/^raw-loafer-full-grain-/, { ...LOAFER, upper: "full-grain-leather" }],
@@ -123,7 +126,7 @@ export function renderProductDetails(product, t, escapeHtml) {
 }
 
 const CARE_BY_UPPER = {
-  "thick-suede": "suede", "premium-suede": "suede", "durable-suede": "suede", "cow-suede": "suede", "italian-suede": "suede", "perforated-suede": "suede", "italian-nubuck": "suede",
+  "thick-suede": "suede", "premium-suede": "suede", "european-suede": "suede", "durable-suede": "suede", "cow-suede": "suede", "italian-suede": "suede", "perforated-suede": "suede", "italian-nubuck": "suede",
   "italian-leather": "leather", "smooth-leather": "leather", "durable-leather": "leather", "full-grain-leather": "leather", "water-repellent-leather": "leather",
   "polido-leather": "polished",
   "rubberised-leather": "rubberised", "rubberised-textile": "rubberised", "rubberised": "rubberised",
