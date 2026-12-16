@@ -1,5 +1,6 @@
 import { shippingCopy } from "./shipping.mjs";
-import { renderProductHighlights, renderCardHighlights, productHighlightLabels } from "./product-highlights.mjs";
+import { renderProductHighlights, renderCardHighlights } from "./product-highlights.mjs";
+import { renderFitAdvice, renderProductCare, renderProductDetails } from "./product-details.mjs";
 import { GIFT_OFFER, giftOfferActive, giftOfferAttribute } from "./gift-offer.mjs";
 import { searchProducts } from "../../packages/reai-cloudflare-storefront/search.mjs";
 export { renderCheckoutPage } from "./checkout.mjs";
@@ -1059,9 +1060,14 @@ export function renderCollectionPage(store, handle, context = {}) {
   return documentHtml({ title, description, path: `/collections/${handle}`, body, store, view, noindex: hasNonCanonicalQuery, image: products[0]?.images?.[0]?.url || "", localizeTitle: !curatedTitle });
 }
 
-function safeDescription(value) {
-  const text = stripHtml(value);
-  return text ? `<p>${escapeHtml(text)}</p>` : "";
+// Keeps the paragraphs and lists the merchant wrote in ReAI, as plain text. The "〜" lines are lists too.
+export function safeDescription(value) {
+  const lines = String(value || "").replace(/\s+/g, " ").replace(/<li[^>]*>/gi, "\n〜").replace(/〜/g, "\n〜")
+    .replace(/<br\s*\/?>|<\/(?:p|li|ul|ol|div|h[1-6])>/gi, "\n").split("\n").map(stripHtml).filter((line) => line.replace("〜", "").trim());
+  return lines.map((line, index) => {
+    if (!line.startsWith("〜")) return `<p>${escapeHtml(line)}</p>`;
+    return `${lines[index - 1]?.startsWith("〜") ? "" : "<ul>"}<li>${escapeHtml(line.slice(1).trim())}</li>${lines[index + 1]?.startsWith("〜") ? "" : "</ul>"}`;
+  }).join("");
 }
 
 function productSchema(product, availability, currency, market = "default", countries = ["NO"], pathPrefix = "") {
@@ -1193,15 +1199,14 @@ export function renderProductPage(store, product, availability = {}, context = {
   // A product sold in one variant has nothing to choose; its stock code is not a size.
   const sizePicker = footwear || variants.length > 1 ? `<div class="product-size-heading">${sizeUnits ? `<span class="sr-only">${t("Select size", "Velg størrelse", "Größe auswählen", "Choisir la pointure")}</span>` : `<span>${footwear ? t("Select size · EU", "Velg størrelse · EU", "Größe auswählen · EU", "Choisir la pointure · EU") : t("Choose an option", "Velg et alternativ", "Wähle eine Option", "Choisir une option")}</span>`}${footwear ? `<a class="size-guide-link" href="${escapeHtml(sizeGuideUrl(sizeChartForProduct(sourceProduct), view, initialSize))}"${sizeChartForProduct(sourceProduct) ? " data-size-guide-open" : ""}>${t("Size guide ↗", "Størrelsesguide ↗", "Größenratgeber ↗", "Guide des tailles ↗")}</a>` : ""}${sizeUnits}</div><div class="product-size-grid">${sizeButtons}</div>${audienceNote}` : "";
   // Tabs on wide screens, sections to unfold on phones (Martin, 2026-12-16).
-  const facts = footwear ? productFacts(product, t) : null;
   const tabs = [
-    { id: "description", label: t("Description", "Beskrivelse", "Beschreibung", "Description"), html: safeDescription(product.description || product.seoDescription) },
-    ...(facts ? [
-      { id: "details", label: t("Details", "Detaljer", "Details", "Détails"), html: facts.details },
-      { id: "fit", label: t("Fit", "Passform", "Passform", "Taille"), html: productFit(sizeGuideUrl(sizeChart, view), Boolean(sizeUnits), t) },
-      { id: "care", label: t("Care", "Pleie", "Pflege", "Entretien"), html: facts.care },
+    { id: "description", label: t("Description", "Beskrivelse", "Beschreibung", "Description"), html: safeDescription(product.descriptionHtml || product.description || product.seoDescription) },
+    ...(footwear ? [
+      { id: "details", label: t("Details", "Detaljer", "Details", "Détails"), html: renderProductDetails(product, t, escapeHtml) },
+      { id: "fit", label: t("Fit", "Passform", "Passform", "Taille"), html: renderFitAdvice(product, t) + productFit(sizeGuideUrl(sizeChart, view), Boolean(sizeUnits), t) },
+      { id: "care", label: t("Care", "Pleie", "Pflege", "Entretien"), html: renderProductCare(product, t) },
     ] : []),
-    { id: "delivery", label: t("Delivery", "Levering", "Versand", "Livraison"), html: `<p>${escapeHtml(shippingCopy(store).detail)} ${t("Delivery uses PostNord or Bring in Norway, and free DHL Express to all other supported destinations. Taxes and duties are included. Choose your delivery country in the store header to see its shipping terms.", "Levering skjer med PostNord eller Bring i Norge, og gratis DHL Express til alle andre land vi sender til. Avgifter og toll er inkludert. Velg leveringsland øverst i butikken for å se fraktvilkårene som gjelder.", "Die Lieferung erfolgt mit PostNord oder Bring in Norwegen und kostenlos mit DHL Express in alle anderen unterstützten Länder. Steuern und Abgaben sind inbegriffen. Wähle dein Lieferland im Store-Header, um die Versandbedingungen zu sehen.", "La livraison est assurée par PostNord ou Bring en Norvège, et gratuitement par DHL Express vers toutes les autres destinations desservies. Les taxes et droits de douane sont inclus. Choisissez votre pays de livraison dans l’en-tête de la boutique pour voir ses conditions de livraison.")}</p><p><a href="/pages/returns">${t("Read our returns &amp; exchanges policy ↗", "Les vilkårene for retur og bytte ↗", "Lies unsere Richtlinie zu Rückgabe &amp; Umtausch ↗", "Lire notre politique de retours et d’échanges ↗")}</a></p>` },
+    { id: "delivery", label: t("Delivery", "Levering", "Versand", "Livraison"), html: productDelivery(store, t) },
   ].filter((tab) => tab.html);
   const body = `<section class="product-layout">${gallery}<div class="product-details"><div class="product-heading"><h1>${escapeHtml(product.title)}</h1>${limitedFlag(product)}<p class="product-price" data-product-price>${priceRange(variants, currency)}</p></div>${googleRatingRow(locale)}${footwear ? renderProductHighlights(product, t, escapeHtml) : ""}<div class="product-view">${viewSelector(`/products/${product.handle}`, view, { locale })}${view ? `<p class="size-view-note">EU ${VIEWS[view].minSize}–${VIEWS[view].maxSize}</p>` : ""}</div>${colorSwatches ? `<div class="product-color-picker"><span>${t("Color", "Farge", "Farbe", "Couleur")}: ${escapeHtml(productColor(product))}</span><div class="product-color-grid">${colorSwatches}</div></div>` : ""}<div class="product-size-picker">${sizePicker}<select class="variant-fallback" aria-label="${t("Size / variant", "Størrelse / variant", "Größe / Variante", "Pointure / variante")}" data-product-variant>${options}</select><p class="product-size-status" data-size-status role="status" aria-live="polite"></p></div><div class="purchase-row"><label>${t("Quantity", "Antall", "Menge", "Quantité")}<input type="number" value="1" min="1" max="20" inputmode="numeric" data-quantity></label><button type="button" data-add-to-cart data-id="${escapeHtml(product.id)}" data-handle="${escapeHtml(product.handle)}" data-title="${escapeHtml(product.title)}" data-url="${escapeHtml(productUrl)}" data-image="${escapeHtml(imageUrl(images[0], 480))}" data-image-alt="${escapeHtml(imageAltText(images[0], product.title, 0, locale))}" data-variant="${escapeHtml(initialVariant?.id || "")}" data-price="${escapeHtml(initialVariant?.price ?? "")}"${availability[initialVariant?.id] === true ? "" : " disabled"}>${!initialVariant ? t("Select your size", "Velg størrelse", "Wähle deine Größe", "Choisissez votre pointure") : availability[initialVariant?.id] === true ? t("Add to cart", "Legg i handlekurv", "In den Warenkorb", "Ajouter au panier") : availability[initialVariant?.id] === false ? t("Sold out", "Utsolgt", "Ausverkauft", "Épuisé") : t("Check availability", "Sjekk tilgjengelighet", "Verfügbarkeit prüfen", "Vérifier la disponibilité")}</button></div>${footwear ? giftOfferNote(store, t) : ""}<div class="purchase-assurance"><p>${shippingLead(store)}${t("Taxes &amp; duties included", "Avgifter og toll inkludert", "Steuern &amp; Abgaben inbegriffen", "Taxes et droits de douane inclus")}</p><a href="/pages/returns">${t("Free returns within 30 days · Free exchanges ↗", "Gratis retur innen 30 dager · Gratis bytte ↗", "Kostenlose Rückgabe innerhalb von 30 Tagen · Kostenloser Umtausch ↗", "Retours gratuits sous 30 jours · Échanges gratuits ↗")}</a></div>${notifyForm}${productTabs(tabs, t)}</div></section>${renderReviews(locale, view)}${recommendations.length ? `<section class="recommendations"><header><h2>${t("You may also like", "Du vil kanskje også like", "Das könnte dir auch gefallen", "Vous aimerez aussi")}</h2></header>${productGrid(recommendations, currency, 4, { priorityCards: 0, locale, colors: { store } })}</section>` : ""}${promises}${footwear ? renderSizeGuideDialog(locale) : ""}<dialog class="product-zoom" data-product-zoom aria-label="${t("Product image", "Produktbilde", "Produktbild", "Image du produit")}">${images.length > 1 ? `<button type="button" class="zoom-step" data-zoom-step="-1" aria-label="${t("Previous image", "Forrige bilde", "Vorheriges Bild", "Image précédente")}">‹</button><button type="button" class="zoom-step" data-zoom-step="1" aria-label="${t("Next image", "Neste bilde", "Nächstes Bild", "Image suivante")}">›</button>` : ""}<button type="button" data-zoom-close aria-label="${t("Close enlarged image", "Lukk det store bildet", "Vergrößertes Bild schließen", "Fermer l’image agrandie")}">${t("Close", "Lukk", "Schließen", "Fermer")} ×</button><img alt=""></dialog><div class="mobile-purchase" data-mobile-purchase><span>${escapeHtml(product.title)}</span><button type="button" data-mobile-purchase-action>${t("Choose size", "Velg størrelse", "Größe wählen", "Choisir la pointure")}</button></div>`;
   const curatedTitle = view ? "" : curatedMetaTitle(product);
@@ -1284,24 +1289,16 @@ function colorProductUrl(product, view, selected) {
   if (match) url.searchParams.set("variant", match.id);
   return url.pathname + url.search;
 }
-function productFacts(product, t) {
-  const values = (key) => product.attributes?.find((attribute) => attribute.key === key)?.values.map((value) => value.label) || [];
-  // Models with badges list the same features here, so the two never disagree.
-  const badges = productHighlightLabels(product, t);
-  const features = badges.length ? badges : values("shoe-features").filter((value) => !/unisex/i.test(value));
-  const materials = values("footwear-material");
-  const material = materials.join(" / ") || product.material || "";
-  const delicate = /suede|nubuck/i.test(material);
-  const leather = /leather/i.test(material);
-  const care = delicate
-    ? t("Allow to dry naturally, then use a soft suede brush. Test any care product on a hidden area first.", "La skoene tørke naturlig, og bruk deretter en myk semsket børste. Test alltid pleieprodukter på et skjult område først.", "Natürlich trocknen lassen und dann eine weiche Wildlederbürste verwenden. Teste jedes Pflegeprodukt zuerst an einer unauffälligen Stelle.", "Laissez sécher naturellement, puis utilisez une brosse douce pour daim. Testez tout produit d’entretien sur une zone cachée au préalable.")
-    : leather
-      ? t("Wipe gently with a damp cloth and allow to dry naturally. Use a suitable leather conditioner, tested on a hidden area first.", "Tørk forsiktig av med en fuktig klut, og la skoene tørke naturlig. Bruk en egnet lærbalsam, testet på et skjult område først.", "Vorsichtig mit einem feuchten Tuch abwischen und natürlich trocknen lassen. Verwende eine geeignete Lederpflege, die du zuerst an einer unauffälligen Stelle testest.", "Essuyez délicatement avec un chiffon humide et laissez sécher naturellement. Utilisez un baume adapté au cuir, testé au préalable sur une zone cachée.")
-      : t("Remove loose dirt with a soft brush. Clean gently and let your shoes dry naturally away from direct heat.", "Fjern løst smuss med en myk børste. Rengjør forsiktig, og la skoene tørke naturlig uten direkte varme.", "Loseren Schmutz mit einer weichen Bürste entfernen. Sanft reinigen und deine Schuhe natürlich trocknen lassen, fern von direkter Hitze.", "Retirez la saleté avec une brosse douce. Nettoyez délicatement et laissez vos chaussures sécher naturellement, à l’abri de toute source de chaleur directe.");
-  return {
-    details: `${features.length ? `<ul>${features.map((value) => `<li>${escapeHtml(value)}</li>`).join("")}</ul>` : ""}${material ? `<p>${t("Materials", "Materialer", "Materialien", "Matériaux")}: ${escapeHtml(material)}</p>` : ""}`,
-    care: `<p>${care}</p><p><a href="/pages/shoe-care">${t("Care guide ↗", "Pleieguide ↗", "Pflegeguide ↗", "Guide d’entretien ↗")}</a></p>`,
-  };
+// The price first, then what the shopper does not have to pay (Martin, 2026-12-16).
+function productDelivery(store, t) {
+  const { detail, rates } = shippingCopy(store);
+  const abroad = rates?.some(([carrier]) => carrier !== "DHL Express");
+  const rows = [
+    ...(rates || []),
+    [t("Taxes and duties", "Avgifter og toll", "Steuern und Zoll", "Taxes et douane"), t("Included", "Inkludert", "Inbegriffen", "Inclus")],
+    ...(abroad ? [[t("Other countries", "Andre land", "Andere Länder", "Autres pays"), t("Free with DHL Express. Choose the country at the top of the page.", "Gratis med DHL Express. Velg landet øverst på siden.", "Kostenlos mit DHL Express. Wähle das Land oben auf der Seite.", "Gratuit avec DHL Express. Choisissez le pays en haut de la page.")]] : []),
+  ];
+  return `${rates ? "" : `<p>${escapeHtml(detail)}</p>`}<dl class="product-facts">${rows.map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl><p>${t("Free returns within 30 days, and free exchanges.", "Gratis retur innen 30 dager, og gratis bytte.", "Kostenlose Rückgabe innerhalb von 30 Tagen und kostenloser Umtausch.", "Retours gratuits sous 30 jours, et échanges gratuits.")} <a href="/pages/returns">${t("Read the terms ↗", "Les vilkårene ↗", "Bedingungen lesen ↗", "Lire les conditions ↗")}</a></p>`;
 }
 
 // Only what holds for every model; how each model fits is the merchant's to say. The size guide comes

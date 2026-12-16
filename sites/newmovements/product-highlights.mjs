@@ -9,7 +9,7 @@
 const WINTER_BOOT = ["waterproof", "wool-lining"];
 const SIDE_ZIP_BOOT = [...WINTER_BOOT, "side-zipper", "rubber-grip-sole"];
 const WINTER_SNEAKER = ["water-repellent", "wool-lining", "memory-foam", "rubber-grip-sole"];
-const ALLROUNDER = ["gold-italian-leather", "running-shoe", "perforated"];
+const ALLROUNDER = ["gold-italian-leather", "vegan-textile", "running-shoe", "perforated"];
 const ORIGINAL = ["wave-design", "natural-recycled"];
 
 export const HIGHLIGHT_MODELS = Object.freeze({
@@ -84,6 +84,8 @@ const hasTaxonomyValue = (product, key, id) =>
     .some((value) => (value.taxonomyValues || []).some((taxonomyValue) => taxonomyValue.id === id));
 const titled = (product, pattern) => pattern.test(product?.title || "");
 
+const technicalAllrounder = (product) => /^allrounder-white-/.test(product?.handle || "");
+
 // Badges missing here hold for every product of the models that list them.
 const BACKED_BY = {
   "waterproof": (product) => hasTaxonomyValue(product, "shoe-features", "gid://shopify/TaxonomyValue/22940"),
@@ -91,8 +93,9 @@ const BACKED_BY = {
   "wool-lining": (product) => hasTaxonomyValue(product, "footwear-material", "gid://shopify/TaxonomyValue/17020"),
   "gold-italian-suede": (product) => titled(product, /\bRaw (Loafer )?Suede\b/i),
   // Original and Classic: only the leather colours are Gold-certified Italian leather.
-  "gold-italian-leather": (product) => !["Original", "Classic"].includes(product.productType) || titled(product, /\bLeather\b/i),
-  "vegan-textile": (product) => titled(product, /\bTechnical Textile\b/i),
+  // Allrounder comes in both: SKU B1… (allrounder-white-*) is technical textile, A1… and A3… are leather (Martin, 2026-12-16).
+  "gold-italian-leather": (product) => !technicalAllrounder(product) && (!["Original", "Classic"].includes(product.productType) || titled(product, /\bLeather\b/i)),
+  "vegan-textile": (product) => technicalAllrounder(product) || titled(product, /\bTechnical Textile\b/i),
   // Zen: plain and Technical Nubuck are water-resistant; Suede and Air are Gold-certified suede.
   // Classic: only the technical textile is water-resistant.
   "water-resistant": (product) => product.productType === "Classic" ? titled(product, /\bTechnical Textile\b/i) : !titled(product, /\bZen (Suede|Air)\b/i),
