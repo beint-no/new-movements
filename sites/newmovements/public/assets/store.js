@@ -579,12 +579,9 @@ const syncVariant = () => {
   if (sizeStatus) sizeStatus.textContent = unknown
     ? t('Live stock could not be checked. Please try again.', 'Vi klarte ikke å sjekke lagerstatus. Prøv igjen.', "Der Live-Bestand konnte nicht geprüft werden. Bitte versuche es erneut.", 'Impossible de vérifier le stock en direct. Veuillez réessayer.')
     : option?.dataset.available === 'false'
-      ? canNotify ? t('This size is sold out. Request a one-time email below.', 'Denne størrelsen er utsolgt. Be om én e-postvarsling nedenfor.', "Diese Größe ist ausverkauft. Fordere unten eine einmalige E-Mail an.", 'Cette pointure est épuisée. Demandez ci-dessous à être prévenu par un e-mail unique.') : t('This option is currently unavailable.', 'Dette alternativet er ikke tilgjengelig nå.', "Diese Option ist derzeit nicht verfügbar.", 'Cette option est actuellement indisponible.')
+      ? canNotify ? t('This size is sold out. Press “Notify me” and we’ll email you once when it is back.', 'Denne størrelsen er utsolgt. Trykk «Varsle meg», så får du én e-post når den er tilbake.', "Diese Größe ist ausverkauft. Klicke auf „Benachrichtige mich“, und du bekommst eine E-Mail, sobald sie wieder da ist.", 'Cette pointure est épuisée. Cliquez sur « Me prévenir » pour recevoir un seul e-mail à son retour.') : t('This option is currently unavailable.', 'Dette alternativet er ikke tilgjengelig nå.', "Diese Option ist derzeit nicht verfügbar.", 'Cette option est actuellement indisponible.')
       : '';
-  if (option?.dataset.available === 'false' && notifySize?.querySelector(`option[value="${add.dataset.variant}"]`)) {
-    notify.open = true;
-    notifySize.value = add.dataset.variant;
-  }
+  if (canNotify) notifySize.value = add.dataset.variant;
   if (productPrice && add.dataset.price) productPrice.textContent = money(add.dataset.price);
   document.querySelectorAll('[data-variant-choice]').forEach((button) => {
     const selected = button.dataset.variantChoice === add.dataset.variant;
@@ -597,8 +594,26 @@ document.querySelectorAll('[data-variant-choice]').forEach((button) => button.ad
   if (!variant) return;
   variant.value = button.dataset.variantChoice || '';
   variant.dispatchEvent(new Event('change', { bubbles: true }));
+  if (add?.dataset.notify === 'true') openWaitlist();
 }));
 syncVariant();
+
+// The waitlist opens when a shopper picks a sold-out size, and again from "Notify me".
+const waitlist = document.querySelector('[data-stock-notification]');
+function openWaitlist() {
+  const form = waitlist?.querySelector('form');
+  if (!form || waitlist.open || form.elements.variantId.value !== add.dataset.variant) return;
+  const size = document.querySelector('[data-variant-choice].is-selected');
+  const label = size ? [...size.childNodes].map((node) => node.textContent.trim()).filter(Boolean).join(' · ') : add.dataset.label;
+  waitlist.querySelector('[data-waitlist-choice]').textContent = ` · ${label}`;
+  waitlist.querySelector('[data-stock-status]').textContent = '';
+  form.elements.consent.checked = form.elements.consent.defaultChecked;
+  waitlist.showModal();
+  // On phones the keyboard would cover the form before it has been read.
+  if (matchMedia('(pointer: fine)').matches) form.elements.email.focus();
+}
+waitlist?.querySelector('[data-waitlist-close]').addEventListener('click', () => waitlist.close());
+waitlist?.addEventListener('click', (event) => { if (event.target === waitlist) waitlist.close(); });
 
 // EU, US or UK on the size buttons. The choice lasts for this visit; the order is always in EU.
 const sizeUnitButtons = [...document.querySelectorAll('[data-size-unit]')];
@@ -661,7 +676,7 @@ document.querySelectorAll('[data-product-tabs]').forEach((root) => {
 
 add?.addEventListener('click', () => {
   if (add.dataset.checkStock === 'true') { location.assign(add.dataset.url); return; }
-  if (add.dataset.notify === 'true') { const notify = document.querySelector('[data-stock-notification]'); if (notify) { notify.open = true; notify.querySelector('input[type=email]')?.focus(); } return; }
+  if (add.dataset.notify === 'true') { openWaitlist(); return; }
   if (!UUID.test(add.dataset.variant || '')) return;
   const quantity = Math.max(1, Math.min(20, Number(document.querySelector('[data-quantity]')?.value || 1)));
   if (giftOffer && add.dataset.handle === giftOffer.handle) setGiftState({ declined: false, auto: false });
@@ -814,8 +829,8 @@ quickAddForm?.addEventListener('submit', (event) => {
   if (addCartItem(quickAddProduct, quickAddVariant)) closeQuickAdd();
 });
 
-document.querySelector('.product-thumbs')?.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-gallery-url]');
+const galleryWide = matchMedia('(min-width: 901px)');
+const selectImage = (button) => {
   const current = document.querySelector('[data-gallery-main] img');
   if (!button || !current) return;
   const source = current.closest('picture')?.querySelector('source');
@@ -825,7 +840,15 @@ document.querySelector('.product-thumbs')?.addEventListener('click', (event) => 
   current.src = button.dataset.galleryUrl;
   current.alt = button.dataset.galleryAlt || add?.dataset.title || '';
   document.querySelectorAll('[data-gallery-url]').forEach((item) => item.setAttribute('aria-current', String(item === button)));
+};
+// Two by two on wide screens, where an image opens enlarged; on phones a thumbnail fills the main image.
+document.querySelector('.product-thumbs')?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-gallery-url]');
+  if (!button) return;
+  if (galleryWide.matches) openZoom([...document.querySelectorAll('[data-gallery-url]')].indexOf(button));
+  else selectImage(button);
 });
+galleryWide.addEventListener('change', () => { if (galleryWide.matches) selectImage(document.querySelector('[data-gallery-url]')); });
 
 // Swipe between product images on touch screens (Martin, 2026-12-09): a horizontal swipe on the
 // main image selects the next or previous thumbnail; a tap still opens the zoom.
@@ -1451,14 +1474,36 @@ document.querySelector('[data-mobile-purchase-action]')?.addEventListener('click
   else { document.querySelector('.product-size-picker')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); document.querySelector('[data-variant-choice]')?.focus({ preventScroll: true }); }
 });
 const zoom = document.querySelector('[data-product-zoom]');
-document.querySelector('[data-zoom-open]')?.addEventListener('click', () => {
-  const image = document.querySelector('[data-gallery-main] img');
+let zoomIndex = 0;
+function openZoom(index) {
+  const main = document.querySelector('[data-gallery-main] img');
   const enlarged = zoom?.querySelector('img');
-  if (!image || !enlarged) return;
-  enlarged.src = image.src; enlarged.srcset = image.srcset; enlarged.sizes = '100vw'; enlarged.alt = image.alt;
-  zoom.showModal();
+  if (!main || !enlarged) return;
+  zoomIndex = galleryThumbs.length ? (index + galleryThumbs.length) % galleryThumbs.length : 0;
+  const image = galleryThumbs[zoomIndex];
+  enlarged.sizes = '100vw';
+  enlarged.srcset = image ? image.dataset.gallerySrcset : main.srcset;
+  enlarged.src = image ? image.dataset.galleryUrl : main.src;
+  enlarged.alt = image ? image.dataset.galleryAlt : main.alt;
+  if (!zoom.open) zoom.showModal();
+}
+document.querySelector('[data-zoom-open]')?.addEventListener('click', () => openZoom(Math.max(0, galleryThumbs.findIndex((item) => item.getAttribute('aria-current') === 'true'))));
+document.querySelectorAll('[data-zoom-step]').forEach((button) => button.addEventListener('click', () => openZoom(zoomIndex + Number(button.dataset.zoomStep))));
+zoom?.addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  event.preventDefault();
+  openZoom(zoomIndex + (event.key === 'ArrowRight' ? 1 : -1));
 });
 document.querySelector('[data-zoom-close]')?.addEventListener('click', () => zoom?.close());
+
+// The product text follows the images. When it is taller than the screen it stops at its end, so the
+// tabs stay within reach beside a long row of images.
+const productDetails = document.querySelector('.product-layout .product-details');
+if (productDetails && 'ResizeObserver' in window) {
+  const place = () => productDetails.style.setProperty('--details-top', `${Math.min(86, innerHeight - productDetails.offsetHeight)}px`);
+  new ResizeObserver(place).observe(productDetails);
+  addEventListener('resize', place);
+}
 
 // "Need help?" panel: topic tiles and search filter the questions; tabs switch to contact details.
 const helpWidget = document.querySelector('[data-help-widget]');
