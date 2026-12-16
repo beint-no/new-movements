@@ -601,7 +601,7 @@ body[data-view="women"] .collection-layout .product-shot picture{
 .home-hero{position:relative}.season-hero-copy{position:absolute;z-index:1;top:12%;left:var(--pad);right:var(--pad);text-align:center;color:white;pointer-events:none;text-shadow:0 1px 14px #0007}.season-hero-copy h1{font-size:clamp(2.3rem,5.5vw,6rem);font-weight:400;line-height:1.03;letter-spacing:-.05em;margin:0 auto 18px;max-width:960px}.season-hero-copy p{font-size:1rem;letter-spacing:.17em;text-transform:uppercase;margin:0}.catalog-section h2{margin:0;font-size:clamp(2.5rem,5vw,5.5rem);font-weight:400;line-height:1;letter-spacing:-.055em}.season-shop-links{padding:70px var(--pad)}.season-shop-links a{display:inline-block;margin-right:24px;padding:12px 0;border-bottom:1px solid}
 .waitlist{width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:44px clamp(22px,6vw,56px) 40px;border:0;background:#fff;color:#111;overflow:auto}
 .waitlist::backdrop{background:rgba(0,0,0,.5)}
-.waitlist h2{margin:0 24px 8px;font-size:1.5rem;font-weight:500;line-height:1.2;letter-spacing:-.02em;text-align:center}
+.waitlist h2{hyphens:none;text-wrap:balance;margin:0 24px 8px;font-size:1.5rem;font-weight:500;line-height:1.2;letter-spacing:-.02em;text-align:center}
 .waitlist-item{margin:0 0 26px;text-align:center}
 .waitlist .waitlist-close{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;background:none;color:#111;font-size:1.7rem;line-height:1}
 .has-store-js .waitlist .waitlist-size{display:none}
