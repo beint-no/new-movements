@@ -69,7 +69,7 @@ const FACTS = {
   "strobel": ["Strobel, for lasting cushioning", "Strobel, for demping som varer", "Strobel, für langanhaltende Dämpfung", "Strobel, pour un amorti durable"],
   "felgueiras": ["Felgueiras, Portugal", "Felgueiras i Portugal", "Felgueiras, Portugal", "Felgueiras, au Portugal"],
   "portugal": ["Portugal", "Portugal", "Portugal", "Portugal"],
-  "oslo": ["Oslo, by a fourth-generation shoemaker", "Oslo, av en skomaker i fjerde generasjon", "Oslo, von einem Schuhmacher in vierter Generation", "Oslo, par un cordonnier de quatrième génération"],
+  "oslo": ["Oslo, by Martin Evensen, fourth-generation shoemaker", "Oslo, av Martin Evensen, skomaker i fjerde generasjon", "Oslo, von Martin Evensen, Schuhmacher in vierter Generation", "Oslo, par Martin Evensen, cordonnier de quatrième génération"],
 };
 
 // The first match wins, so exceptions stand above their family.
