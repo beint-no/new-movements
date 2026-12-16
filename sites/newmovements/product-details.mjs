@@ -8,6 +8,7 @@ import { productHighlightLabels, productHighlights } from "./product-highlights.
 
 // [English, Norwegian, German, French]
 const ROWS = {
+  protection: ["Protection", "Beskyttelse", "Schutz", "Protection"],
   upper: ["Upper", "Overdel", "Obermaterial", "Tige"],
   edge: ["Edge", "Kant", "Rand", "Bordure"],
   lining: ["Lining", "Fôr", "Futter", "Doublure"],
@@ -16,21 +17,21 @@ const ROWS = {
   closure: ["Closure", "Lukking", "Verschluss", "Fermeture"],
   build: ["Construction", "Konstruksjon", "Konstruktion", "Construction"],
   made: ["Handmade in", "Håndlaget i", "Handgefertigt in", "Fait main"],
-  developed: ["Developed in", "Utviklet i", "Entwickelt in", "Conçu à"],
+  developed: ["Designed in", "Designet i", "Entworfen in", "Conçu à"],
 };
 const FACTS = {
-  "thick-suede": ["Thick, premium suede", "Tykt, førsteklasses semsket skinn", "Dickes, hochwertiges Veloursleder", "Daim épais de première qualité"],
-  "premium-suede": ["Premium suede", "Førsteklasses semsket skinn", "Hochwertiges Veloursleder", "Daim de première qualité"],
-  // Martin, 2026-12-16: the Space Boot is European cow leather.
-  "european-suede": ["Premium suede, European cow leather", "Førsteklasses semsket skinn, europeisk kuskinn", "Hochwertiges Veloursleder, europäisches Rindsleder", "Daim de première qualité, cuir de vache européen"],
-  "durable-suede": ["Durable suede", "Slitesterkt semsket skinn", "Strapazierfähiges Veloursleder", "Daim résistant"],
+  "waterproof": ["Waterproof, keeps your feet dry", "Vanntett, holder føttene tørre", "Wasserdicht, hält deine Füße trocken", "Imperméable, garde vos pieds au sec"],
+  // Martin, 2026-12-16: every winter boot is European cow leather.
+  "thick-suede": ["Thick, premium suede, European cow leather", "Tykt, førsteklasses semsket skinn, europeisk kuskinn", "Dickes, hochwertiges Veloursleder, europäisches Rindsleder", "Daim épais de première qualité, cuir de vache européen"],
+  "premium-suede": ["Premium suede, European cow leather", "Førsteklasses semsket skinn, europeisk kuskinn", "Hochwertiges Veloursleder, europäisches Rindsleder", "Daim de première qualité, cuir de vache européen"],
+  "durable-suede": ["Durable suede, European cow leather", "Slitesterkt semsket skinn, europeisk kuskinn", "Strapazierfähiges Veloursleder, europäisches Rindsleder", "Daim résistant, cuir de vache européen"],
   "cow-suede": ["Cow suede", "Semsket kuskinn", "Rindsveloursleder", "Daim de vache"],
   "italian-suede": ["Gold-certified Italian suede", "Gullsertifisert italiensk semsket skinn", "Gold-zertifiziertes italienisches Veloursleder", "Daim italien certifié Gold"],
   "perforated-suede": ["Perforated Italian suede", "Perforert italiensk semsket skinn", "Perforiertes italienisches Veloursleder", "Daim italien perforé"],
   "italian-nubuck": ["Gold-certified Italian nubuck", "Gullsertifisert italiensk nubuck", "Gold-zertifiziertes italienisches Nubukleder", "Nubuck italien certifié Gold"],
   "italian-leather": ["Gold-certified Italian leather", "Gullsertifisert italiensk skinn", "Gold-zertifiziertes italienisches Leder", "Cuir italien certifié Gold"],
-  "smooth-leather": ["Premium leather with a soft, smooth finish", "Førsteklasses skinn med myk, glatt overflate", "Hochwertiges Leder mit weicher, glatter Oberfläche", "Cuir de première qualité, doux et lisse"],
-  "durable-leather": ["Durable leather", "Slitesterkt skinn", "Strapazierfähiges Leder", "Cuir résistant"],
+  "smooth-leather": ["Smooth, premium European cow leather", "Glatt, førsteklasses europeisk kuskinn", "Glattes, hochwertiges europäisches Rindsleder", "Cuir de vache européen lisse, de première qualité"],
+  "durable-leather": ["Durable European cow leather", "Slitesterkt europeisk kuskinn", "Strapazierfähiges europäisches Rindsleder", "Cuir de vache européen résistant"],
   "full-grain-leather": ["Full-grain leather", "Fullnarvet skinn", "Vollnarbenleder", "Cuir pleine fleur"],
   "polido-leather": ["Polido leather with a high shine", "Polido-skinn med høyglans", "Polido-Leder mit Hochglanz", "Cuir Polido très brillant"],
   "water-repellent-leather": ["Water-repellent leather", "Vannavvisende skinn", "Wasserabweisendes Leder", "Cuir déperlant"],
@@ -65,7 +66,7 @@ const FACTS = {
   "strobel": ["Strobel, for lasting cushioning", "Strobel, for demping som varer", "Strobel, für langanhaltende Dämpfung", "Strobel, pour un amorti durable"],
   "felgueiras": ["Felgueiras, Portugal", "Felgueiras i Portugal", "Felgueiras, Portugal", "Felgueiras, au Portugal"],
   "portugal": ["Portugal", "Portugal", "Portugal", "Portugal"],
-  "oslo": ["Oslo, Norway", "Oslo", "Oslo, Norwegen", "Oslo, en Norvège"],
+  "oslo": ["Oslo, by a fourth-generation shoemaker", "Oslo, av en skomaker i fjerde generasjon", "Oslo, von einem Schuhmacher in vierter Generation", "Oslo, par un cordonnier de quatrième génération"],
 };
 
 // The first match wins, so exceptions stand above their family.
@@ -88,8 +89,7 @@ const MODELS = [
   [/^flow-boot-smooth-/, { upper: "smooth-leather", edge: "rubber-rand-around", lining: "wool", sole: "deep-tread", closure: "elastic-sides", made: "portugal" }],
   [/^flow-boot-/, { ...SUEDE_BOOT, upper: "durable-suede", sole: "rubber" }],
   [/^high-flow-boot-/, { ...SUEDE_BOOT, upper: "durable-leather", sole: "rubber" }],
-  [/^space-boot-/, { ...SUEDE_BOOT, upper: "european-suede", closure: "side-zip" }],
-  [/^high-space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
+  [/^(high-)?space-boot-/, { ...SUEDE_BOOT, closure: "side-zip" }],
   [/^zipper-boot-/, { ...SUEDE_BOOT, edge: "rubber-heel", sole: "rubber", closure: "side-zip" }],
   [/^loafer-polished$/, { ...LOAFER, upper: "polido-leather", lining: "cow-leather" }],
   [/^raw-loafer-full-grain-/, { ...LOAFER, upper: "full-grain-leather" }],
@@ -109,10 +109,10 @@ const MODELS = [
 export function productDetailFacts(product) {
   const model = MODELS.find(([handle]) => handle.test(product?.handle || ""))?.[1];
   if (!model) return [];
-  // Wool lining needs Wool in ReAI, exactly like its badge, so the two never disagree.
-  const wool = productHighlights(product).includes("wool-lining");
-  const facts = { made: "felgueiras", developed: "oslo", ...model };
-  return Object.keys(ROWS).filter((row) => facts[row] && (facts[row] !== "wool" || wool)).map((row) => [row, facts[row]]);
+  // Waterproof and wool lining need their ReAI attribute, exactly like their badges, so the two never disagree.
+  const badges = productHighlights(product);
+  const facts = { protection: badges.includes("waterproof") && "waterproof", made: "felgueiras", developed: "oslo", ...model };
+  return Object.keys(ROWS).filter((row) => facts[row] && (facts[row] !== "wool" || badges.includes("wool-lining"))).map((row) => [row, facts[row]]);
 }
 
 export function renderProductDetails(product, t, escapeHtml) {
@@ -126,8 +126,10 @@ export function renderProductDetails(product, t, escapeHtml) {
 }
 
 const CARE_BY_UPPER = {
-  "thick-suede": "suede", "premium-suede": "suede", "european-suede": "suede", "durable-suede": "suede", "cow-suede": "suede", "italian-suede": "suede", "perforated-suede": "suede", "italian-nubuck": "suede",
-  "italian-leather": "leather", "smooth-leather": "leather", "durable-leather": "leather", "full-grain-leather": "leather", "water-repellent-leather": "leather",
+  // The winter boots: proofed at the factory, and fed with grease or wax (Martin, 2026-12-16).
+  "thick-suede": "suedeBoot", "premium-suede": "suedeBoot", "durable-suede": "suedeBoot", "smooth-leather": "leatherBoot", "durable-leather": "leatherBoot",
+  "cow-suede": "suede", "italian-suede": "suede", "perforated-suede": "suede", "italian-nubuck": "suede",
+  "italian-leather": "leather", "full-grain-leather": "leather", "water-repellent-leather": "leather",
   "polido-leather": "polished",
   "rubberised-leather": "rubberised", "rubberised-textile": "rubberised", "rubberised": "rubberised",
   "technical-suede": "technical", "technical-nubuck": "technical",
@@ -135,30 +137,38 @@ const CARE_BY_UPPER = {
 const SPRAY = "/products/organotex-waterproofing-spray";
 const WAX = "/products/organotex-leather-wax";
 const STEPS = {
-  spray: [`Apply a <a href="${SPRAY}">waterproofing spray</a> before the first wear, and again after cleaning.`, `<a href="${SPRAY}">Impregner</a> skoene før første bruk, og igjen etter rengjøring.`, `<a href="${SPRAY}">Imprägniere</a> die Schuhe vor dem ersten Tragen und nach jeder Reinigung erneut.`, `Appliquez un <a href="${SPRAY}">spray imperméabilisant</a> avant de les porter pour la première fois, puis après chaque nettoyage.`],
-  suedeBrush: ["Brush off dry dirt with a suede brush, which also restores the nap.", "Børst bort tørt smuss med en semsket børste. Den reiser også luggen igjen.", "Bürste trockenen Schmutz mit einer Velourslederbürste ab. Sie richtet auch den Flor wieder auf.", "Retirez la saleté sèche avec une brosse à daim, qui redresse aussi le velours."],
-  suedeWash: ["Treat marks gently with lukewarm water and a little mild soap on a cloth. Don’t scrub.", "Fjern flekker forsiktig med lunkent vann og litt mild såpe på en klut. Ikke skrubb.", "Behandle Flecken vorsichtig mit lauwarmem Wasser und etwas milder Seife auf einem Tuch. Nicht schrubben.", "Traitez les taches avec délicatesse, à l’eau tiède avec un peu de savon doux sur un chiffon. Ne frottez pas."],
-  leatherWash: ["Brush off dust, then wipe with a damp cloth and a little mild soap. Don’t soak the leather.", "Børst bort støv, og tørk av med en fuktig klut og litt mild såpe. Ikke bløtlegg skinnet.", "Bürste Staub ab und wische mit einem feuchten Tuch und etwas milder Seife nach. Das Leder nicht durchnässen.", "Brossez la poussière, puis essuyez avec un chiffon humide et un peu de savon doux. Ne détrempez pas le cuir."],
-  wax: [`Apply a little neutral <a href="${WAX}">leather wax</a> with a clean cloth. Let it sink in before you polish.`, `Legg på litt nøytral <a href="${WAX}">lærvoks</a> med en ren klut. La den trekke inn før du polerer.`, `Trage mit einem sauberen Tuch etwas neutrales <a href="${WAX}">Lederwachs</a> auf. Lass es einziehen, bevor du polierst.`, `Appliquez un peu de <a href="${WAX}">cire neutre pour cuir</a> avec un chiffon propre. Laissez pénétrer avant de lustrer.`],
-  shine: ["Bring back the shine with a dry polishing cloth, which won’t scratch the surface.", "Få tilbake glansen med en tørr poleringsklut, så unngår du riper.", "Bringe den Glanz mit einem trockenen Poliertuch zurück, so vermeidest du Kratzer.", "Ravivez la brillance avec un chiffon de lustrage sec, sans rayer la surface."],
-  rubberisedWash: ["Wipe off mud and road salt with a damp cloth as soon as you can.", "Tørk av gjørme og veisalt med en fuktig klut så snart du kan.", "Wische Schlamm und Streusalz so bald wie möglich mit einem feuchten Tuch ab.", "Essuyez la boue et le sel avec un chiffon humide dès que possible."],
-  soap: ["Wash with lukewarm water and a little mild soap, using a cloth or sponge.", "Vask ved behov med lunkent vann og litt mild såpe, med klut eller svamp.", "Wasche sie bei Bedarf mit lauwarmem Wasser und etwas milder Seife, mit Tuch oder Schwamm.", "Lavez-les si besoin à l’eau tiède avec un peu de savon doux, avec un chiffon ou une éponge."],
+  proofed: ["Ready to wear: the boots are proofed at the factory.", "Klare til bruk: Støvlene er impregnert fra fabrikken.", "Sofort tragbar: Die Boots sind ab Werk imprägniert.", "Prêtes à porter : les boots sont imperméabilisées en usine."],
+  respray: [`<a href="${SPRAY}">Proof them</a> again after cleaning.`, `<a href="${SPRAY}">Impregner</a> dem på nytt etter rengjøring.`, `<a href="${SPRAY}">Imprägniere</a> sie nach der Reinigung erneut.`, `<a href="${SPRAY}">Imperméabilisez-les</a> de nouveau après le nettoyage.`],
+  suedeGrease: [`Feed and protect the leather with shoe grease or <a href="${WAX}">leather wax</a>. Suede may turn darker and smoother.`, `Gi skinnet næring og beskyttelse med skofett eller <a href="${WAX}">lærvoks</a>. Semsket skinn kan bli mørkere og glattere.`, `Pflege und schütze das Leder mit Schuhfett oder <a href="${WAX}">Lederwachs</a>. Veloursleder kann dunkler und glatter werden.`, `Nourrissez et protégez le cuir avec de la graisse ou de la <a href="${WAX}">cire pour cuir</a>. Le daim peut foncer et devenir plus lisse.`],
+  leatherGrease: [`Feed and protect the leather with shoe grease or <a href="${WAX}">leather wax</a>, and let it sink in.`, `Gi skinnet næring og beskyttelse med skofett eller <a href="${WAX}">lærvoks</a>, og la det trekke inn.`, `Pflege und schütze das Leder mit Schuhfett oder <a href="${WAX}">Lederwachs</a> und lass es einziehen.`, `Nourrissez et protégez le cuir avec de la graisse ou de la <a href="${WAX}">cire pour cuir</a>, et laissez pénétrer.`],
+  bootBrush: ["Brush off dry dirt with a suede brush, and wipe the rubber with a damp cloth.", "Børst bort tørt smuss med en semsket børste, og tørk gummien med en fuktig klut.", "Bürste trockenen Schmutz mit einer Velourslederbürste ab und wische den Gummi feucht ab.", "Retirez la saleté sèche avec une brosse à daim, et essuyez le caoutchouc avec un chiffon humide."],
+  spray: [`<a href="${SPRAY}">Proof the shoes</a> before the first wear and after cleaning.`, `<a href="${SPRAY}">Impregner</a> skoene før første bruk og etter rengjøring.`, `<a href="${SPRAY}">Imprägniere</a> die Schuhe vor dem ersten Tragen und nach der Reinigung.`, `<a href="${SPRAY}">Imperméabilisez</a> vos chaussures avant de les porter et après chaque nettoyage.`],
+  suedeBrush: ["Brush off dry dirt with a suede brush.", "Børst bort tørt smuss med en semsket børste.", "Bürste trockenen Schmutz mit einer Velourslederbürste ab.", "Retirez la saleté sèche avec une brosse à daim."],
+  suedeWash: ["Remove marks with lukewarm water and a little mild soap. Don’t scrub.", "Fjern flekker med lunkent vann og litt mild såpe. Ikke skrubb.", "Entferne Flecken mit lauwarmem Wasser und etwas milder Seife. Nicht schrubben.", "Retirez les taches à l’eau tiède avec un peu de savon doux. Ne frottez pas."],
+  leatherWash: ["Wipe with a damp cloth and a little mild soap. Don’t soak the leather.", "Tørk av med en fuktig klut og litt mild såpe. Ikke bløtlegg skinnet.", "Wische sie mit einem feuchten Tuch und etwas milder Seife ab. Das Leder nicht durchnässen.", "Essuyez avec un chiffon humide et un peu de savon doux. Ne détrempez pas le cuir."],
+  wax: [`Rub in a little neutral <a href="${WAX}">leather wax</a>, and let it sink in before you polish.`, `Gni inn litt nøytral <a href="${WAX}">lærvoks</a>, og la den trekke inn før du polerer.`, `Reibe etwas neutrales <a href="${WAX}">Lederwachs</a> ein und lass es vor dem Polieren einziehen.`, `Appliquez un peu de <a href="${WAX}">cire neutre pour cuir</a>, et laissez pénétrer avant de lustrer.`],
+  shine: ["Bring back the shine with a dry polishing cloth.", "Få tilbake glansen med en tørr poleringsklut.", "Bringe den Glanz mit einem trockenen Poliertuch zurück.", "Ravivez la brillance avec un chiffon de lustrage sec."],
+  rubberisedWash: ["Wipe off mud and road salt with a damp cloth.", "Tørk av gjørme og veisalt med en fuktig klut.", "Wische Schlamm und Streusalz mit einem feuchten Tuch ab.", "Essuyez la boue et le sel avec un chiffon humide."],
+  soap: ["Wash if needed with lukewarm water and a little mild soap.", "Vask ved behov med lunkent vann og litt mild såpe.", "Wasche sie bei Bedarf mit lauwarmem Wasser und etwas milder Seife.", "Lavez-les si besoin à l’eau tiède avec un peu de savon doux."],
   dust: ["Wipe off dust with a soft, dry cloth.", "Tørk av støv med en myk, tørr klut.", "Wische Staub mit einem weichen, trockenen Tuch ab.", "Essuyez la poussière avec un chiffon doux et sec."],
   textileWash: ["Remove marks with a damp cloth and mild soap.", "Fjern flekker med en fuktig klut og mild såpe.", "Entferne Flecken mit einem feuchten Tuch und milder Seife.", "Retirez les taches avec un chiffon humide et un savon doux."],
   noMachine: ["Don’t use bleach, solvents or a washing machine.", "Ikke bruk blekemiddel, løsemidler eller vaskemaskin.", "Verwende keine Bleichmittel, Lösungsmittel oder Waschmaschine.", "N’utilisez ni eau de Javel, ni solvants, ni lave-linge."],
-  dry: ["Let them dry at room temperature, away from radiators and ovens.", "La skoene tørke i romtemperatur, unna radiator og ovn.", "Lass sie bei Raumtemperatur trocknen, fern von Heizung und Ofen.", "Laissez-les sécher à température ambiante, loin des radiateurs et du chauffage."],
-  rubber: ["Wipe mud and road salt off the rubber with a damp cloth as soon as you can.", "Tørk gjørme og veisalt av gummien med en fuktig klut så snart du kan.", "Wische Schlamm und Streusalz so bald wie möglich mit einem feuchten Tuch vom Gummi ab.", "Essuyez la boue et le sel sur le caoutchouc avec un chiffon humide dès que possible."],
-  rest: ["Let them rest between wears, and keep their shape with paper or a shoe tree.", "La skoene hvile mellom hver bruk, og hold formen med papir eller skoblokk.", "Gönne ihnen zwischen dem Tragen eine Pause und erhalte die Form mit Papier oder einem Schuhspanner.", "Laissez-les reposer entre deux utilisations et conservez leur forme avec du papier ou un embauchoir."],
+  dry: ["Let them dry at room temperature, away from radiators.", "La dem tørke i romtemperatur, unna radiator og ovn.", "Lass sie bei Raumtemperatur trocknen, fern von Heizungen.", "Laissez-les sécher à température ambiante, loin des radiateurs."],
+  rubber: ["Wipe mud and road salt off the rubber with a damp cloth.", "Tørk gjørme og veisalt av gummien med en fuktig klut.", "Wische Schlamm und Streusalz mit einem feuchten Tuch vom Gummi ab.", "Essuyez la boue et le sel sur le caoutchouc avec un chiffon humide."],
+  rest: ["Keep their shape with paper or a shoe tree.", "Hold formen med papir eller skoblokk.", "Erhalte die Form mit Papier oder einem Schuhspanner.", "Conservez leur forme avec du papier ou un embauchoir."],
   woolWash: ["Wash by hand at 40 °C.", "Vask for hånd på 40 °C.", "Bei 40 °C von Hand waschen.", "Laver à la main à 40 °C."],
   woolDry: ["Let them dry at room temperature.", "La sålene tørke i romtemperatur.", "Bei Raumtemperatur trocknen lassen.", "Laisser sécher à température ambiante."],
 };
+// In the order you do it: clean, dry, feed, proof.
 const CARE = {
-  suede: ["spray", "suedeBrush", "suedeWash", "rubber", "dry", "rest"],
-  leather: ["leatherWash", "dry", "wax", "spray", "rubber", "rest"],
-  polished: ["leatherWash", "dry", "wax", "shine", "rubber", "rest"],
-  rubberised: ["spray", "rubberisedWash", "soap", "noMachine", "dry", "rest"],
-  technical: ["spray", "dust", "textileWash", "noMachine", "dry", "rest"],
-  textile: ["spray", "textileWash", "noMachine", "rubber", "dry", "rest"],
+  suedeBoot: ["proofed", "bootBrush", "suedeWash", "dry", "suedeGrease", "respray"],
+  leatherBoot: ["proofed", "leatherWash", "dry", "leatherGrease", "respray", "rest"],
+  suede: ["suedeBrush", "suedeWash", "rubber", "dry", "spray", "rest"],
+  leather: ["leatherWash", "rubber", "dry", "wax", "spray", "rest"],
+  polished: ["leatherWash", "rubber", "dry", "wax", "shine", "rest"],
+  rubberised: ["rubberisedWash", "soap", "noMachine", "dry", "spray", "rest"],
+  technical: ["dust", "textileWash", "noMachine", "dry", "spray", "rest"],
+  textile: ["textileWash", "rubber", "noMachine", "dry", "spray", "rest"],
   insole: ["woolWash", "woolDry"],
 };
 
@@ -171,4 +181,14 @@ export function productCareType(product) {
 export function renderProductCare(product, t) {
   const type = productCareType(product);
   return `<ul>${CARE[type].map((step) => `<li>${t(...STEPS[step])}</li>`).join("")}</ul>${type === "insole" ? "" : `<p><a href="/pages/shoe-care">${t("Full care guide ↗", "Hele pleieguiden ↗", "Zum Pflegeguide ↗", "Guide d’entretien complet ↗")}</a></p>`}`;
+}
+
+// How the model fits, in the merchant's words (Martin, 2026-12-16). Models he has not described get none.
+const FIT = [
+  [/^flow-boot-/, ["Runs large.", "Stor i størrelsen.", "Fällt groß aus.", "Taille grand."], ["We recommend going down one full size. If you usually wear EU 42, choose EU 41.", "Vi anbefaler å gå ned én hel størrelse. Bruker du vanligvis EU 42, velger du EU 41.", "Wir empfehlen, eine ganze Größe kleiner zu nehmen. Trägst du sonst EU 42, wähle EU 41.", "Nous vous conseillons de prendre une pointure entière en dessous. Si vous portez du EU 42, choisissez EU 41."]],
+  [/^(cloud-boot|low-cloud|space-boot|high-space-boot|zipper-boot)-/, ["True to size.", "Normal i størrelsen.", "Fällt größengerecht aus.", "Taille normalement."], ["Choose the size you usually wear.", "Velg størrelsen du vanligvis bruker.", "Wähle deine übliche Größe.", "Choisissez votre pointure habituelle."]],
+];
+export function renderFitAdvice(product, t) {
+  const [, verdict, advice] = FIT.find(([handle]) => handle.test(product?.handle || "")) || [];
+  return verdict ? `<p><strong>${t(...verdict)}</strong> ${t(...advice)}</p>` : "";
 }

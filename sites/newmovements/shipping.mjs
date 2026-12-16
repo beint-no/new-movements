@@ -51,5 +51,10 @@ export function shippingCopy(store = {}) {
     'Vi tilbyr gratis frakt over hele verden på alle bestillinger, levert av DHL Express.',
     'Wir bieten kostenlosen weltweiten Versand für alle Bestellungen, geliefert von DHL Express.',
     'Nous offrons la livraison gratuite dans le monde entier sur toutes les commandes, assurée par DHL Express.');
-  return { summary, detail: worldwide || detail };
+  // One row per carrier for the Delivery tab, cheapest first; null when a price depends on weight or amount.
+  const rates = methods.length && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
+    ? [...new Map([...methods].sort((a, b) => Number(b.amount) - Number(a.amount)).map(m => [carrierNames[m.carrier], Number(m.amount)]))]
+      .sort((a, b) => a[1] - b[1]).map(([carrier, amount]) => [carrier, amount ? money(amount) : t('Free', 'Gratis', 'Kostenlos', 'Gratuit')])
+    : null;
+  return { summary, detail: worldwide || detail, rates };
 }

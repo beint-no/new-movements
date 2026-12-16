@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sizeConversion } from "../size-guide.mjs";
-import { galleryTiles, renderProductPage } from "../storefront.mjs";
+import { galleryTiles, renderProductPage, safeDescription } from "../storefront.mjs";
 
 test("US and UK sizes come straight from the size chart, never calculated", () => {
   assert.deepEqual(sizeConversion("boots", "43", "men"), { us: "9.5", uk: "9", audience: "men" });
@@ -75,9 +75,11 @@ test("recommendations show four different models, in stock", () => {
   assert.deepEqual(shown(""), ["cloud-boot-a", "flow-boot-a", "low-cloud-a", "zipper-boot-a"]);
   // A sold-out colour gives its place to another colour of the same model.
   assert.deepEqual([...shown("low-cloud-a")].sort(), ["cloud-boot-a", "flow-boot-a", "low-cloud-b", "zipper-boot-a"]);
+});
 
 const shoe = (handle, productType, title = "Shoe") => ({ ...product(handle, ["42", "43"]), title, productType });
 const panel = (html, id) => html.split(`id="panel-${id}"`)[1].split('role="tabpanel"')[0];
+
 
 test("the Details tab says what the shoe is made of and where", () => {
   const item = { ...shoe("space-boot-black", "Space Boot"), attributes: [{ key: "footwear-material", values: [{ label: "Wool", taxonomyValues: [{ id: "gid://shopify/TaxonomyValue/17020" }] }] }] };
@@ -95,8 +97,10 @@ test("a shoe the site does not know yet claims nothing beyond ReAI", () => {
 
 test("the Care tab follows the upper, in every language", () => {
   const care = (handle, type) => panel(render(shoe(handle, type)), "care");
-  assert.match(care("space-boot-black", "Space Boot"), /suede brush/);
-  assert.doesNotMatch(care("space-boot-black", "Space Boot"), /leather-wax/);
+  // Winter boots are proofed at the factory; other shoes are proofed before the first wear.
+  assert.match(care("space-boot-black", "Space Boot"), /proofed at the factory.*suede brush.*leather-wax.*again after cleaning/s);
+  assert.doesNotMatch(care("space-boot-black", "Space Boot"), /first wear/);
+  assert.match(care("moss-leather-black", "Moss"), /before the first wear/);
   assert.match(care("high-flow-boot-black", "High Flow Boot"), /organotex-leather-wax/);
   assert.match(care("allrounder-y-full-black", "Allrounder Y"), /washing machine/);
   assert.match(care("norwegian-wool-insole", "Insole"), /40 °C/);
@@ -105,4 +109,26 @@ test("the Care tab follows the upper, in every language", () => {
     const html = renderProductPage({ currency: "NOK", locale, products: [item], collections: [] }, item, {}, { url: new URL("https://newmovements.com/products/space-boot-black") });
     assert.match(panel(html, "care"), word);
   }
+});
+
+test("waterproof comes first in Details, only when ReAI says so", () => {
+  const waterproof = [{ key: "shoe-features", values: [{ label: "Waterproof", taxonomyValues: [{ id: "gid://shopify/TaxonomyValue/22940" }] }] }];
+  const details = (item) => panel(render(item), "details").match(/<dt>[^<]+/)[0];
+  assert.equal(details({ ...shoe("space-boot-black", "Space Boot"), attributes: waterproof }), "<dt>Protection");
+  assert.equal(details(shoe("space-boot-black", "Space Boot")), "<dt>Upper");
+});
+
+test("the Fit tab opens with how the model fits, when the merchant has said so", () => {
+  const fit = (handle, type) => panel(render(shoe(handle, type)), "fit");
+  assert.match(fit("space-boot-black", "Space Boot"), /^[^>]*><p><strong>True to size\./);
+  assert.match(fit("flow-boot-black", "Flow Boot"), /Runs large\.<\/strong> We recommend going down one full size/);
+  assert.doesNotMatch(fit("high-flow-boot-black", "High Flow Boot"), /True to size|Runs large/);
+});
+
+test("descriptions keep the paragraphs and lists from ReAI, as plain text", () => {
+  assert.equal(safeDescription("<p>One &amp; two.</p>\n<p>Three\nfour.<br></p>"), "<p>One &amp; two.</p><p>Three four.</p>");
+  assert.equal(safeDescription("<p>Intro.</p><p> <strong>〜 A <br>〜 B</strong><br></p>"), "<p>Intro.</p><ul><li>A</li><li>B</li></ul>");
+  assert.equal(safeDescription("<ul>\n<li>A</li>\n<li>B</li>\n</ul>"), "<ul><li>A</li><li>B</li></ul>");
+  assert.equal(safeDescription('<p>Hi<script>alert(1)</script><img src=x onerror="y"></p>'), "<p>Hi</p>");
+  assert.equal(safeDescription(""), "");
 });

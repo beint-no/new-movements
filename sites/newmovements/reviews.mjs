@@ -7,7 +7,7 @@
 // shows the three reviews Martin picked; the women's view shows at least two reviews from women
 // and may include one or two from men, in Martin's order. Pages without a view mix both lists.
 export const GOOGLE_REVIEWS_URL = "https://search.google.com/local/reviews?placeid=ChIJAbMhE79tQUYR8i1ALv9joyk";
-export const GOOGLE_REVIEW_COUNT = 75;
+export const GOOGLE_REVIEW_COUNT = 76; // Martin, 2026-12-16: one more, counted but not featured
 // Average star rating on the Google Business Profile, checked 2026-12-08 with the count above.
 export const GOOGLE_REVIEW_RATING = 5.0;
 
