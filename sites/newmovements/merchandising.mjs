@@ -50,6 +50,11 @@ export const VIEW_HIDDEN_IMAGES = {
   // Martin, 2026-12-16: the filename does not say whose photo it is.
   men: [
     "7e990d81-ed04-426a-ad75-2d9e5849866e", // zipper-boots-web (Zipper Boot, skirt and wool socks in the grass)
+    "c2e23f7f-bc99-47f5-b3f6-6066ff9895dc", // Allrounder S beige and black, model on a stool
+    "46e677da-e256-4fa4-bbc1-c18f29a63833", // Allrounder S beige and pink, model on the floor
+    "138be820-6550-43d7-8a22-3dea66dd8692", // Allrounder white and olive, model in a chair
+    "764c23a8-f159-4d3f-a8b1-6e65e6e33879", // Loafer Polished, sheer tights
+    "4189321f-3ab6-4636-a107-d4a13b380e77", // Zen Technical Nubuck sand beige, model in the woods
   ],
 };
 
