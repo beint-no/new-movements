@@ -148,5 +148,11 @@ test("Allrounder says leather or technical textile, the same in the badge and in
 });
 
 test("Flow Boot: the elastic at the sides is waterproof", () => {
-  for (const handle of ["flow-boot-black", "flow-boot-smooth-black"]) assert.match(panel(render(shoe(handle, "Flow Boot")), "details"), /Waterproof elastic at the sides/);
+  for (const handle of ["flow-boot-black", "flow-boot-smooth-black", "high-flow-boot-black"]) assert.match(panel(render(shoe(handle, "Flow Boot")), "details"), /<dd>Waterproof elastic at the sides<\/dd>/);
+});
+
+test("High Flow Boot is Napa leather, with the care for smooth leather", () => {
+  const html = render(shoe("high-flow-boot-black", "Flow Boot"));
+  assert.match(panel(html, "details"), /<dt>Upper<\/dt><dd>Durable Napa leather/);
+  assert.doesNotMatch(panel(html, "care"), /suede/i);
 });
