@@ -51,7 +51,14 @@ export const VIEW_HIDDEN_IMAGES = {
 
 const hiddenIn = (view) => (image) => (VIEW_HIDDEN_IMAGES[view] || []).some((id) => String(image?.url || "").includes(`/${id}/`));
 
+// Models left out of a view even when their sizes fit (Martin, 2026-12-09: High Space Boot is shown
+// to women only; 2026-12-16: so is Moss Azure, made in EU 36–41). It covers the listings, the colours
+// and the Women/Men tabs; the product page itself stays reachable.
+export const VIEW_EXCLUDED_PREFIXES = { men: ["high-space-boot-", "moss-leather-azure"] };
+
+/** The product as one audience sees it, or null when it is not offered there. */
 export function productView(product, view) {
+  if ((VIEW_EXCLUDED_PREFIXES[view] || []).some((prefix) => product.handle?.startsWith(prefix))) return null;
   product = sortProductSizes(product);
   const configuration = VIEWS[view];
   if (!configuration) return product;
@@ -79,14 +86,8 @@ function catalogImageOrder(source, product) {
 
 export const viewUrl = (path, view) => `${path}${view ? `?view=${view}` : ""}`;
 
-// Models left out of a view's listings even when their sizes fit (Martin, 2026-12-09: High Space
-// Boot is shown to women only). The product page itself stays reachable.
-export const VIEW_EXCLUDED_PREFIXES = { men: ["high-space-boot-"] };
-
 export function productsForView(products, view) {
-  const excluded = VIEW_EXCLUDED_PREFIXES[view] || [];
   return products.flatMap((product) => {
-    if (excluded.some((prefix) => product.handle?.startsWith(prefix))) return [];
     const composed = productView(product, view);
     return composed ? [{ ...composed, view, url: viewUrl(`/products/${product.handle}`, view) }] : [];
   });
