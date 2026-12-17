@@ -61,7 +61,9 @@ assert.match(imageUrl(image, 600), /960\.avif$/);
 assert.match(priceRange(product.variants, "NOK"), /2\D595/);
 
 const home = renderHomePage(store);
-assert.match(home, /<h1>WINTER ARRIVALS<\/h1>/);
+assert.match(home, /<h1 class="sr-only">New Movements – Women’s &(?:amp;)? Men’s Shoes<\/h1><h2>WINTER ARRIVALS<\/h2>/);
+assert.match(home, /name="description" content="Shoes for women and men, designed in Oslo by fourth-generation shoemaker Martin Evensen\./);
+assert.match(home, /<section class="footer-brand-story" data-nosnippet>/);
 assert.doesNotMatch(home, /Oslo 1916/);
 assert.match(home, /<title>Women’s &amp; Men’s Shoes \| New Movements<\/title>/);
 assert.match(home, /srcset=/);
