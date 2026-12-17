@@ -388,9 +388,9 @@ function documentHtml({ title, description, path, body, store, schema = "", imag
   const { header, footer } = chrome(store, view);
   const prefix = store?.pathPrefix || "";
   const publicPath = `${prefix}${path === "/" ? "/" : path}`;
-  const canonicalUrl = new URL(publicPath, SITE_ORIGIN);
-  if (store?.marketHandle && store.marketHandle !== "default") canonicalUrl.searchParams.set("market", store.marketHandle);
-  const canonical = canonicalUrl.href;
+  // One address per page for search engines. Googlebot visits from the USA, so a market here would
+  // present every page as its ?market=usd copy, against the hreflang links and the sitemap.
+  const canonical = new URL(publicPath, SITE_ORIGIN).href;
   const robots = (noindex || NON_INDEXABLE_PATHS.has(path)) ? '<meta name="robots" content="noindex,follow">' : "";
   const alternateLinks = (store?.localeRoutes || []).map((route) => {
     const href = new URL(`${route.pathPrefix || ""}${path === "/" ? "/" : path}`, SITE_ORIGIN).href;

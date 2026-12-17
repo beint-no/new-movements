@@ -61,6 +61,8 @@ assert.match(imageUrl(image, 600), /960\.avif$/);
 assert.match(priceRange(product.variants, "NOK"), /2\D595/);
 
 const home = renderHomePage(store);
+assert.match(renderHomePage({ ...store, marketHandle: "usd" }), /<link rel="canonical" href="https:\/\/newmovements\.com\/">/, "one canonical address in every market");
+assert.match(home, /<footer[\s\S]*href="\/collections\/boots">Winter Boots<[\s\S]*href="\/collections\/winter-sneakers">Winter Sneakers</, "winter collections in the footer");
 assert.match(home, /<h1 class="sr-only">New Movements – Women’s &(?:amp;)? Men’s Shoes<\/h1><h2>WINTER ARRIVALS<\/h2>/);
 assert.match(home, /name="description" content="Sneakers, boots and loafers for women and men\. Designed in Oslo and handcrafted in Portugal/);
 assert.match(home, /<section class="footer-brand-story" data-nosnippet>/);
