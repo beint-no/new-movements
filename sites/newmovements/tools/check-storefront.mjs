@@ -245,6 +245,7 @@ assert.match(recycle, /<ol><li>Bring your worn-out/);
 assert.doesNotMatch(recycle, /20% recycle/);
 assert.match(recycle, /maps\.app\.goo\.gl\/TheZsfUEc8qxNy2j8/);
 
+assert.match(renderPage(store, "/pages/contact-us"), /<meta name="description" content="Visit the New Movements store at Steen &amp; Strøm/, "contact page has its own description");
 const shoeCare = renderPage(store, "/pages/shoe-care");
 assert.match(shoeCare, /<h1>Keep your pair moving<\/h1>/);
 assert.match(shoeCare, /Suede and nubuck/);

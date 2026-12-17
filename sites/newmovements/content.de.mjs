@@ -20,6 +20,7 @@ export const CONTENT_PAGES = {
   },
   "/pages/contact-us": {
     "title": "Kontaktiere unser Schuhgeschäft in Oslo",
+    "description": "Besuche den New Movements Store bei Steen & Strøm im Zentrum von Oslo oder schreib uns zu Größen, Lieferung und Rückgabe.",
     "eyebrow": "Nimm Kontakt auf",
     "heading": "Kontaktiere uns",
     "copy": "<div class=\"contact-layout\"><img src=\"/brand-assets/contact-store.jpg\" alt=\"Das Team von New Movements vor dem Geschäft in Oslo\" width=\"1600\" height=\"1067\" loading=\"eager\" decoding=\"async\"><div class=\"contact-details\"><h2>Store in Oslo</h2><p>Besuche unser NM Community Center bei Steen &amp; Strøm, dem ältesten Kaufhaus der Welt, um unsere Produkte zu erleben und Teil der Reise in eine zirkuläre Zukunft zu sein.</p><p>Wir freuen uns darauf, dich willkommen zu heißen!</p><address><strong>NM Community Center</strong><br>Steen &amp; Strøm, 1. Stock<br>Nedre Slottsgate 8<br>0157 Oslo, Norwegen</address><p class=\"contact-actions\"><a href=\"https://maps.app.goo.gl/JyTiyQNqa8r14vX38\" rel=\"external\">⌖ Route planen</a><a href=\"mailto:store@newmovements.com\">◌ Kontakt aufnehmen</a></p><h2>Kundenservice</h2><p>Wenn du Hilfe bei Größen, Lieferung, Rücksendungen oder einer Bestellung brauchst, schreib uns an <a href=\"mailto:store@newmovements.com\">store@newmovements.com</a> oder besuche unseren Store. Du kannst auch „Brauchst du Hilfe?“ unten auf jeder Seite nutzen.</p><p class=\"contact-company\">New Movements AS · Org. 920 443 664</p></div></div>"
