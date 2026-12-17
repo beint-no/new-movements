@@ -42,7 +42,8 @@ const BRAND_LOGO = "/brand-assets/logo.svg";
 // promises (Martin, 2026-12-13, after Amundsen). Every line is a fact the store already states; the
 // Christmas lines change by themselves, and the red goes at New Year (Martin, 2026-12-13):
 // - to 18 December: order by 18 December (Posten), 17 December outside Norway;
-// - 19–21 December: order with DHL Express by 21 December, only while ReAI offers DHL in Norway;
+// - to 21 December: order with DHL Express by 21 December, only while ReAI offers DHL in Norway, and
+//   "free" while that method costs nothing (free DHL Express in every market from 18 December, Martin);
 // - from 18 December to Christmas Eve: gift cards by email, and the store at Steen & Strøm.
 const CHRISTMAS_DEADLINE = "2026-12-18T23:00:00Z";
 // Abroad DHL Express takes 2–4 business days, so orders must leave on Friday 18 December.
@@ -62,13 +63,18 @@ export function promoMarquee(store, t, place, now = Date.now()) {
     ? t("Free returns & exchanges until 31 January", "Gratis retur og bytte til 31. januar", "Kostenlose Rückgabe & Umtausch bis 31. Januar", "Retours et échanges gratuits jusqu’au 31 janvier")
     : t("Free returns & exchanges within 30 days", "Gratis retur og bytte innen 30 dager", "Kostenlose Rückgabe & Umtausch innerhalb von 30 Tagen", "Retours et échanges gratuits sous 30 jours");
   const market = store?.markets?.find((item) => item.handle === store?.marketHandle);
-  const dhlInNorway = (market?.shippingMethods || []).some((method) => method.carrier === "dhl" && (!method.countries?.length || method.countries.includes("NO")));
+  const norwayDhl = (market?.shippingMethods || []).filter((method) => method.carrier === "dhl" && (!method.countries?.length || method.countries.includes("NO")));
+  const dhlInNorway = norwayDhl.length > 0;
+  const dhlFree = dhlInNorway && norwayDhl.every((method) => Number(method.amount) === 0);
   const late = now >= Date.parse(CHRISTMAS_DEADLINE) && now < Date.parse(CHRISTMAS_EVE_ENDS);
   const christmas = [
-    norway && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 18 December for delivery before Christmas", "Bestill innen 18. desember for levering før jul", "Bis 18. Dezember bestellen, Lieferung vor Weihnachten", "Commandez jusqu’au 18 décembre pour une livraison avant Noël") : "",
+    // While DHL Express is free in Norway, its 21 December line replaces the 18 December one (Martin, 2026-12-18).
+    norway && !(dhlFree && now < Date.parse(CHRISTMAS_DHL_DEADLINE)) && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 18 December for delivery before Christmas", "Bestill innen 18. desember for levering før jul", "Bis 18. Dezember bestellen, Lieferung vor Weihnachten", "Commandez jusqu’au 18 décembre pour une livraison avant Noël") : "",
     // Only customers outside Norway see "worldwide"; DHL Express takes 2–4 business days abroad (Martin, 2026-12-15).
     !norway && now < Date.parse(CHRISTMAS_DEADLINE_ABROAD) ? t("Order by 17 December for worldwide delivery before Christmas", "Bestill innen 17. desember for levering i hele verden før jul", "Bis 17. Dezember bestellen, weltweite Lieferung vor Weihnachten", "Commandez jusqu’au 17 décembre pour une livraison dans le monde entier avant Noël") : "",
-    norway && dhlInNorway && late && now < Date.parse(CHRISTMAS_DHL_DEADLINE) ? t("Order with DHL Express by 21 December for delivery before Christmas", "Bestill med DHL Express innen 21. desember for levering før jul", "Mit DHL Express bis 21. Dezember bestellen, Lieferung vor Weihnachten", "Commandez en DHL Express avant le 21 décembre pour une livraison avant Noël") : "",
+    norway && dhlInNorway && now < Date.parse(CHRISTMAS_DHL_DEADLINE) ? (dhlFree
+      ? t("Free delivery with DHL Express – order by 21 December for delivery before Christmas", "Gratis levering med DHL Express – bestill innen 21. desember for levering før jul", "Kostenlose Lieferung mit DHL Express – bis 21. Dezember bestellen, Lieferung vor Weihnachten", "Livraison offerte avec DHL Express – commandez avant le 21 décembre pour une livraison avant Noël")
+      : t("Order with DHL Express by 21 December for delivery before Christmas", "Bestill med DHL Express innen 21. desember for levering før jul", "Mit DHL Express bis 21. Dezember bestellen, Lieferung vor Weihnachten", "Commandez en DHL Express avant le 21 décembre pour une livraison avant Noël")) : "",
     norway && late ? t("Gift cards by email right after payment – in time for Christmas", "Gavekort på e-post rett etter betaling – rekker frem til jul", "Geschenkkarten per E-Mail direkt nach der Zahlung – rechtzeitig zu Weihnachten", "Cartes cadeaux par e-mail juste après le paiement – à temps pour Noël") : "",
     norway && late ? t("Shop your Christmas gifts in our store at Steen & Strøm in Oslo", "Handle julegaven i butikken vår på Steen & Strøm i Oslo", "Weihnachtsgeschenke in unserem Store bei Steen & Strøm in Oslo kaufen", "Achetez vos cadeaux dans notre boutique chez Steen & Strøm à Oslo") : "",
     giftOfferActive(store?.currency || "NOK", now) ? t("Waterproofing spray included with every pair of shoes", "Impregneringsspray på kjøpet med hvert par sko", "Imprägnierspray zu jedem Paar Schuhe dazu", "Spray imperméabilisant offert avec chaque paire") : "",
