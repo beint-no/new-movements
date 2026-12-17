@@ -46,15 +46,10 @@ export function shippingCopy(store = {}) {
         `Frakten koster ${money(methods[0].amount)} for bestillinger under ${money(threshold)}. Gratis levering fra ${money(threshold)} etter rabatter.`,
         `Die Lieferung kostet ${money(methods[0].amount)} bei Bestellungen unter ${money(threshold)}. Kostenlose Lieferung ab ${money(threshold)} nach Rabatten.`, `La livraison coûte ${money(methods[0].amount)} pour les commandes inférieures à ${money(threshold)}. Livraison gratuite dès ${money(threshold)} après réductions.`)
     : summary + '.');
-  // Every destination outside Norway ships free with DHL Express.
-  const worldwide = dhlOnly && free && t('We offer free worldwide shipping on all orders, delivered by DHL Express.',
-    'Vi tilbyr gratis frakt over hele verden på alle bestillinger, levert av DHL Express.',
-    'Wir bieten kostenlosen weltweiten Versand für alle Bestellungen, geliefert von DHL Express.',
-    'Nous offrons la livraison gratuite dans le monde entier sur toutes les commandes, assurée par DHL Express.');
   // One row per carrier for the Delivery tab, cheapest first; null when a price depends on weight or amount.
   const rates = methods.length && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
     ? [...new Map([...methods].sort((a, b) => Number(b.amount) - Number(a.amount)).map(m => [carrierNames[m.carrier], Number(m.amount)]))]
       .sort((a, b) => a[1] - b[1]).map(([carrier, amount]) => [carrier, amount ? money(amount) : t('Free', 'Gratis', 'Kostenlos', 'Gratuit')])
     : null;
-  return { summary, detail: worldwide || detail, rates };
+  return { summary, detail, rates };
 }
