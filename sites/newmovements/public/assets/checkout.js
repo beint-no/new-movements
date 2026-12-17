@@ -326,7 +326,9 @@ function renderFulfillment() {
 function renderDelivery() {
   if (!delivery) return;
   delivery.replaceChildren();
-  const methods = state.dynamicShipping ? options : state.shippingMethods.filter(m=>!m.pickupDetails);
+  // DHL Express first, then PostNord, then Bring; ReAI's own order within each carrier (Martin, 2026-12-18).
+  const rank = o => { const i = ['DHL','POSTNORD','BRING'].indexOf(String(o.carrierCode || o.carrier || '').toUpperCase()); return i < 0 ? 3 : i; };
+  const methods = (state.dynamicShipping ? options : state.shippingMethods.filter(m=>!m.pickupDetails)).map((o,i)=>[o,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(([o])=>o);
   if (!methods.length) {
     const p=document.createElement('p'); p.textContent = state.dynamicShipping && !addressComplete(customer()) ? t('Enter your address to see delivery options.','Oppgi adressen for å se leveringsalternativer.','Gib deine Adresse ein, um Lieferoptionen zu sehen.', 'Saisissez votre adresse pour voir les options de livraison.') : t('No delivery options are available for this address. Check your address or contact us.','Ingen leveringsalternativer for denne adressen. Sjekk adressen eller kontakt oss.', "Für diese Adresse sind keine Lieferoptionen verfügbar. Prüfe deine Adresse oder kontaktiere uns.", 'Aucune option de livraison n’est disponible pour cette adresse. Vérifiez votre adresse ou contactez-nous.');delivery.append(p);return;
   }
