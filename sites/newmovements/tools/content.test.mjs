@@ -181,3 +181,12 @@ test("home cards show the model's other colours that are in stock, and link to t
   const collectionRow = collection.match(/<ul class="card-colors"[\s\S]*?<\/ul>/)[0];
   assert.match(collectionRow, /href="[^"]*\?variant=cloud-boot-[a-z-]+-40"/, "the filtered size follows to the other colour");
 });
+
+test("delivery texts name DHL Express first, then PostNord, then Bring", async () => {
+  const { shippingCopy } = await import("../shipping.mjs");
+  const methods = [["bring", 89], ["postnord", 0], ["postnord", 0], ["bring", 89], ["dhl", 0]]
+    .map(([carrier, amount]) => ({ carrier, amount, countries: ["NO"], freeFromAmount: null, weightThresholdGrams: null }));
+  const copy = shippingCopy({ locale: "nb-NO", countryCode: "NO", marketHandle: "default", markets: [{ handle: "default", currency: "NOK", shippingMethods: methods }] });
+  assert.equal(copy.detail.replace(/\s/g, " "), "DHL Express: gratis levering. PostNord: gratis levering. Bring: 89 kr.");
+  assert.deepEqual(copy.rates.map(([carrier]) => carrier), ["DHL Express", "PostNord", "Bring"]);
+});

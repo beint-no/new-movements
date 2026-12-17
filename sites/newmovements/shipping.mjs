@@ -1,6 +1,9 @@
 import { translator, intlLocale } from './locales.mjs';
 
 // Presentation of the existing ReAI configuration; checkout owns eligibility and charging.
+const CARRIER_ORDER = ['dhl', 'postnord', 'bring'];
+const CARRIER_KEY = { 'DHL Express': 'dhl', PostNord: 'postnord', Bring: 'bring' };
+const carrierRank = (carrier) => { const i = CARRIER_ORDER.indexOf(String(carrier || '').toLowerCase()); return i < 0 ? CARRIER_ORDER.length : i; };
 export function shippingCopy(store = {}) {
   const t = translator(store.locale);
   const market = store.markets?.find(m => m.handle === store.marketHandle);
@@ -10,6 +13,8 @@ export function shippingCopy(store = {}) {
     style: 'currency', currency: market.currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
   }).format(amount);
   const carrierNames = { bring: 'Bring', postnord: 'PostNord', dhl: 'DHL Express' };
+  // DHL Express first, then PostNord, then Bring, as in checkout (Martin, 2026-12-18).
+  const byCarrier = (a, b) => carrierRank(a.carrier) - carrierRank(b.carrier);
   const freeMethods = methods.filter(m => Number(m.amount) === 0 && (m.amountAboveWeight == null || Number(m.amountAboveWeight) === 0));
   const free = freeMethods.length > 0;
   const freeCarriers = [...new Set(freeMethods.map(m => carrierNames[m.carrier]))];
@@ -39,7 +44,7 @@ export function shippingCopy(store = {}) {
         : t('Shipping calculated at checkout', 'Frakt beregnes i kassen', 'Versandkosten werden im Checkout berechnet', 'Frais de livraison calculés au paiement');
   const fixed = methods.length === 1 && methods[0].weightThresholdGrams == null;
   const carrierRates = methods.length > 1 && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
-    ? [...new Set(methods.map(m => `${carrierNames[m.carrier]}: ${Number(m.amount) === 0 ? t('free delivery', 'gratis levering', 'kostenlose Lieferung', 'livraison gratuite') : money(m.amount)}.`))].join(' ')
+    ? [...new Set([...methods].sort(byCarrier).map(m => `${carrierNames[m.carrier]}: ${Number(m.amount) === 0 ? t('free delivery', 'gratis levering', 'kostenlose Lieferung', 'livraison gratuite') : money(m.amount)}.`))].join(' ')
     : null;
   const detail = carrierRates || (threshold > 0 && fixed
     ? t(`Delivery costs ${money(methods[0].amount)} for orders below ${money(threshold)}. Free delivery from ${money(threshold)} after discounts.`,
@@ -48,8 +53,8 @@ export function shippingCopy(store = {}) {
     : summary + '.');
   // One row per carrier for the Delivery tab, cheapest first; null when a price depends on weight or amount.
   const rates = methods.length && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
-    ? [...new Map([...methods].sort((a, b) => Number(b.amount) - Number(a.amount)).map(m => [carrierNames[m.carrier], Number(m.amount)]))]
-      .sort((a, b) => a[1] - b[1]).map(([carrier, amount]) => [carrier, amount ? money(amount) : t('Free', 'Gratis', 'Kostenlos', 'Gratuit')])
+    ? [...new Map([...methods].sort((a, b) => Number(b.amount) - Number(a.amount) || byCarrier(b, a)).map(m => [carrierNames[m.carrier], Number(m.amount)]))]
+      .sort((a, b) => a[1] - b[1] || carrierRank(CARRIER_KEY[a[0]]) - carrierRank(CARRIER_KEY[b[0]])).map(([carrier, amount]) => [carrier, amount ? money(amount) : t('Free', 'Gratis', 'Kostenlos', 'Gratuit')])
     : null;
   return { summary, detail, rates };
 }
