@@ -159,6 +159,8 @@ export function footerColumns(t) {
         ["/collections/men", t("Men", "Herre", "Herren", "Homme")],
         ["/collections/women", t("Women", "Dame", "Damen", "Femme")],
         ["/collections/new-in", t("New arrivals", "Nyheter", "Neu eingetroffen", "Nouveautés")],
+        ["/collections/boots", t("Winter Boots", "Vinterboots", "Winterboots", "Boots d'hiver")],
+        ["/collections/winter-sneakers", t("Winter Sneakers", "Vintersneakers", "Wintersneaker", "Sneakers d'hiver")],
         ["/collections/shoe-care", t("Shoe care", "Skopleie", "Schuhpflege", "Entretien des chaussures")],
         ["/collections/archive", t("The Archive", "Arkivet", "Das Archiv", "Les Archives")],
         ["/pages/gift-cards", t("Gift card", "Gavekort", "Geschenkkarte", "Carte cadeau")],
