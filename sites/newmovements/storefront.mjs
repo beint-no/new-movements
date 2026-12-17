@@ -740,7 +740,7 @@ function renderContentPage(store, handle, page) {
       : handle === "/pages/join"
         ? `<section class="static-page static-page--join"><p class="eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><div class="static-copy">${page.copy}</div>${joinSignup(t)}</section>`
         : `<section class="static-page${handle === "/pages/contact-us" ? " static-page--contact" : ""}"><p class="eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><div class="static-copy">${page.copy}</div></section>`;
-  return documentHtml({ title: page.title, localizeTitle: false, description: stripHtml(page.copy), path: handle, store, body });
+  return documentHtml({ title: page.title, localizeTitle: false, description: page.description || stripHtml(page.copy), path: handle, store, body });
 }
 
 function renderReturnsPage(store, page) {
