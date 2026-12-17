@@ -133,8 +133,9 @@ test("the Christmas bands change by date, and DHL shows only when ReAI offers it
   assert.equal(promoMarquee(germany, translator("en"), "footer", at("2026-12-18T12:00:00Z")), "");
   const late = ["Gavekort på e-post rett etter betaling – rekker frem til jul", "Handle julegaven i butikken vår på Steen &amp; Strøm i Oslo"];
   assert.deepEqual(lines(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-19T12:00:00Z"))), late);
-  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-19T12:00:00Z"))), ["Gratis DHL Express – bestill innen 21. desember for levering før jul", ...late]);
-  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-18T12:00:00Z"))), ["Bestill innen 18. desember for levering før jul", "Gratis DHL Express – bestill innen 21. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko"]);
+  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-19T12:00:00Z"))), ["Gratis levering med DHL Express – bestill innen 21. desember for levering før jul", ...late]);
+  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-18T12:00:00Z"))), ["Gratis levering med DHL Express – bestill innen 21. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko"]);
+  assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl-300"]), t, "footer", at("2026-12-18T12:00:00Z"))), ["Bestill innen 18. desember for levering før jul", "Bestill med DHL Express innen 21. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko"]);
   assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl-300"]), t, "footer", at("2026-12-19T12:00:00Z"))), ["Bestill med DHL Express innen 21. desember for levering før jul", ...late]);
   assert.deepEqual(lines(promoMarquee(store(["postnord", "dhl"]), t, "footer", at("2026-12-22T12:00:00Z"))), late);
   assert.equal(promoMarquee(store(["postnord"]), t, "footer", at("2026-12-25T12:00:00Z")), "");
