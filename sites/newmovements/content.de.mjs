@@ -77,7 +77,7 @@ export const CONTENT_PAGES = {
     "title": "Liefer- & Versandrichtlinie",
     "eyebrow": "Richtlinie",
     "heading": "Versand.",
-    "copy": "<p>Außerhalb Norwegens versenden wir mit DHL Express. Die Versandkosten und der Mindestbestellwert für kostenlosen Versand hängen vom Lieferland ab. In Norwegen ist die Lieferung mit PostNord kostenlos, außerdem kannst du Bring oder DHL Express wählen. Wähle oben im Shop dein Lieferland, um die Optionen zu sehen; Versandart und Lieferzeit für deine Adresse werden im Checkout bestätigt.</p><h2>Steuern und Zölle</h2><p>Alle Bestellungen werden Delivery Duty Paid (DDP) versendet. Zölle und Steuern sind im Preis enthalten, du zahlst bei der Zustellung also nie etwas extra.</p>"
+    "copy": "<p>Wir versenden mit DHL Express in alle Länder, geliefert bis an die Haustür. %DHL_PRICE% In Norwegen kannst du außerdem PostNord wählen, das immer kostenlos ist, oder Bring. Wähle oben im Shop dein Lieferland, um die Optionen zu sehen; Versandart und Lieferzeit für deine Adresse werden im Checkout bestätigt.</p><h2>Steuern und Zölle</h2><p>Alle Bestellungen werden Delivery Duty Paid (DDP) versendet. Zölle und Steuern sind im Preis enthalten, du zahlst bei der Zustellung also nie etwas extra.</p>"
   }
 };
 
