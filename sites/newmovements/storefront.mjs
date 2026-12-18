@@ -1297,10 +1297,17 @@ function colorProductUrl(product, view, selected) {
 function productDelivery(store, t) {
   const { detail, rates } = shippingCopy(store);
   const abroad = rates?.some(([carrier]) => carrier !== "DHL Express");
+  // While DHL Express costs nothing in every other market, say so instead of sending the shopper to the country picker (Martin, 2026-12-18).
+  const abroadDhl = (store?.markets || []).filter((market) => market.handle !== store?.marketHandle).flatMap((market) => market.shippingMethods || []).filter((method) => method.carrier === "dhl");
+  const abroadFree = abroadDhl.length > 0 && abroadDhl.every((method) => Number(method.amount) === 0 && (method.amountAboveWeight == null || Number(method.amountAboveWeight) === 0));
   const rows = [
     ...(rates || []),
     [t("Taxes and duties", "Avgifter og toll", "Steuern und Zoll", "Taxes et douane"), t("Included", "Inkludert", "Inbegriffen", "Inclus")],
-    ...(abroad ? [[t("Other countries", "Andre land", "Andere Länder", "Autres pays"), t("Select your country at the top of the page for DHL Express rates.", "Velg land øverst på siden for å se prisen for DHL Express.", "Wähle oben auf der Seite dein Land, um die Preise für DHL Express zu sehen.", "Choisissez votre pays en haut de la page pour voir les tarifs DHL Express.")]] : []),
+    ...(abroad ? [[t("Other countries", "Andre land", "Andere Länder", "Autres pays"), abroadFree
+      ? (Date.now() < Date.parse(CHRISTMAS_DHL_DEADLINE)
+        ? t("Free DHL Express to every country until 21 December.", "Gratis DHL Express til alle land frem til 21. desember.", "Kostenloser DHL Express in alle Länder bis zum 21. Dezember.", "DHL Express offert vers tous les pays jusqu’au 21 décembre.")
+        : t("Free DHL Express to every country.", "Gratis DHL Express til alle land.", "Kostenloser DHL Express in alle Länder.", "DHL Express offert vers tous les pays."))
+      : t("Select your country at the top of the page for DHL Express rates.", "Velg land øverst på siden for å se prisen for DHL Express.", "Wähle oben auf der Seite dein Land, um die Preise für DHL Express zu sehen.", "Choisissez votre pays en haut de la page pour voir les tarifs DHL Express.")]] : []),
   ];
   return `${rates ? "" : `<p>${escapeHtml(detail)}</p>`}<dl class="product-facts">${rows.map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl><p>${t("Free returns within 30 days, and free exchanges.", "Gratis retur innen 30 dager, og gratis bytte.", "Kostenlose Rückgabe innerhalb von 30 Tagen und kostenloser Umtausch.", "Retours gratuits sous 30 jours, et échanges gratuits.")} <a href="/pages/returns">${t("Read the terms ↗", "Les vilkårene ↗", "Bedingungen lesen ↗", "Lire les conditions ↗")}</a></p>`;
 }
