@@ -129,8 +129,8 @@ test("the Christmas bands change by date, and DHL shows only when ReAI offers it
     "Bestill innen 18. desember for levering før jul", "Impregneringsspray på kjøpet med hvert par sko",
   ]);
   const germany = { locale: "de-DE", currency: "EUR", countryCode: "DE", marketHandle: "de", markets: [{ handle: "de", currency: "EUR", shippingMethods: [{ carrier: "dhl", countries: ["DE"], amount: 0 }] }] };
-  assert.deepEqual(lines(promoMarquee(germany, translator("en"), "footer", at("2026-12-17T12:00:00Z"))), ["Order by 17 December for worldwide delivery before Christmas"]);
-  assert.equal(promoMarquee(germany, translator("en"), "footer", at("2026-12-18T12:00:00Z")), "");
+  assert.deepEqual(lines(promoMarquee(germany, translator("en"), "footer", at("2026-12-21T12:00:00Z"))), ["Order by 21 December for worldwide delivery before Christmas"]);
+  assert.equal(promoMarquee(germany, translator("en"), "footer", at("2026-12-22T12:00:00Z")), "");
   const late = ["Gavekort på e-post rett etter betaling – rekker frem til jul", "Handle julegaven i butikken vår på Steen &amp; Strøm i Oslo"];
   // The spray gift runs through 21 December, like free DHL Express (Martin, 2026-12-18).
   const spray = "Impregneringsspray på kjøpet med hvert par sko";
@@ -144,6 +144,25 @@ test("the Christmas bands change by date, and DHL shows only when ReAI offers it
   assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-19T12:00:00Z")), /Avgifter og toll inkludert/);
   assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-19T12:00:00Z")), /Gratis levering, retur og bytte til 31\. januar/);
   assert.match(promoMarquee(store(["postnord"]), t, "top", at("2026-12-26T12:00:00Z")), /Gratis levering, retur og bytte innen 30 dager/);
+});
+
+test("Christmas offer card follows free DHL and each offer's own end", async () => {
+  const { christmasOfferPopup } = await import("../storefront.mjs");
+  const market = (amount) => ({ handle: "nok", shippingMethods: [{ carrier: "dhl", amount, countries: [] }, { carrier: "postnord", amount: 0 }] });
+  const norway = (amount) => ({ locale: "nb", currency: "NOK", countryCode: "NO", marketHandle: "nok", markets: [market(amount)] });
+  const text = (html) => html.replace(/<[^>]+>/g, "|");
+  const before = text(christmasOfferPopup(norway(0), Date.parse("2026-12-18T12:00:00Z")));
+  assert.match(before, /DHL Express, levert på døren før julaften/);
+  assert.match(before, /Impregneringsspray med hvert par sko/);
+  assert.match(before, /Gratis julefordeler hos oss.*Retur og bytte til 31. januar/);
+  assert.match(text(christmasOfferPopup(norway(0), Date.parse("2026-12-21T22:00:00Z"))), /Impregneringsspray/);
+  assert.equal(christmasOfferPopup(norway(300), Date.parse("2026-12-18T12:00:00Z")), "");
+  assert.equal(christmasOfferPopup(norway(0), Date.parse("2026-12-21T23:00:00Z")), "");
+  const germany = { locale: "de", currency: "EUR", countryCode: "DE", marketHandle: "de", markets: [{ handle: "de", shippingMethods: [{ carrier: "dhl", amount: 0 }] }] };
+  const abroad = text(christmasOfferPopup(germany, Date.parse("2026-12-18T12:00:00Z")));
+  assert.match(abroad, /DHL Express, vor Heiligabend bis an die Haustür/);
+  assert.match(abroad, /Steuern &amp; Zoll inklusive/);
+  assert.doesNotMatch(abroad, /Imprägnierspray/);
 });
 
 test("the first-order pop-up is paused until 27 December", async () => {

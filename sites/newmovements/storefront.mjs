@@ -41,13 +41,13 @@ const BRAND_LOGO = "/brand-assets/logo.svg";
 // Christmas: the announcement bar and a second band above the footer turn red and scroll the store's
 // promises (Martin, 2026-12-13, after Amundsen). Every line is a fact the store already states; the
 // Christmas lines change by themselves, and the red goes at New Year (Martin, 2026-12-13):
-// - to 18 December: order by 18 December (Posten), 17 December outside Norway;
+// - to 18 December: order by 18 December (Posten); outside Norway, order by 21 December (Martin, 2026-12-18);
 // - to 21 December: order with DHL Express by 21 December, only while ReAI offers DHL in Norway, and
 //   "free" while that method costs nothing (free DHL Express in every market from 18 December, Martin);
 // - from 18 December to Christmas Eve: gift cards by email, and the store at Steen & Strøm.
 const CHRISTMAS_DEADLINE = "2026-12-18T23:00:00Z";
-// Abroad DHL Express takes 2–4 business days, so orders must leave on Friday 18 December.
-const CHRISTMAS_DEADLINE_ABROAD = "2026-12-17T23:00:00Z";
+// The last day to order for delivery before Christmas is 21 December in every market (Martin, 2026-12-18).
+const CHRISTMAS_DEADLINE_ABROAD = "2026-12-21T23:00:00Z";
 const CHRISTMAS_DHL_DEADLINE = "2026-12-21T23:00:00Z";
 const CHRISTMAS_EVE_ENDS = "2026-12-24T23:00:00Z";
 const CHRISTMAS_SEASON_ENDS = "2026-12-31T23:00:00Z";
@@ -71,7 +71,7 @@ export function promoMarquee(store, t, place, now = Date.now()) {
     // While DHL Express is free in Norway, its 21 December line replaces the 18 December one (Martin, 2026-12-18).
     norway && !(dhlFree && now < Date.parse(CHRISTMAS_DHL_DEADLINE)) && now < Date.parse(CHRISTMAS_DEADLINE) ? t("Order by 18 December for delivery before Christmas", "Bestill innen 18. desember for levering før jul", "Bis 18. Dezember bestellen, Lieferung vor Weihnachten", "Commandez jusqu’au 18 décembre pour une livraison avant Noël") : "",
     // Only customers outside Norway see "worldwide"; DHL Express takes 2–4 business days abroad (Martin, 2026-12-15).
-    !norway && now < Date.parse(CHRISTMAS_DEADLINE_ABROAD) ? t("Order by 17 December for worldwide delivery before Christmas", "Bestill innen 17. desember for levering i hele verden før jul", "Bis 17. Dezember bestellen, weltweite Lieferung vor Weihnachten", "Commandez jusqu’au 17 décembre pour une livraison dans le monde entier avant Noël") : "",
+    !norway && now < Date.parse(CHRISTMAS_DEADLINE_ABROAD) ? t("Order by 21 December for worldwide delivery before Christmas", "Bestill innen 21. desember for levering i hele verden før jul", "Bis 21. Dezember bestellen, weltweite Lieferung vor Weihnachten", "Commandez jusqu’au 21 décembre pour une livraison dans le monde entier avant Noël") : "",
     norway && dhlInNorway && now < Date.parse(CHRISTMAS_DHL_DEADLINE) ? (dhlFree
       ? t("Free delivery with DHL Express – order by 21 December for delivery before Christmas", "Gratis levering med DHL Express – bestill innen 21. desember for levering før jul", "Kostenlose Lieferung mit DHL Express – bis 21. Dezember bestellen, Lieferung vor Weihnachten", "Livraison offerte avec DHL Express – commandez avant le 21 décembre pour une livraison avant Noël")
       : t("Order with DHL Express by 21 December for delivery before Christmas", "Bestill med DHL Express innen 21. desember for levering før jul", "Mit DHL Express bis 21. Dezember bestellen, Lieferung vor Weihnachten", "Commandez en DHL Express avant le 21 décembre pour une livraison avant Noël")) : "",
@@ -402,7 +402,7 @@ function documentHtml({ title, description, path, body, store, schema = "", imag
     const href = new URL(`${route.pathPrefix || ""}${path === "/" ? "/" : path}`, SITE_ORIGIN).href;
     return `<link rel="alternate" hreflang="${escapeHtml(route.locale)}" href="${escapeHtml(href)}">`;
   }).join("");
-  const html = `<!doctype html><html lang="${escapeHtml(isFrench(store?.locale) ? "fr" : isGerman(store?.locale) ? "de" : isNorwegian(store?.locale) ? "nb" : "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="theme-color" content="#ffffff">${robots}<link rel="canonical" href="${escapeHtml(canonical)}">${alternateLinks}<link rel="icon" href="${FAVICON_ICO}" sizes="16x16 32x32 48x48"><link rel="icon" href="${FAVICON_SVG}" type="image/svg+xml"><link rel="apple-touch-icon" href="${TOUCH_ICON}" sizes="180x180"><link rel="preconnect" href="https://app.reai.no" crossorigin><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:type" content="${type}">${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ""}<link rel="preload" href="/brand-assets/instrument-sans-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${STORE_STYLE}"><script type="module" src="${STORE_SCRIPT}"></script>${schema}</head><body data-view="${view}" data-market="${escapeHtml(store?.marketHandle || "default")}" data-currency="${escapeHtml(store?.currency || "NOK")}"${giftOfferAttribute(store?.currency || "NOK", escapeHtml, SHOE_CARE_HANDLES)} data-path-prefix="${escapeHtml(prefix)}">${header}<main id="main">${body}</main>${footer}${cookieBanner(translator(store?.locale))}${NO_POPUP_PATHS.has(path) ? "" : (NO_NEWSLETTER_POPUP_PATHS.has(path) || newsletterPopupPaused() ? "" : newsletterPopup(translator(store?.locale))) + renderHelpWidget(store?.locale)}</body></html>`;
+  const html = `<!doctype html><html lang="${escapeHtml(isFrench(store?.locale) ? "fr" : isGerman(store?.locale) ? "de" : isNorwegian(store?.locale) ? "nb" : "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="theme-color" content="#ffffff">${robots}<link rel="canonical" href="${escapeHtml(canonical)}">${alternateLinks}<link rel="icon" href="${FAVICON_ICO}" sizes="16x16 32x32 48x48"><link rel="icon" href="${FAVICON_SVG}" type="image/svg+xml"><link rel="apple-touch-icon" href="${TOUCH_ICON}" sizes="180x180"><link rel="preconnect" href="https://app.reai.no" crossorigin><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:type" content="${type}">${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ""}<link rel="preload" href="/brand-assets/instrument-sans-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${STORE_STYLE}"><script type="module" src="${STORE_SCRIPT}"></script>${schema}</head><body data-view="${view}" data-market="${escapeHtml(store?.marketHandle || "default")}" data-currency="${escapeHtml(store?.currency || "NOK")}"${giftOfferAttribute(store?.currency || "NOK", escapeHtml, SHOE_CARE_HANDLES)} data-path-prefix="${escapeHtml(prefix)}">${header}<main id="main">${body}</main>${footer}${cookieBanner(translator(store?.locale))}${NO_POPUP_PATHS.has(path) ? "" : (NO_NEWSLETTER_POPUP_PATHS.has(path) ? "" : newsletterPopupPaused() ? christmasOfferPopup(store) : newsletterPopup(translator(store?.locale))) + renderHelpWidget(store?.locale)}</body></html>`;
   // Renderers intentionally keep canonical paths and assets root-relative. The
   // shared locale router owns the public prefix, so apply it once at the
   // document boundary and keep component code locale-agnostic.
@@ -718,6 +718,29 @@ const newsletterForm = (t, id = "newsletter-email", { button = t("Sign up", "Mel
 // scrolling, and keeps it away for 30 days after it is closed or for good after a signup.
 // The Join page already carries the same form, so it never shows there.
 const newsletterPopup = (t) => `<aside class="nm-popup" data-newsletter-popup role="dialog" aria-modal="false" aria-labelledby="nm-popup-title" hidden><button type="button" class="nm-popup-close" data-popup-close aria-label="${t("Close", "Lukk", "Schließen", "Fermer")}"><span aria-hidden="true">×</span></button><p id="nm-popup-title" class="nm-popup-title">${t("5% off your first order", "5 % rabatt på din første bestilling", "5 % Rabatt auf deine erste Bestellung", "5 % de réduction sur votre première commande")}</p><p class="nm-popup-text">${t("Join the newsletter for the first word on new releases and events.", "Meld deg på nyhetsbrevet og bli først ute med nye slipp og arrangementer.", "Melde dich für den Newsletter an und erfahre als Erstes von neuen Releases und Events.", "Inscrivez-vous à la newsletter pour être informé(e) en avant-première des nouveautés et des événements.")}</p>${newsletterForm(t, "popup-email", { button: t("Subscribe", "Meld deg på", "Abonnieren", "S'abonner"), interest: true })}</aside>`;
+
+// Christmas offer card (Martin, 2026-12-18): while DHL Express is free, the corner card the paused
+// newsletter offer uses tells every customer what they get through 21 December, the last order day
+// before Christmas everywhere. Norway also hears about the spray; other countries about taxes included.
+// Each line follows its own offer, and the card goes away when free DHL ends.
+export function christmasOfferPopup(store, now = Date.now()) {
+  if (now >= Date.parse(CHRISTMAS_DHL_DEADLINE)) return "";
+  const t = translator(store?.locale);
+  const norway = (store?.customer?.countryCode || store?.countryCode || "NO") === "NO";
+  const market = store?.markets?.find((item) => item.handle === store?.marketHandle);
+  const dhl = (market?.shippingMethods || []).filter((method) => method.carrier === "dhl" && (!norway || !method.countries?.length || method.countries.includes("NO")));
+  const dhlFree = dhl.length > 0 && dhl.every((method) => Number(method.amount) === 0 && (method.amountAboveWeight == null || Number(method.amountAboveWeight) === 0));
+  if (!dhlFree) return "";
+  const lines = [
+    t("DHL Express, delivered to your door before Christmas Eve", "DHL Express, levert på døren før julaften", "DHL Express, vor Heiligabend bis an die Haustür", "DHL Express, livré à votre porte avant le réveillon"),
+    norway && giftOfferActive(store?.currency || "NOK", now) ? t("Waterproofing spray with every pair of shoes", "Impregneringsspray med hvert par sko", "Imprägnierspray zu jedem Paar Schuhe", "Spray imperméabilisant avec chaque paire") : "",
+    norway ? "" : t("Taxes & duties included", "Avgifter og toll inkludert", "Steuern & Zoll inklusive", "Taxes et droits de douane inclus"),
+    now < Date.parse(CHRISTMAS_EVE_ENDS) ? t("Returns & exchanges until 31 January", "Retur og bytte til 31. januar", "Rückgabe & Umtausch bis 31. Januar", "Retours et échanges jusqu’au 31 janvier") : "",
+  ].filter(Boolean);
+  // 21 December is the last order day before Christmas at home and abroad (Martin, 2026-12-18).
+  const eyebrow = t("Order by 21 December", "Bestill innen 21. desember", "Bis 21. Dezember bestellen", "Commandez d’ici le 21 décembre");
+  return `<aside class="nm-popup nm-offer-popup" data-offer-popup role="dialog" aria-modal="false" aria-labelledby="nm-offer-title" hidden><button type="button" class="nm-popup-close" data-popup-close aria-label="${t("Close", "Lukk", "Schließen", "Fermer")}"><span aria-hidden="true">×</span></button><p class="nm-offer-eyebrow">${escapeHtml(eyebrow)}</p><p id="nm-offer-title" class="nm-popup-title">${t("Free Christmas perks", "Gratis julefordeler hos oss", "Kostenlose Weihnachtsvorteile", "Nos avantages de Noël offerts")}</p><ul class="nm-offer-list">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul><div class="nm-offer-actions"><a href="/collections/women">${t("Shop women", "Handle dame", "Damen shoppen", "Femme")}</a><a href="/collections/men">${t("Shop men", "Handle herre", "Herren shoppen", "Homme")}</a></div></aside>`;
+}
 
 // Join page (Martin, 2026-12-05): a signup box with the 5% welcome offer sits below the
 // introduction and the store/career links.
