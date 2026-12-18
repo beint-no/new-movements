@@ -187,6 +187,7 @@ test("delivery texts name DHL Express first, then PostNord, then Bring", async (
   const methods = [["bring", 89], ["postnord", 0], ["postnord", 0], ["bring", 89], ["dhl", 0]]
     .map(([carrier, amount]) => ({ carrier, amount, countries: ["NO"], freeFromAmount: null, weightThresholdGrams: null }));
   const copy = shippingCopy({ locale: "nb-NO", countryCode: "NO", marketHandle: "default", markets: [{ handle: "default", currency: "NOK", shippingMethods: methods }] });
-  assert.equal(copy.detail.replace(/\s/g, " "), "DHL Express: gratis levering. PostNord: gratis levering. Bring: 89 kr.");
+  assert.equal(copy.detail.replace(/\s/g, " "), "DHL Express: gratis levering på døren. PostNord: gratis levering. Bring: 89 kr.");
   assert.deepEqual(copy.rates.map(([carrier]) => carrier), ["DHL Express", "PostNord", "Bring"]);
+  assert.equal(copy.rates[0][1], "Gratis, levert på døren");
 });

@@ -15,6 +15,8 @@ export function shippingCopy(store = {}) {
   const carrierNames = { bring: 'Bring', postnord: 'PostNord', dhl: 'DHL Express' };
   // DHL Express first, then PostNord, then Bring, as in checkout (Martin, 2026-12-18).
   const byCarrier = (a, b) => carrierRank(a.carrier) - carrierRank(b.carrier);
+  // DHL Express always comes to the door; checkout says so too (Martin, 2026-12-18).
+  const door = t(', delivered to your door', ', levert på døren', ', Lieferung an die Haustür', ', livré à votre porte');
   const freeMethods = methods.filter(m => Number(m.amount) === 0 && (m.amountAboveWeight == null || Number(m.amountAboveWeight) === 0));
   const free = freeMethods.length > 0;
   const freeCarriers = [...new Set(freeMethods.map(m => carrierNames[m.carrier]))];
@@ -44,7 +46,9 @@ export function shippingCopy(store = {}) {
         : t('Shipping calculated at checkout', 'Frakt beregnes i kassen', 'Versandkosten werden im Checkout berechnet', 'Frais de livraison calculés au paiement');
   const fixed = methods.length === 1 && methods[0].weightThresholdGrams == null;
   const carrierRates = methods.length > 1 && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
-    ? [...new Set([...methods].sort(byCarrier).map(m => `${carrierNames[m.carrier]}: ${Number(m.amount) === 0 ? t('free delivery', 'gratis levering', 'kostenlose Lieferung', 'livraison gratuite') : money(m.amount)}.`))].join(' ')
+    ? [...new Set([...methods].sort(byCarrier).map(m => `${carrierNames[m.carrier]}: ${Number(m.amount) === 0
+      ? (m.carrier === 'dhl' ? t('free delivery to your door', 'gratis levering på døren', 'kostenlose Lieferung an die Haustür', 'livraison gratuite à votre porte') : t('free delivery', 'gratis levering', 'kostenlose Lieferung', 'livraison gratuite'))
+      : money(m.amount) + (m.carrier === 'dhl' ? door : '')}.`))].join(' ')
     : null;
   const detail = carrierRates || (threshold > 0 && fixed
     ? t(`Delivery costs ${money(methods[0].amount)} for orders below ${money(threshold)}. Free delivery from ${money(threshold)} after discounts.`,
@@ -54,7 +58,7 @@ export function shippingCopy(store = {}) {
   // One row per carrier for the Delivery tab, cheapest first; null when a price depends on weight or amount.
   const rates = methods.length && methods.every(m => carrierNames[m.carrier] && m.weightThresholdGrams == null && m.freeFromAmount == null)
     ? [...new Map([...methods].sort((a, b) => Number(b.amount) - Number(a.amount) || byCarrier(b, a)).map(m => [carrierNames[m.carrier], Number(m.amount)]))]
-      .sort((a, b) => a[1] - b[1] || carrierRank(CARRIER_KEY[a[0]]) - carrierRank(CARRIER_KEY[b[0]])).map(([carrier, amount]) => [carrier, amount ? money(amount) : t('Free', 'Gratis', 'Kostenlos', 'Gratuit')])
+      .sort((a, b) => a[1] - b[1] || carrierRank(CARRIER_KEY[a[0]]) - carrierRank(CARRIER_KEY[b[0]])).map(([carrier, amount]) => [carrier, (amount ? money(amount) : t('Free', 'Gratis', 'Kostenlos', 'Gratuit')) + (CARRIER_KEY[carrier] === 'dhl' ? door : '')])
     : null;
   return { summary, detail, rates };
 }

@@ -81,9 +81,9 @@ const SECTIONS = [
       {
         q: ["How is my order delivered?", "Hvordan blir bestillingen levert?", "Wie wird meine Bestellung geliefert?", "Comment ma commande est-elle livrée ?"],
         a: [
-          "<p>In Norway we deliver with PostNord, Bring or DHL Express. PostNord delivery is free; the price of the others is shown in checkout. Other destinations are delivered with DHL Express. The delivery estimate is shown in checkout.</p>",
-          "<p>I Norge leverer vi med PostNord, Bring eller DHL Express. Levering med PostNord er gratis, og prisen på de andre ser du i kassen. Til andre land sender vi med DHL Express. Forventet leveringstid vises i kassen.</p>",
-          "<p>In Norwegen liefern wir mit PostNord, Bring oder DHL Express. Die Lieferung mit PostNord ist kostenlos, den Preis der anderen siehst du im Checkout. In andere Länder versenden wir mit DHL Express. Die voraussichtliche Lieferzeit siehst du im Checkout.</p>", "<p>En Norvège, nous livrons avec PostNord, Bring ou DHL Express. La livraison PostNord est gratuite ; le prix des autres s’affiche lors du paiement. Les autres destinations sont livrées par DHL Express. Le délai de livraison estimé s’affiche lors du paiement.</p>",
+          "<p>In Norway we deliver with DHL Express, PostNord or Bring. PostNord delivery is free; the price of the others is shown in checkout. Other destinations are delivered with DHL Express. DHL Express always delivers to your door. The delivery estimate is shown in checkout.</p>",
+          "<p>I Norge leverer vi med DHL Express, PostNord eller Bring. Levering med PostNord er gratis, og prisen på de andre ser du i kassen. Til andre land sender vi med DHL Express. DHL Express leveres alltid på døren. Forventet leveringstid vises i kassen.</p>",
+          "<p>In Norwegen liefern wir mit DHL Express, PostNord oder Bring. Die Lieferung mit PostNord ist kostenlos, den Preis der anderen siehst du im Checkout. In andere Länder versenden wir mit DHL Express. DHL Express liefert immer bis an die Haustür. Die voraussichtliche Lieferzeit siehst du im Checkout.</p>", "<p>En Norvège, nous livrons avec DHL Express, PostNord ou Bring. La livraison PostNord est gratuite ; le prix des autres s’affiche lors du paiement. Les autres destinations sont livrées par DHL Express. DHL Express livre toujours à votre porte. Le délai de livraison estimé s’affiche lors du paiement.</p>",
         ],
       },
       {
