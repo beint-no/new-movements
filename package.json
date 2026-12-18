@@ -7,7 +7,7 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
-    "workerd@1.20261201.1": true
+    "workerd@1.20261216.1": true
   },
   "engines": {
     "node": ">=26",
@@ -46,9 +46,9 @@
     "baseline 2025 with downstream"
   ],
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261203.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "typescript": "7.0.2",
-    "wrangler": "4.171.0"
+    "wrangler": "4.176.0"
   },
   "overrides": {
     "miniflare": {
