@@ -155,7 +155,7 @@ test("Christmas offer card follows free DHL and each offer's own end", async () 
   assert.match(before, /Gratis DHL Express, levert på døren før jul/);
   assert.match(before, /Gratis impregneringsspray med hvert par sko/);
   assert.match(before, /Gratis retur og bytte til 31. januar/);
-  assert.doesNotMatch(text(christmasOfferPopup(norway(0), Date.parse("2026-12-20T12:00:00Z"))), /impregneringsspray/);
+  assert.match(text(christmasOfferPopup(norway(0), Date.parse("2026-12-21T22:00:00Z"))), /impregneringsspray/);
   assert.equal(christmasOfferPopup(norway(300), Date.parse("2026-12-18T12:00:00Z")), "");
   assert.equal(christmasOfferPopup(norway(0), Date.parse("2026-12-21T23:00:00Z")), "");
   const germany = { locale: "de", currency: "EUR", countryCode: "DE", marketHandle: "de", markets: [{ handle: "de", shippingMethods: [{ carrier: "dhl", amount: 0 }] }] };
