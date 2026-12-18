@@ -1,5 +1,6 @@
 // One free waterproofing spray with any shoe purchase in Norway through
-// 18 December 2026 (Europe/Oslo), the Christmas delivery deadline in Norway (Martin, 2026-12-15).
+// 21 December 2026 (Europe/Oslo), the last day of free DHL Express before Christmas (Martin, 2026-12-18;
+// first through 18 December).
 //
 // Checkout automatically applies a ReAI discount code scoped to the spray collection
 // and worth the price of one spray. ReAI's `endsAt` enforces the checkout cutoff.
@@ -8,8 +9,8 @@ export const GIFT_OFFER = Object.freeze({
   code: "GAVE-IMPREGNERING-BW26",
   // The aerosol spray cannot ship internationally through DHL.
   currencies: Object.freeze(["NOK"]),
-  // 19 Dec 2026 00:00 in Oslo (CET, UTC+1), the same as the ReAI code's endsAt.
-  endsAt: "2026-12-18T23:00:00Z",
+  // 22 Dec 2026 00:00 in Oslo (CET, UTC+1), the same as the ReAI code's endsAt.
+  endsAt: "2026-12-21T23:00:00Z",
 });
 
 export const giftOfferActive = (currency, now = Date.now()) =>
