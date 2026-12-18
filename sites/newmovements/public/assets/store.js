@@ -1372,6 +1372,53 @@ if (newsletterPopup) {
   }
 }
 
+// Christmas offer card: the same corner and rules as the newsletter card, but it comes sooner
+// (6 seconds or a quarter of the page) because the offer is short. Closing it or following a
+// link keeps it away. ?popup shows it at once for review.
+const offerPopup = document.querySelector('[data-offer-popup]');
+if (offerPopup) {
+  const OFFER_KEY = 'nm-christmas-offer-popup';
+  let seen = false;
+  try { seen = localStorage.getItem(OFFER_KEY) === 'closed'; } catch { /* Storage is optional. */ }
+  const remember = () => { try { localStorage.setItem(OFFER_KEY, 'closed'); } catch { /* Storage is optional. */ } };
+  const forced = new URLSearchParams(location.search).has('popup');
+  let shown = false;
+  let timer;
+  const escape = (event) => { if (event.key === 'Escape' && !offerPopup.hidden) close(); };
+  const onScroll = () => { if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight * 0.25) show(); };
+  function show() {
+    if (shown) return;
+    const banner = document.querySelector('[data-cookie-banner]');
+    if (!forced && banner && !banner.hidden) return;
+    shown = true;
+    clearTimeout(timer);
+    window.removeEventListener('scroll', onScroll);
+    offerPopup.hidden = false;
+    requestAnimationFrame(() => offerPopup.classList.add('is-open'));
+    document.addEventListener('keydown', escape);
+  }
+  function close() {
+    offerPopup.classList.remove('is-open');
+    offerPopup.hidden = true;
+    document.removeEventListener('keydown', escape);
+    remember();
+  }
+  // On a phone the card would cover the size picker, so product pages skip it there.
+  const mobileProductPage = document.querySelector('.product-layout') && window.matchMedia('(max-width: 700px)').matches;
+  const arm = () => {
+    if (mobileProductPage) return;
+    timer = setTimeout(show, 6000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+  };
+  offerPopup.querySelector('[data-popup-close]').addEventListener('click', close);
+  offerPopup.querySelectorAll('a').forEach((link) => link.addEventListener('click', remember));
+  if (forced) setTimeout(show, 400);
+  else if (!seen) {
+    if (consent()) arm();
+    else onConsent(arm);
+  }
+}
+
 // Stock requests have their own explicit, item-scoped consent.
 document.querySelectorAll('[data-stock-form]').forEach((form) => form.addEventListener('submit', async (event) => {
   event.preventDefault();
