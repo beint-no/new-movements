@@ -604,7 +604,7 @@ body[data-view="women"] .collection-layout .product-shot picture{
 
 .active-filter-summary{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.active-filter-chip{display:inline-flex;align-items:center;gap:.65rem;border:1px solid #ddd;padding:.45rem .7rem;text-decoration:none}.active-filter-chip:hover{border-color:#1b1b1b}.collection-layout[aria-busy="true"] [data-collection-grid]{opacity:.55;pointer-events:none}
 
-.home-hero{position:relative}.season-hero-copy{position:absolute;z-index:1;top:12%;left:var(--pad);right:var(--pad);text-align:center;color:white;pointer-events:none;text-shadow:0 1px 14px #0007}.season-hero-copy h2{font-size:clamp(2.3rem,5.5vw,6rem);font-weight:400;line-height:1.03;letter-spacing:-.05em;margin:0 auto 18px;max-width:960px}.season-hero-copy p{font-size:1rem;letter-spacing:.17em;text-transform:uppercase;margin:0}.catalog-section h2{margin:0;font-size:clamp(2.5rem,5vw,5.5rem);font-weight:400;line-height:1;letter-spacing:-.055em}.season-shop-links{padding:70px var(--pad)}.season-shop-links a{display:inline-block;margin-right:24px;padding:12px 0;border-bottom:1px solid}
+.home-hero{position:relative}.season-hero-copy{position:absolute;z-index:1;top:18%;left:var(--pad);right:var(--pad);text-align:center;color:white;pointer-events:none;text-shadow:0 1px 14px #0007}.season-hero-copy h2{font-size:clamp(2.3rem,5.5vw,6rem);font-weight:400;line-height:1.03;letter-spacing:-.05em;margin:0 auto 18px;max-width:960px}.season-hero-copy p{font-size:1rem;letter-spacing:.17em;text-transform:uppercase;margin:0}.catalog-section h2{margin:0;font-size:clamp(2.5rem,5vw,5.5rem);font-weight:400;line-height:1;letter-spacing:-.055em}.season-shop-links{padding:70px var(--pad)}.season-shop-links a{display:inline-block;margin-right:24px;padding:12px 0;border-bottom:1px solid}
 .waitlist{width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:44px clamp(22px,6vw,56px) 40px;border:0;background:#fff;color:#111;overflow:auto}
 .waitlist::backdrop{background:rgba(0,0,0,.5)}
 .waitlist h2{hyphens:none;text-wrap:balance;margin:0 24px 8px;font-size:1.5rem;font-weight:500;line-height:1.2;letter-spacing:-.02em;text-align:center}
@@ -612,7 +612,7 @@ body[data-view="women"] .collection-layout .product-shot picture{
 .waitlist .waitlist-close{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;background:none;color:#111;font-size:1.7rem;line-height:1}
 .has-store-js .waitlist .waitlist-size{display:none}
 @media(scripting:none){.waitlist{display:block;position:static;width:auto;max-height:none;margin:22px 0 0;padding:22px;border:1px solid var(--line)}.waitlist-close{display:none}}
-.waitlist form{display:grid;gap:16px}.waitlist label{display:grid;gap:8px;font-size:.85rem}.waitlist input[type=email],.waitlist select{width:100%;height:44px;padding:10px 12px;border:1px solid var(--line);background:white;color:inherit;font:inherit;font-size:1rem;border-radius:0}.waitlist .stock-consent{display:flex;gap:10px;line-height:1.5;align-items:flex-start}.stock-consent input{margin-top:3px;accent-color:#222;min-width:18px;min-height:18px}.waitlist button{padding:16px;border:0;background:#222;color:white;font:inherit;cursor:pointer}.waitlist button:disabled{opacity:.5}.waitlist small{font-size:.75rem;color:#555;line-height:1.5}.stock-status{margin:0;font-size:.85rem;line-height:1.5}.stock-status:empty{display:none}.waitlist a{text-decoration:underline}@media(max-width:900px){.season-hero-copy{top:8%;}.season-hero-copy h2{max-width:500px}.home-hero-panel{height:56svh}}
+.waitlist form{display:grid;gap:16px}.waitlist label{display:grid;gap:8px;font-size:.85rem}.waitlist input[type=email],.waitlist select{width:100%;height:44px;padding:10px 12px;border:1px solid var(--line);background:white;color:inherit;font:inherit;font-size:1rem;border-radius:0}.waitlist .stock-consent{display:flex;gap:10px;line-height:1.5;align-items:flex-start}.stock-consent input{margin-top:3px;accent-color:#222;min-width:18px;min-height:18px}.waitlist button{padding:16px;border:0;background:#222;color:white;font:inherit;cursor:pointer}.waitlist button:disabled{opacity:.5}.waitlist small{font-size:.75rem;color:#555;line-height:1.5}.stock-status{margin:0;font-size:.85rem;line-height:1.5}.stock-status:empty{display:none}.waitlist a{text-decoration:underline}@media(max-width:900px){.season-hero-copy{top:13%;}.season-hero-copy h2{max-width:500px}.home-hero-panel{height:56svh}}
 
 .catalog-section>.season-products-header{justify-content:flex-start;align-items:flex-end;gap:24px 40px;flex-wrap:wrap}.season-products-header>a{flex-shrink:0;margin-bottom:6px;padding-block:6px}@media(max-width:600px){.catalog-section>.season-products-header{align-items:flex-start;flex-direction:column;gap:16px}.season-products-header>a{margin-bottom:0}}
 
@@ -681,7 +681,7 @@ body[data-view="women"] .collection-layout .product-shot picture{
   .home-hero-panel--women img{object-position:center 85%}
   .home-hero-panel>span,.home-hero-panel:last-child>span{inset:auto 18px 16px auto;width:160px;min-height:44px;font-size:.75rem}
   .home-hero-panel--women>span{right:auto;left:18px}
-  .season-hero-copy{top:18px}
+  .season-hero-copy{top:48px}
   .season-hero-copy h2{max-width:310px;margin-bottom:10px;font-size:clamp(1.65rem,7.8vw,2.4rem)}
   .season-hero-copy p{font-size:.7rem}
 }
