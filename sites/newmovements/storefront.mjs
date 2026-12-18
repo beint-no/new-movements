@@ -557,9 +557,10 @@ function renderReviewTeaser(locale = "") {
   return `<section class="review-teaser" aria-label="${t("Customer reviews", "Kundeanmeldelser", "Kundenbewertungen", "Avis clients")}"><p class="review-teaser-score"><span class="review-teaser-stars" aria-hidden="true">★★★★★</span><span>${t(`${rating} out of 5 · ${GOOGLE_REVIEW_COUNT} Google reviews`, `${rating} av 5 · ${GOOGLE_REVIEW_COUNT} Google-anmeldelser`, `${rating} von 5 · ${GOOGLE_REVIEW_COUNT} Google-Bewertungen`, `${rating} sur 5 · ${GOOGLE_REVIEW_COUNT} avis Google`)}</span></p><div class="review-teaser-quotes">${quotes}</div><a href="/pages/reviews">${t("Read the reviews", "Les anmeldelsene", "Bewertungen lesen", "Lire les avis")}</a></section>`;
 }
 
-// The boots rail shows six cards: Cloud Boot grey leads and macchiato follows (Martin, 2026-12-13), with
-// other models in between (Martin, 2026-12-16). Later handles fill in when an earlier one is sold out.
-const AUTUMN_WINTER_HANDLES = ["cloud-boot-dark-grey", "space-boot-camel-brown", "low-cloud-macchiato-brown", "high-flow-boot-black", "cloud-boot-macchiato-brown", "flow-boot-smooth-black", "space-boot-black", "low-cloud-black", "flow-boot-macchiato-brown", "zipper-boot-black", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool"];
+// The boots rail: Low Cloud black leads and Cloud Boot grey takes the third card (Martin, 2026-12-18). Cloud Boot
+// macchiato would then sit too close to the grey one, so Low Cloud macchiato fills the fifth card. Other models sit
+// in between (Martin, 2026-12-16). Later handles fill in when an earlier one is sold out.
+const AUTUMN_WINTER_HANDLES = ["low-cloud-black", "space-boot-camel-brown", "cloud-boot-dark-grey", "high-flow-boot-black", "low-cloud-macchiato-brown", "cloud-boot-macchiato-brown", "flow-boot-smooth-black", "space-boot-black", "flow-boot-macchiato-brown", "zipper-boot-black", "space-boot-macchiato-brown", "cloud-boot-black", "cloud-boot-camel-brown", "norwegian-sneaker-leather-forest-green", "norwegian-sneaker-leather-full-black", "norwegian-sneaker-technical-smooth-forest-wool"];
 const seasonalProducts = (store) => AUTUMN_WINTER_HANDLES.map((handle) => productByHandle(store, handle)).filter(Boolean);
 // The homepage rail under the boots shows the winter sneakers: Allrounder Y and Norwegian Sneaker, alternating (Martin, 2026-12-13).
 const WINTER_SNEAKER_PREFIXES = ["allrounder-y-", "norwegian-sneaker-"];
