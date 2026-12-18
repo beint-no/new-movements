@@ -1372,9 +1372,9 @@ if (newsletterPopup) {
   }
 }
 
-// Christmas offer card: the same corner and rules as the newsletter card, but it comes sooner
-// (6 seconds or a quarter of the page) because the offer is short. Closing it or following a
-// link keeps it away. ?popup shows it at once for review.
+// Christmas offer card: the same corner and rules as the newsletter card, but it comes 5 seconds
+// after the page opens (Martin, 2026-12-18), or right after the cookie choice if that takes longer.
+// Closing it or following a link keeps it away. ?popup shows it at once for review.
 const offerPopup = document.querySelector('[data-offer-popup]');
 if (offerPopup) {
   const OFFER_KEY = 'nm-christmas-offer-popup';
@@ -1385,14 +1385,12 @@ if (offerPopup) {
   let shown = false;
   let timer;
   const escape = (event) => { if (event.key === 'Escape' && !offerPopup.hidden) close(); };
-  const onScroll = () => { if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight * 0.25) show(); };
   function show() {
     if (shown) return;
     const banner = document.querySelector('[data-cookie-banner]');
     if (!forced && banner && !banner.hidden) return;
     shown = true;
     clearTimeout(timer);
-    window.removeEventListener('scroll', onScroll);
     offerPopup.hidden = false;
     requestAnimationFrame(() => offerPopup.classList.add('is-open'));
     document.addEventListener('keydown', escape);
@@ -1407,8 +1405,7 @@ if (offerPopup) {
   const mobileProductPage = document.querySelector('.product-layout') && window.matchMedia('(max-width: 700px)').matches;
   const arm = () => {
     if (mobileProductPage) return;
-    timer = setTimeout(show, 6000);
-    window.addEventListener('scroll', onScroll, { passive: true });
+    timer = setTimeout(show, Math.max(0, 5000 - performance.now()));
   };
   offerPopup.querySelector('[data-popup-close]').addEventListener('click', close);
   offerPopup.querySelectorAll('a').forEach((link) => link.addEventListener('click', remember));

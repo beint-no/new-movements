@@ -733,16 +733,16 @@ export function christmasOfferPopup(store, now = Date.now()) {
   if (!dhlFree) return "";
   const lines = [
     norway
-      ? t("Free DHL Express, delivered to your door before Christmas", "Gratis DHL Express, levert på døren før jul", "Kostenloser DHL Express, vor Weihnachten bis an die Haustür", "DHL Express offert, livré à votre porte avant Noël")
-      : t("Free DHL Express, delivered to your door in every country", "Gratis DHL Express, levert på døren i alle land", "Kostenloser DHL Express, in jedem Land bis an die Haustür", "DHL Express offert, livré à votre porte dans tous les pays"),
-    norway && giftOfferActive(store?.currency || "NOK", now) ? t("Free waterproofing spray with every pair of shoes", "Gratis impregneringsspray med hvert par sko", "Gratis Imprägnierspray zu jedem Paar Schuhe", "Spray imperméabilisant offert avec chaque paire") : "",
+      ? t("DHL Express, delivered to your door before Christmas Eve", "DHL Express, levert på døren før julaften", "DHL Express, vor Heiligabend bis an die Haustür", "DHL Express, livré à votre porte avant le réveillon")
+      : t("DHL Express, delivered to your door in every country", "DHL Express, levert på døren i alle land", "DHL Express, in jedem Land bis an die Haustür", "DHL Express, livré à votre porte dans tous les pays"),
+    norway && giftOfferActive(store?.currency || "NOK", now) ? t("Waterproofing spray with every pair of shoes", "Impregneringsspray med hvert par sko", "Imprägnierspray zu jedem Paar Schuhe", "Spray imperméabilisant avec chaque paire") : "",
     norway ? "" : t("Taxes & duties included", "Avgifter og toll inkludert", "Steuern & Zoll inklusive", "Taxes et droits de douane inclus"),
-    now < Date.parse(CHRISTMAS_EVE_ENDS) ? t("Free returns & exchanges until 31 January", "Gratis retur og bytte til 31. januar", "Kostenlose Rückgabe & Umtausch bis 31. Januar", "Retours et échanges gratuits jusqu’au 31 janvier") : "",
+    now < Date.parse(CHRISTMAS_EVE_ENDS) ? t("Returns & exchanges until 31 January", "Retur og bytte til 31. januar", "Rückgabe & Umtausch bis 31. Januar", "Retours et échanges jusqu’au 31 janvier") : "",
   ].filter(Boolean);
   const eyebrow = norway
     ? t("Order by 21 December", "Bestill innen 21. desember", "Bis 21. Dezember bestellen", "Commandez d’ici le 21 décembre")
     : t("Until 21 December", "Til og med 21. desember", "Bis 21. Dezember", "Jusqu’au 21 décembre");
-  return `<aside class="nm-popup nm-offer-popup" data-offer-popup role="dialog" aria-modal="false" aria-labelledby="nm-offer-title" hidden><button type="button" class="nm-popup-close" data-popup-close aria-label="${t("Close", "Lukk", "Schließen", "Fermer")}"><span aria-hidden="true">×</span></button><p class="nm-offer-eyebrow">${escapeHtml(eyebrow)}</p><p id="nm-offer-title" class="nm-popup-title">${t("Our Christmas offer", "Julefordeler hos oss", "Unser Weihnachtsangebot", "Nos avantages de Noël")}</p><ul class="nm-offer-list">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul><div class="nm-offer-actions"><a href="/collections/women">${t("Shop women", "Handle dame", "Damen shoppen", "Femme")}</a><a href="/collections/men">${t("Shop men", "Handle herre", "Herren shoppen", "Homme")}</a></div></aside>`;
+  return `<aside class="nm-popup nm-offer-popup" data-offer-popup role="dialog" aria-modal="false" aria-labelledby="nm-offer-title" hidden><button type="button" class="nm-popup-close" data-popup-close aria-label="${t("Close", "Lukk", "Schließen", "Fermer")}"><span aria-hidden="true">×</span></button><p class="nm-offer-eyebrow">${escapeHtml(eyebrow)}</p><p id="nm-offer-title" class="nm-popup-title">${t("Free Christmas perks", "Gratis julefordeler hos oss", "Kostenlose Weihnachtsvorteile", "Nos avantages de Noël offerts")}</p><ul class="nm-offer-list">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul><div class="nm-offer-actions"><a href="/collections/women">${t("Shop women", "Handle dame", "Damen shoppen", "Femme")}</a><a href="/collections/men">${t("Shop men", "Handle herre", "Herren shoppen", "Homme")}</a></div></aside>`;
 }
 
 // Join page (Martin, 2026-12-05): a signup box with the 5% welcome offer sits below the
