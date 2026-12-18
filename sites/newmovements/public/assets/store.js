@@ -1031,11 +1031,16 @@ const renderPredictiveSearch = async () => {
   }
   if (predictiveStatus) predictiveStatus.textContent = t('Searching…', 'Søker …', "Suche läuft…", 'Recherche…');
   try {
-    const response = await fetch(sitePath(`/reai/search?${new URLSearchParams({ q: query, ...(activeView ? { view: activeView } : {}) })}`), { signal: controller.signal });
-    if (!response.ok) throw new Error('Search unavailable');
-    const store = await response.json();
+    // In the Women or Men view the matches for that view come first, with that view's photos and
+    // sizes; models offered only to the other view follow, so a search by name always finds the
+    // model (Martin, 2026-12-19: High Space Boot is listed for women only, but search finds it).
+    const lookup = (view) => fetch(sitePath(`/reai/search?${new URLSearchParams({ q: query, ...(view ? { view } : {}) })}`), { signal: controller.signal })
+      .then((response) => { if (!response.ok) throw new Error('Search unavailable'); return response.json(); });
+    const [store, everything] = await Promise.all([lookup(activeView), activeView ? lookup('') : null]);
     if (sequence !== predictiveSequence) return;
-    const products = store.products;
+    const path = (item) => String(item.url || `/products/${item.handle}`).split('?')[0];
+    const shown = new Set(store.products.map(path));
+    const products = [...store.products, ...(everything?.products || []).filter((item) => !shown.has(path(item)))];
     if (predictiveStatus) predictiveStatus.textContent = products.length
       ? t(`${products.length} suggested product${products.length === 1 ? '' : 's'}`, `${products.length} ${products.length === 1 ? 'foreslått produkt' : 'foreslåtte produkter'}`, "" + products.length + " Produktvorschläge", `${products.length} produit${products.length === 1 ? '' : 's'} suggéré${products.length === 1 ? '' : 's'}`)
       : t(`No results for “${query}”`, `Ingen treff for «${query}»`, "Keine Ergebnisse für „" + (query) + "“", `Aucun résultat pour « ${query} »`);
