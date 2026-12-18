@@ -342,7 +342,9 @@ function renderDelivery() {
     const title=document.createElement('strong');title.textContent=o.name;content.append(title);
     if(o.carrierLogoUrl) {const logo=document.createElement('img');logo.src=o.carrierLogoUrl;logo.alt=o.carrierName;logo.className='co-carrier';logo.width=84;logo.height=28;content.append(logo);}
     else if(o.carrierName){const carrier=document.createElement('small');carrier.textContent=o.carrierName;content.append(carrier);}
-    if(o.description){const description=document.createElement('small');description.textContent=o.description;content.append(description);}
+    // ReAI sends DHL Express without a description; say where it arrives (Martin, 2026-12-18).
+    const about=o.description || (String(o.carrierCode||o.carrier||'').toUpperCase()==='DHL' ? t('Delivered to your door','Leveres på døren','Lieferung an die Haustür','Livré à votre porte') : '');
+    if(about){const description=document.createElement('small');description.textContent=about;content.append(description);}
     const price=document.createElement('b');price.textContent=Number(o.gross)===0?t('Free','Gratis', "Kostenlos", 'Gratuit'):money(o.gross);
     label.append(input,content,price);card.append(label);delivery.append(card);
     input.addEventListener('change',async()=> {
