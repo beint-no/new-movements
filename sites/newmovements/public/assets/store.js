@@ -1372,7 +1372,7 @@ if (newsletterPopup) {
   }
 }
 
-// Christmas offer card: the same corner and rules as the newsletter card, but it comes 5 seconds
+// Christmas offer card: the same corner and rules as the newsletter card, but it comes 9 seconds
 // after the page opens (Martin, 2026-12-18), or right after the cookie choice if that takes longer.
 // Closing it or following a link keeps it away. ?popup shows it at once for review.
 const offerPopup = document.querySelector('[data-offer-popup]');
@@ -1405,7 +1405,7 @@ if (offerPopup) {
   const mobileProductPage = document.querySelector('.product-layout') && window.matchMedia('(max-width: 700px)').matches;
   const arm = () => {
     if (mobileProductPage) return;
-    timer = setTimeout(show, Math.max(0, 5000 - performance.now()));
+    timer = setTimeout(show, Math.max(0, 9000 - performance.now()));
   };
   offerPopup.querySelector('[data-popup-close]').addEventListener('click', close);
   offerPopup.querySelectorAll('a').forEach((link) => link.addEventListener('click', remember));
