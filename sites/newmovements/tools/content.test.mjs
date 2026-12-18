@@ -212,3 +212,10 @@ test("delivery texts name DHL Express first, then PostNord, then Bring", async (
   assert.deepEqual(copy.rates.map(([carrier]) => carrier), ["DHL Express", "PostNord", "Bring"]);
   assert.equal(copy.rates[0][1], "Gratis, levert på døren");
 });
+
+test("High Space Boot is offered up to EU 42 only", async () => {
+  const { capModelSizes } = await import("../merchandising.mjs");
+  const sized = (handle) => ({ handle, variants: [38, 42, 43, 47].map((size) => ({ id: String(size), options: [{ name: "Size", value: String(size) }] })) });
+  assert.deepEqual(capModelSizes(sized("high-space-boot-black")).variants.map((variant) => variant.id), ["38", "42"]);
+  assert.deepEqual(capModelSizes(sized("space-boot-black")).variants.map((variant) => variant.id), ["38", "42", "43", "47"]);
+});

@@ -6,7 +6,7 @@ import { searchProducts } from "../../packages/reai-cloudflare-storefront/search
 export { renderCheckoutPage } from "./checkout.mjs";
 import { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT, RECYCLE_SCRIPT, FAVICON_SVG, FAVICON_ICO, TOUCH_ICON } from "./dist/assets.mjs";
 import { renderPaymentMarks, renderSocialLinks } from "./footer-icons.mjs";
-import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, upsellHandlesFor, sortProductSizes, sizeValue, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
+import { CART_UPSELL_HANDLES, SHOE_CARE_HANDLES, upsellHandlesFor, sortProductSizes, sizeValue, capModelSizes, VIEWS, selectedView, productView, productsForView, isProductShot, viewUrl } from "./merchandising.mjs";
 import { NEW_ARRIVALS, NEW_ARRIVAL_DAYS } from "./new-arrivals.mjs";
 import { ARCHIVE_HANDLE, LIMITED_EDITION_HANDLES, isLimitedEdition } from "./limited-edition.mjs";
 import { FEATURED_MODELS, WINTER_COLLECTION_HANDLE, isWinterSeason, rankForWinter, spreadModels } from "./seasonal-ranking.mjs";
@@ -31,7 +31,12 @@ import { recyclingModels, renderRecycleRegisterBody, renderRecycleStatusBody } f
 export const SITE_ORIGIN = "https://newmovements.com";
 export const HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export { STORE_SCRIPT, STORE_STYLE, RETURNS_SCRIPT };
-export const localizeStorefront = (store, context = {}) => localizeData(store, context.locale || store?.locale);
+const capStoreSizes = (store) => store?.products ? {
+  ...store,
+  products: store.products.map(capModelSizes),
+  collections: (store.collections || []).map((collection) => collection?.products ? { ...collection, products: collection.products.map(capModelSizes) } : collection),
+} : store;
+export const localizeStorefront = (store, context = {}) => localizeData(capStoreSizes(store), context.locale || store?.locale);
 // Long-form copy is written per locale in content.mjs / content.nb.mjs. A missing Norwegian
 // field falls back to English rather than hiding the section.
 const copyFor = (english, nb, locale, de, fr) => (isFrench(locale) ? { ...english, ...fr } : isGerman(locale) ? { ...english, ...de } : isNorwegian(locale) ? { ...english, ...nb } : english);
@@ -1166,6 +1171,7 @@ function breadcrumbSchema(trail, pathPrefix = "") {
 export function renderProductPage(store, product, availability = {}, context = {}) {
   const locale = context.locale || store?.locale;
   const t = translator(locale);
+  product = capModelSizes(product);
   const sourceProduct = product;
   const footwear = isFootwearProduct(product);
   const requestedView = selectedView(context);

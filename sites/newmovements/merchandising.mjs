@@ -84,6 +84,16 @@ const hiddenIn = (view) => (image) => (VIEW_HIDDEN_IMAGES[view] || []).some((id)
 // Models left out of a view even when their sizes fit (Martin, 2026-12-09: High Space Boot is shown
 // to women only; 2026-12-16: so is Moss Azure, made in EU 36–41). It covers the listings, the colours
 // and the Women/Men tabs; the product page itself stays reachable.
+// Largest EU size the store offers for a model, whatever ReAI holds (Martin, 2026-12-19: High Space
+// Boot up to 42). The larger sizes disappear everywhere: product page, size filters and stock.
+export const MODEL_MAX_SIZE = { "high-space-boot-": 42 };
+export function capModelSizes(product) {
+  const max = Object.entries(MODEL_MAX_SIZE).find(([prefix]) => product?.handle?.startsWith(prefix))?.[1];
+  if (max == null) return product;
+  const size = (variant) => Number(String(sizeValue(variant)).replace(",", "."));
+  return { ...product, variants: (product.variants || []).filter((variant) => !Number.isFinite(size(variant)) || !sizeValue(variant) || size(variant) <= max) };
+}
+
 export const VIEW_EXCLUDED_PREFIXES = { men: ["high-space-boot-", "moss-leather-azure"] };
 
 /** The product as one audience sees it, or null when it is not offered there. */
