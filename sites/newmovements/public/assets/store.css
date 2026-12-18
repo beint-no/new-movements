@@ -675,8 +675,6 @@ body[data-view="women"] .collection-layout .product-shot picture{
 @media(max-width:900px){
   .home-hero{height:min(800px,calc(100svh - 100px));grid-template-rows:repeat(2,minmax(0,1fr))}
   .home-hero-panel{height:100%;min-height:0}
-  .home-hero-panel--men{order:1}
-  .home-hero-panel--women{order:2}
   .home-hero-panel--men img{object-position:center 96%}
   .home-hero-panel--women img{object-position:center 85%}
   .home-hero-panel>span,.home-hero-panel:last-child>span{inset:auto 18px 16px auto;width:160px;min-height:44px;font-size:.75rem}
