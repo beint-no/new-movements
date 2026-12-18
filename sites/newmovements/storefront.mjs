@@ -725,7 +725,14 @@ const joinSignup = (t) => `<section class="newsletter join-signup" aria-labelled
 function renderContentPage(store, handle, page) {
   if (handle === '/policies/shipping-policy') {
     const lead = shippingCopy(store).detail;
-    page = { ...page, copy: `<p class="policy-lead">${escapeHtml(lead)}</p>${page.copy}` };
+    const t = translator(store?.locale);
+    // While DHL Express is free in every market, the policy says so until the campaign ends (Martin, 2026-12-18).
+    const dhl = (store?.markets || []).flatMap((market) => market.shippingMethods || []).filter((method) => method.carrier === "dhl");
+    const dhlFree = dhl.length > 0 && dhl.every((method) => Number(method.amount) === 0 && (method.amountAboveWeight == null || Number(method.amountAboveWeight) === 0));
+    const price = dhlFree && Date.now() < Date.parse(CHRISTMAS_DHL_DEADLINE)
+      ? t("Until 21 December, DHL Express is free to every country, Norway included.", "Frem til 21. desember er DHL Express gratis til alle land, også Norge.", "Bis zum 21. Dezember ist DHL Express in alle Länder kostenlos, auch nach Norwegen.", "Jusqu’au 21 décembre, DHL Express est offert vers tous les pays, Norvège comprise.")
+      : t("Shipping rates and free delivery thresholds vary by destination.", "Fraktprisen og grensen for gratis frakt avhenger av leveringslandet.", "Die Versandkosten und der Mindestbestellwert für kostenlosen Versand hängen vom Lieferland ab.", "Les frais de livraison et le seuil de livraison gratuite varient selon le pays de destination.");
+    page = { ...page, copy: `<p class="policy-lead">${escapeHtml(lead)}</p>${page.copy.replace("%DHL_PRICE%", price)}` };
   }
   const t = translator(store?.locale);
   const philosophy = handle === "/pages/our-philosophy";
