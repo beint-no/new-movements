@@ -1075,7 +1075,7 @@ dialog.store-drawer::backdrop{background:#0005}
 .announcement .country-switcher svg{stroke:#fff}
 .announcement .country-switcher span{display:inline;opacity:1}
 .announcement .country-switcher .country-code{display:none}
-@media(max-width:760px){.announcement .country-switcher .country-name{display:none}.announcement .country-switcher .country-code{display:inline}}
+@media(max-width:760px){.announcement .country-switcher .country-name{display:none}.announcement .country-switcher .ship-label{display:none}.announcement .country-switcher .country-code{display:inline}}
 /* The country dialog lives inside the black bar: give it back the page's own type. */
 .announcement .country-dialog{color:#111;font-size:1rem;font-weight:400;letter-spacing:0;text-transform:none;text-align:left;white-space:normal}
 body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobile-purchase{display:none}
@@ -1182,7 +1182,7 @@ body:has(.mobile-nav.is-open) .help-launcher,body:has(.mobile-nav.is-open) .mobi
 .announcement .country-switcher [data-country-open]:hover .country-name{text-decoration-thickness:2px}
 @media(max-width:760px){.announcement .language-switch{margin-right:10px;padding-right:10px}.announcement .language-sep{margin:0 7px}}
 .country-dialog .language-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}
-.country-dialog .language-options h3{flex-basis:100%;margin:0 0 2px;font-size:.78rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#666}
+.country-dialog .language-options h3,.country-dialog .country-heading{flex-basis:100%;margin:0 0 2px;font-size:.78rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#666}
 .country-dialog .language-options a{border:1px solid #d4d4cd;padding:9px 16px;color:#111;text-decoration:none;font-size:.95rem}
 .country-dialog .language-options a:hover{border-color:#111}
 .country-dialog .language-options a[aria-current]{border-color:#111;background:#111;color:#fff}
