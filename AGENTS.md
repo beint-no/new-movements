@@ -46,7 +46,7 @@ behind the same check.
 
 ## Development
 
-Use Node 26 and npm 11.19 or newer:
+Use Node 26.15.1 and npm 12.2.3 or newer:
 
 ```sh
 npm ci
