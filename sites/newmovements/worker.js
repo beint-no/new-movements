@@ -6,6 +6,7 @@ import * as storefront from "./storefront.mjs";
 import { handleAdminRequest } from "./admin.mjs";
 import { handleRecyclingRequest, runRecyclingSchedule } from "./recycling.mjs";
 import { handleStorefrontRequest } from "./routes.mjs";
+import { firstLanguageCookie, firstLanguageRedirect, needsFirstLanguageCookie } from "./first-language.mjs";
 
 const liveHosts = ["newmovements.com", "www.newmovements.com"];
 
@@ -64,6 +65,8 @@ export default {
       ],
     });
     if (speculation) return speculation;
+    const firstLanguage = review && !requestUrl.searchParams.has("nm-first-visit") ? null : firstLanguageRedirect(request);
+    if (firstLanguage) return firstLanguage;
     const response = await worker.fetch(request, env, context);
     const headers = new Headers(response.headers);
     // Only this storefront opts into advertising measurement.
@@ -82,6 +85,7 @@ export default {
       + `; connect-src 'self' ${transport}`);
     if (requestUrl.protocol === "https:") headers.set("Strict-Transport-Security", "max-age=31536000");
     if (response.status === 200 && !customerPage && (headers.get("Content-Type") || "").includes("text/html")) {
+      if (needsFirstLanguageCookie(request)) headers.append("Set-Cookie", firstLanguageCookie());
       if (!headers.has("Speculation-Rules")) headers.set("Speculation-Rules", `"${SPECULATION_RULES_PATH}"`);
       if (!headers.has("Link")) {
         const preload = buildEarlyHintsLink([
