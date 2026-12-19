@@ -25,7 +25,7 @@ URL and expected result in the PR description.
 
 ## Local setup
 
-Install Git, Node.js 26 and npm 11.19 or newer. GitHub CLI (`gh`) is optional.
+Install Git, Node.js 26.15.1 and npm 12.2.3 or newer. GitHub CLI (`gh`) is optional.
 Authenticate Git with the GitHub account that has repository access.
 
 ```sh
